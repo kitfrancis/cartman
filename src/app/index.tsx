@@ -65,6 +65,20 @@ export default function Home() {
             ))}
           </ScrollView>
         </View>
+        {/* flas deals) */}
+
+        <View className="mt-5">
+          <View className="flex flex-row gap-2 items-center">
+            <Text className="font-poppins-bold text-lg">
+              San Jose Flash Deals
+            </Text>
+            <View className="bg-[#EAF5EE] rounded-xl ">
+              <Text className="font-poppins-medium text-xs py-1 px-2 text-[#1E6F3D] ">
+                UP TO 50% OFF
+              </Text>
+            </View>
+          </View>
+        </View>
       </View>
     </SafeAreaView>
   );
