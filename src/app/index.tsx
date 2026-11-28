@@ -50,6 +50,9 @@ export default function Home() {
         className="flex-1 bg-slate-50"
         contentContainerClassName="p-4 pb-10"
         showsVerticalScrollIndicator={false}
+        decelerationRate="normal"
+        overScrollMode="never"
+        scrollEventThrottle={16}
       >
         {/* card */}
         <View className="rounded-2xl bg-[#132A1F] p-4 gap-3 items-start">
