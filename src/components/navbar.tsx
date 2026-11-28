@@ -1,31 +1,203 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image, Pressable, Text, View } from "react-native";
+import { useState } from "react";
+import {
+  FlatList,
+  Image,
+  Modal,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Animated, {
+  FadeInDown,
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+
+const BARANGAYS = [
+  { name: "Brgy. Funda-Dalipe", fee: 35, eta: "15-20" },
+  { name: "Brgy. 8 Poblacion", fee: 30, eta: "10-15" },
+  { name: "Brgy. San Pedro", fee: 45, eta: "20-30" },
+  { name: "Maybato Norte", fee: 40, eta: "18-25" },
+  { name: "San Angel", fee: 35, eta: "15-20" },
+  { name: "Atabay", fee: 35, eta: "15-22" },
+  { name: "Badiang", fee: 45, eta: "20-28" },
+];
 
 export default function Navbar() {
+  const { height } = useWindowDimensions();
+  const [visible, setVisible] = useState(false);
+  const [selected, setSelected] = useState(BARANGAYS[0]);
+
+  // 0 = closed, 1 = open
+  const progress = useSharedValue(0);
+
+  const openSheet = () => {
+    setVisible(true);
+    progress.value = withTiming(1, { duration: 300 });
+  };
+
+  const closeSheet = () => {
+    progress.value = withTiming(0, { duration: 250 }, (finished) => {
+      if (finished) runOnJS(setVisible)(false);
+    });
+  };
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+  }));
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: interpolate(progress.value, [0, 1], [height, 0]) },
+    ],
+  }));
+
+  const chevronStyle = useAnimatedStyle(() => ({
+    transform: [
+      { rotate: `${interpolate(progress.value, [0, 1], [0, 180])}deg` },
+    ],
+  }));
+
   return (
-    <View className="w-full flex-row items-center justify-between bg-[#132A1F] px-4 py-3">
-      <View className=" flex-row gap-2 items-center">
-        <Image
-          source={require("../../assets/images/cartman.jpg")}
-          className="w-10 h-10 rounded-full"
-        />
-        <View>
-          <Text className="text-xl text-slate-100 font-poppins-bold">
-            Cartman
-          </Text>
-          <Text className="text-xs font-poppins text-[#8CE052]">
-            San Jose de Buenavista
-          </Text>
+    <View className="w-full bg-[#132A1F] px-4 pt-3 pb-4 gap-3">
+      {/* header row */}
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row gap-2 items-center">
+          <Image
+            source={require("../../assets/images/cartman.jpg")}
+            className="w-10 h-10 rounded-full"
+          />
+          <View>
+            <Text className="text-xl text-slate-100 font-poppins-bold">
+              Cartman
+            </Text>
+            <Text className="text-xs font-poppins-medium text-[#8CE052]">
+              San Jose, Antique
+            </Text>
+          </View>
         </View>
-      </View>
-      <View className=" ml-4 flex-row gap-4">
+
         <Pressable className="flex-row items-center gap-1 px-4 py-2 rounded-lg">
           <Ionicons name="log-in-outline" size={22} color="#E2E8F0" />
-          <Text className="text-sm font-poppins text-slate-200 font-bold">
+          <Text className="text-sm font-poppins-semibold text-slate-200">
             Login
           </Text>
         </Pressable>
       </View>
+
+      {/* deliver to */}
+      <Pressable
+        onPress={openSheet}
+        className="flex-row items-center gap-3 rounded-xl border border-white/10 bg-white/10 px-3 py-2 active:opacity-80"
+      >
+        <View className="h-7 w-7 items-center justify-center rounded-full bg-green-800">
+          <Ionicons name="location-sharp" size={16} color="#8CE052" />
+        </View>
+
+        <View className="flex-1">
+          <Text className="text-xs font-poppins text-slate-300">
+            Deliver to San Jose de Buenavista
+          </Text>
+          <Text
+            numberOfLines={1}
+            className="text-sm font-poppins-semibold text-slate-100"
+          >
+            {selected.name} • ₱{selected.fee} fee • {selected.eta} min
+          </Text>
+        </View>
+
+        <Animated.View style={chevronStyle}>
+          <Ionicons name="chevron-down" size={18} color="#8CE052" />
+        </Animated.View>
+      </Pressable>
+
+      {/* barangay picker */}
+      <Modal
+        visible={visible}
+        transparent
+        animationType="none"
+        statusBarTranslucent
+        onRequestClose={closeSheet}
+      >
+        <View className="flex-1 justify-end">
+          {/* backdrop (fades) */}
+          <Animated.View
+            style={[
+              { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+              backdropStyle,
+            ]}
+            className="bg-black/60"
+          >
+            <Pressable className="flex-1" onPress={closeSheet} />
+          </Animated.View>
+
+          {/* sheet (slides) */}
+          <Animated.View
+            style={sheetStyle}
+            className="max-h-[80%] rounded-t-3xl bg-white px-5 pt-5"
+          >
+            <View className="flex-row items-start justify-between mb-4">
+              <View>
+                <Text className="text-xs font-poppins-semibold text-green-800 uppercase">
+                  San Jose de Buenavista
+                </Text>
+                <Text className="text-xl font-poppins-bold text-slate-900">
+                  Select Delivery Barangay
+                </Text>
+              </View>
+              <Pressable
+                onPress={closeSheet}
+                className="h-10 w-10 items-center justify-center rounded-full bg-slate-100 active:opacity-80"
+              >
+                <Ionicons name="close" size={22} color="#334155" />
+              </Pressable>
+            </View>
+
+            <FlatList
+              data={BARANGAYS}
+              keyExtractor={(item) => item.name}
+              contentContainerClassName="gap-3 pb-8"
+              renderItem={({ item, index }) => {
+                const active = item.name === selected.name;
+                return (
+                  <Animated.View
+                    entering={FadeInDown.delay(150 + index * 60).duration(300)}
+                  >
+                    <Pressable
+                      onPress={() => {
+                        setSelected(item);
+                        closeSheet();
+                      }}
+                      className={`flex-row items-center justify-between rounded-2xl border px-4 py-3 active:opacity-80 ${
+                        active
+                          ? "border-green-800 bg-green-50"
+                          : "border-slate-200 bg-white"
+                      }`}
+                    >
+                      <View className="flex-1 pr-3">
+                        <Text className="text-sm font-poppins-semibold text-slate-900">
+                          {item.name}, San Jose
+                        </Text>
+                        <Text className="text-xs font-poppins text-slate-500">
+                          Estimated arrival: {item.eta} min
+                        </Text>
+                      </View>
+                      <Text className="text-sm font-poppins-bold text-green-800">
+                        ₱{item.fee} fee
+                      </Text>
+                    </Pressable>
+                  </Animated.View>
+                );
+              }}
+            />
+          </Animated.View>
+        </View>
+      </Modal>
     </View>
   );
 }
