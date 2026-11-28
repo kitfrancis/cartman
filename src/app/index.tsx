@@ -12,6 +12,33 @@ const CATEGORIES = [
   "Groceries",
 ];
 
+const DEALS = [
+  {
+    id: "1",
+    store: "Antoks",
+    name: "Chicken butt",
+    price: 185,
+    oldPrice: 230,
+    discount: 20,
+  },
+  {
+    id: "2",
+    store: "Kit sari sari store ",
+    name: "Itlog with Egg",
+    price: 100,
+    oldPrice: 120,
+    discount: 20,
+  },
+  {
+    id: "3",
+    store: "McDollibee ",
+    name: "adobong aso",
+    price: 60,
+    oldPrice: 100,
+    discount: 40,
+  },
+];
+
 export default function Home() {
   return (
     <SafeAreaView className="flex-1 bg-[#0F2A24]">
@@ -81,37 +108,52 @@ export default function Home() {
 
           {/*Card*/}
 
-          <View className="mt-3">
-            <View className="bg-white border w-2/3 border-green-100 rounded-lg py-2 px-3">
-              <View className="flex flex-row justify-between items-center">
-                <Text className="bg-[#1E6F3D] text-slate-100 font-poppins-semibold text-xs py-1 px-3 rounded-lg">
-                  -20%
-                </Text>
-                <Text className="text-xs text-slate-500 font-poppins-semibold">
-                  Mang Inasal Restaurant
-                </Text>
-              </View>
-
-              <Text className="mt-2 font-poppins-semibold text-base">
-                Chicken Inasal
-              </Text>
-
-              <View className="flex flex-row items-center justify-between">
-                <View className="flex flex-row  items-end gap-2">
-                  <Text className="font-poppins-bold text-base text-[#1E6F3D]">
-                    ₱185
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="-mx-4 grow-0 mt-3"
+            contentContainerClassName="px-4 gap-3"
+          >
+            {DEALS.map((deal) => (
+              <View
+                key={deal.id}
+                className="w-64 bg-white border border-slate-300 rounded-2xl py-3 px-4"
+              >
+                <View className="flex flex-row justify-between items-center">
+                  <Text className="bg-[#1E6F3D] text-slate-100 font-poppins-semibold text-xs py-1 px-3 rounded-lg">
+                    -{deal.discount}%
                   </Text>
-                  <Text className="text-xs font-poppins text-slate-400 ">
-                    ₱230
+                  <Text
+                    className="text-xs text-slate-500 font-poppins-semibold"
+                    numberOfLines={1}
+                  >
+                    {deal.store}
                   </Text>
                 </View>
 
-                <Pressable className="bg-[#1E6F3D] py-1 px-3 rounded-xl">
-                  <Text className="font-poppins-bold text-slate-200">+</Text>
-                </Pressable>
+                <Text
+                  className="mt-3 font-poppins-semibold text-base"
+                  numberOfLines={1}
+                >
+                  {deal.name}
+                </Text>
+
+                <View className="mt-3 flex flex-row items-center justify-between">
+                  <View className="flex flex-row items-end gap-2">
+                    <Text className="font-poppins-bold text-base text-[#1E6F3D]">
+                      ₱{deal.price}
+                    </Text>
+                    <Text className="text-xs font-poppins text-slate-400 line-through">
+                      ₱{deal.oldPrice}
+                    </Text>
+                  </View>
+                  <Pressable className="bg-[#1E6F3D] h-9 w-9 items-center justify-center rounded-xl active:opacity-80">
+                    <Text className="font-poppins-bold text-slate-100">+</Text>
+                  </Pressable>
+                </View>
               </View>
-            </View>
-          </View>
+            ))}
+          </ScrollView>
         </View>
       </View>
     </SafeAreaView>
