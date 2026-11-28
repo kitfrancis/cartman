@@ -72,10 +72,44 @@ export default function Home() {
             <Text className="font-poppins-bold text-lg">
               San Jose Flash Deals
             </Text>
-            <View className="bg-[#EAF5EE] rounded-xl ">
-              <Text className="font-poppins-medium text-xs py-1 px-2 text-[#1E6F3D] ">
+            <View className="bg-[#c8ead4] rounded-xl ">
+              <Text className="font-poppins-semibold text-xs py-1 px-2 text-[#1E6F3D] ">
                 UP TO 50% OFF
               </Text>
+            </View>
+          </View>
+
+          {/*Card*/}
+
+          <View className="mt-3">
+            <View className="bg-white border w-2/3 border-green-100 rounded-lg py-2 px-3">
+              <View className="flex flex-row justify-between items-center">
+                <Text className="bg-[#1E6F3D] text-slate-100 font-poppins-semibold text-xs py-1 px-3 rounded-lg">
+                  -20%
+                </Text>
+                <Text className="text-xs text-slate-500 font-poppins-semibold">
+                  Mang Inasal Restaurant
+                </Text>
+              </View>
+
+              <Text className="mt-2 font-poppins-semibold text-base">
+                Chicken Inasal
+              </Text>
+
+              <View className="flex flex-row items-center justify-between">
+                <View className="flex flex-row  items-end gap-2">
+                  <Text className="font-poppins-bold text-base text-[#1E6F3D]">
+                    ₱185
+                  </Text>
+                  <Text className="text-xs font-poppins text-slate-400 ">
+                    ₱230
+                  </Text>
+                </View>
+
+                <Pressable className="bg-[#1E6F3D] py-1 px-3 rounded-xl">
+                  <Text className="font-poppins-bold text-slate-200">+</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
         </View>
