@@ -4,12 +4,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const CATEGORIES = [
   "All",
-  "Fast Food",
-  "See Food",
-  "Burger",
-  "Ice Cream",
-  "Cofee/Milk Tea",
-  "Fries",
+  "Ice",
+  "Uring",
+  "Hallow blocks",
+  "Brief",
+  "Gin",
   "Groceries",
 ];
 
