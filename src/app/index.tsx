@@ -1,5 +1,5 @@
 import Navbar from "@/components/navbar";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const CATEGORIES = [
@@ -15,20 +15,23 @@ const CATEGORIES = [
 const DEALS = [
   {
     id: "1",
-    store: "Antoks",
-    name: "Chicken butt",
-    price: 185,
-    oldPrice: 230,
-    discount: 20,
-  },
-  {
-    id: "2",
     store: "Kit sari sari store ",
     name: "Itlog with Egg",
     price: 100,
     oldPrice: 120,
     discount: 20,
+    image: require("@/assets/images/itlogwithegg.jpg"),
   },
+  {
+    id: "2",
+    store: "Antoks",
+    name: "Chicken butt",
+    price: 185,
+    oldPrice: 230,
+    discount: 20,
+    image: require("@/assets/images/chickenbutt.jpg"),
+  },
+
   {
     id: "3",
     store: "McDollibee ",
@@ -43,7 +46,11 @@ export default function Home() {
   return (
     <SafeAreaView className="flex-1 bg-[#0F2A24]">
       <Navbar />
-      <View className="flex-1 bg-slate-50 p-4">
+      <ScrollView
+        className="flex-1 bg-slate-50"
+        contentContainerClassName="p-4 pb-10"
+        showsVerticalScrollIndicator={false}
+      >
         {/* card */}
         <View className="rounded-2xl bg-[#132A1F] p-4 gap-3 items-start">
           <View className="w-2/3 gap-2">
@@ -117,45 +124,61 @@ export default function Home() {
             {DEALS.map((deal) => (
               <View
                 key={deal.id}
-                className="w-64 bg-white border border-slate-300 rounded-2xl py-3 px-4"
+                className="w-64 bg-white border border-slate-300 rounded-2xl py-2 px-3"
               >
-                <View className="flex flex-row justify-between items-center">
-                  <Text className="bg-[#1E6F3D] text-slate-100 font-poppins-semibold text-xs py-1 px-3 rounded-lg">
+                <View>
+                  <Image
+                    source={deal.image}
+                    resizeMode="cover"
+                    className="h-32 w-full bg-slate-200 rounded-xl"
+                  />
+                  <Text className=" absolute left-3 top-2 bg-[#1E6F3D] text-slate-100 font-poppins-semibold text-xs py-1 px-3 rounded-lg">
                     -{deal.discount}%
                   </Text>
+                </View>
+
+                <View className="px-4 py-3">
                   <Text
                     className="text-xs text-slate-500 font-poppins-semibold"
                     numberOfLines={1}
                   >
                     {deal.store}
                   </Text>
-                </View>
+                  <Text
+                    className="mt-1 font-poppins-semibold text-base"
+                    numberOfLines={1}
+                  >
+                    {deal.name}
+                  </Text>
 
-                <Text
-                  className="mt-3 font-poppins-semibold text-base"
-                  numberOfLines={1}
-                >
-                  {deal.name}
-                </Text>
-
-                <View className="mt-3 flex flex-row items-center justify-between">
-                  <View className="flex flex-row items-end gap-2">
-                    <Text className="font-poppins-bold text-base text-[#1E6F3D]">
-                      ₱{deal.price}
-                    </Text>
-                    <Text className="text-xs font-poppins text-slate-400 line-through">
-                      ₱{deal.oldPrice}
-                    </Text>
+                  <View className="mt-3 flex flex-row items-center justify-between">
+                    <View className="flex flex-row items-end gap-2">
+                      <Text className="font-poppins-bold text-base text-[#1E6F3D]">
+                        ₱{deal.price}
+                      </Text>
+                      <Text className="text-xs font-poppins text-slate-400 line-through">
+                        ₱{deal.oldPrice}
+                      </Text>
+                    </View>
+                    <Pressable className="bg-[#1E6F3D] h-9 w-9 items-center justify-center rounded-xl active:opacity-80">
+                      <Text className="font-poppins-bold text-slate-100">
+                        +
+                      </Text>
+                    </Pressable>
                   </View>
-                  <Pressable className="bg-[#1E6F3D] h-9 w-9 items-center justify-center rounded-xl active:opacity-80">
-                    <Text className="font-poppins-bold text-slate-100">+</Text>
-                  </Pressable>
                 </View>
               </View>
             ))}
           </ScrollView>
         </View>
-      </View>
+
+        {/*CPopular*/}
+        <View className="mt-8">
+          <Text className="font-poppins-bold text-lg">
+            San Jose Flash Deals
+          </Text>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
