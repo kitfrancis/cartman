@@ -1,33 +1,70 @@
 import Navbar from "@/components/navbar";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+const CATEGORIES = [
+  "All",
+  "Fast Food",
+  "See Food",
+  "Burger",
+  "Ice Cream",
+  "Cofee/Milk Tea",
+  "Fries",
+  "Groceries",
+];
 
 export default function Home() {
   return (
     <SafeAreaView className="flex-1 bg-[#0F2A24]">
       <Navbar />
       <View className="flex-1 bg-slate-50 p-4">
-        //card
-        <View className="rounded-2xl bg-[#0F2A24] p-4 gap-3 items-start">
+        {/* card */}
+        <View className="rounded-2xl bg-[#132A1F] p-4 gap-3 items-start">
           <View className="w-2/3 gap-2">
-            <Text className="text-2xl text-slate-100 font-bold">
+            <Text className="text-2xl font-poppins text-slate-100 font-bold">
               Up to 50% off on selected items!
             </Text>
-            <Text className="text-sm text-slate-300">
+            <Text className="text-sm font-poppins text-slate-300">
               Don't miss out on our exclusive deals and discounts. Shop now and
               save big!
             </Text>
           </View>
-          <Pressable className="rounded-lg bg-green-800 px-4 py-2 mt-5 active:opacity-80">
-            <Text className="text-md text-slate-100 font-bold">Shop Now</Text>
+          <Pressable className="rounded-xl bg-[#1E6F3D] px-4 py-2 mt-5 active:opacity-80">
+            <Text className="text-lg font-poppins text-slate-100 font-bold">
+              Shop Now
+            </Text>
           </Pressable>
         </View>
-        //caterogy
+
+        {/* category header */}
         <View className="flex flex-row items-center justify-between mt-5">
-          <Text className="text-2xl ">Categories</Text>
-          <Pressable className="bg-slate-200 rounded-lg ">
-            <Text className="my-1 mx-3 text-green-900">See all</Text>
+          <Text className="font-poppins-bold text-xl">Categories</Text>
+          <Pressable className="bg-[#EAF5EE] rounded-xl">
+            <Text className="my-1 mx-3 text-sm font-poppins-medium text-green-950">
+              See all
+            </Text>
           </Pressable>
+        </View>
+
+        {/* category list (horizontal scroll) */}
+        <View className="mt-3">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="-mx-4 grow-0"
+            contentContainerClassName="px-4 gap-3"
+          >
+            {CATEGORIES.map((name) => (
+              <Pressable
+                key={name}
+                className="rounded-xl bg-white border border-slate-200 px-3 py-2 active:opacity-80"
+              >
+                <Text className="text-sm font-poppins-bold text-slate-800">
+                  {name}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
         </View>
       </View>
     </SafeAreaView>
