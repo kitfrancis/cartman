@@ -131,7 +131,7 @@ export default function Navbar() {
         >
           <Ionicons name="log-in-outline" size={22} color="#E2E8F0" />
           <Text className="text-sm font-poppins-semibold text-slate-200">
-            Login
+            Login/Sign up
           </Text>
         </Pressable>
       </View>

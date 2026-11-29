@@ -67,21 +67,28 @@ export default function Home() {
         scrollEventThrottle={16}
       >
         {/* hero card */}
-        <View className="rounded-2xl bg-[#132A1F] p-4 gap-3 items-start">
-          <View className="w-2/3 gap-2">
-            <Text className="text-2xl font-poppins text-slate-100 font-bold">
-              Up to 50% off on selected items!
-            </Text>
-            <Text className="text-sm font-poppins text-slate-300">
-              Don't miss out on our exclusive deals and discounts. Shop now and
-              save big!
-            </Text>
+        <View className="rounded-2xl overflow-hidden bg-[#132A1F]">
+          <Image
+            source={require("@/assets/images/itlogwithegg.jpg")}
+            resizeMode="cover"
+            className="absolute inset-0 h-full w-full"
+          />
+          <View className="bg-[#132A1F]/80 p-4 gap-3 items-start">
+            <View className="w-2/3 gap-2">
+              <Text className="text-2xl font-poppins text-slate-100 font-bold">
+                Up to 50% off on selected items!
+              </Text>
+              <Text className="text-sm font-poppins text-slate-300">
+                Don't miss out on our exclusive deals and discounts. Shop now
+                and save big!
+              </Text>
+            </View>
+            <Pressable className="rounded-xl bg-[#1E6F3D] px-4 py-2 mt-5 active:opacity-80">
+              <Text className="text-lg font-poppins text-slate-100 font-bold">
+                Shop Now
+              </Text>
+            </Pressable>
           </View>
-          <Pressable className="rounded-xl bg-[#1E6F3D] px-4 py-2 mt-5 active:opacity-80">
-            <Text className="text-lg font-poppins text-slate-100 font-bold">
-              Shop Now
-            </Text>
-          </Pressable>
         </View>
 
         {/* category header */}
@@ -199,7 +206,25 @@ export default function Home() {
 
         {/* popular */}
         <View className="mt-8">
-          <Text className="font-poppins-bold text-lg">Popular Near You</Text>
+          <View className="flex items-start justify-center w-3/4 gap-1">
+            <Text className="font-poppins-bold text-lg">Popular Near You</Text>
+            <Text className="font-poppins-medium text-sm text-slate-600">
+              Authentic restaurants & cafés across San Jose de Buenavista
+            </Text>
+          </View>
+
+          {/*Card */}
+          <View className="bg-gray-400 rounded-lg m-1 gap-3">
+            <View className="bg-[#1E6F3D] flex flex-col">
+              <View className="py-2 px-3 flex items-start justify-center">
+                <Text className="bg-[#8CE052] rounded-xl px-2 py-1 text-xs font-poppins-bold">
+                  OPEN NOW
+                </Text>
+                <Text>Filipino</Text>
+              </View>
+              <Text>Restaurant</Text>
+            </View>
+          </View>
         </View>
       </ScrollView>
     </View>
