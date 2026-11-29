@@ -1,6 +1,11 @@
-import Navbar from "@/components/navbar";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  Image,
+  ImageSourcePropType,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 
 const CATEGORIES = [
   "All",
@@ -12,14 +17,22 @@ const CATEGORIES = [
   "Groceries",
 ];
 
-const DEALS = [
+type Deal = {
+  id: string;
+  store: string;
+  name: string;
+  price: number;
+  oldPrice: number;
+  image?: ImageSourcePropType;
+};
+
+const DEALS: Deal[] = [
   {
     id: "1",
-    store: "Kit sari sari store ",
+    store: "Kit sari sari store",
     name: "Itlog with Egg",
     price: 100,
     oldPrice: 120,
-    discount: 20,
     image: require("@/assets/images/itlogwithegg.jpg"),
   },
   {
@@ -28,24 +41,23 @@ const DEALS = [
     name: "Chicken butt",
     price: 185,
     oldPrice: 230,
-    discount: 20,
     image: require("@/assets/images/chickenbutt.jpg"),
   },
-
   {
     id: "3",
-    store: "McDollibee ",
+    store: "McDollibee",
     name: "adobong aso",
     price: 60,
     oldPrice: 100,
-    discount: 40,
   },
 ];
 
+const getDiscount = (price: number, oldPrice: number) =>
+  Math.round(((oldPrice - price) / oldPrice) * 100);
+
 export default function Home() {
   return (
-    <SafeAreaView className="flex-1 bg-[#0F2A24]">
-      <Navbar />
+    <View className="flex-1 bg-slate-50">
       <ScrollView
         className="flex-1 bg-slate-50"
         contentContainerClassName="p-4 pb-10"
@@ -54,7 +66,7 @@ export default function Home() {
         overScrollMode="never"
         scrollEventThrottle={16}
       >
-        {/* card */}
+        {/* hero card */}
         <View className="rounded-2xl bg-[#132A1F] p-4 gap-3 items-start">
           <View className="w-2/3 gap-2">
             <Text className="text-2xl font-poppins text-slate-100 font-bold">
@@ -102,21 +114,19 @@ export default function Home() {
             ))}
           </ScrollView>
         </View>
-        {/* flas deals) */}
 
+        {/* flash deals */}
         <View className="mt-5">
           <View className="flex flex-row gap-2 items-center">
             <Text className="font-poppins-bold text-lg">
               San Jose Flash Deals
             </Text>
-            <View className="bg-[#c8ead4] rounded-xl ">
-              <Text className="font-poppins-semibold text-xs py-1 px-2 text-[#1E6F3D] ">
+            <View className="bg-[#c8ead4] rounded-xl">
+              <Text className="font-poppins-semibold text-xs py-1 px-2 text-[#1E6F3D]">
                 UP TO 50% OFF
               </Text>
             </View>
           </View>
-
-          {/*Card*/}
 
           <ScrollView
             horizontal
@@ -130,13 +140,21 @@ export default function Home() {
                 className="w-64 bg-white border border-slate-300 rounded-2xl py-2 px-3"
               >
                 <View>
-                  <Image
-                    source={deal.image}
-                    resizeMode="cover"
-                    className="h-32 w-full bg-slate-200 rounded-xl"
-                  />
-                  <Text className=" absolute left-3 top-2 bg-[#1E6F3D] text-slate-100 font-poppins-semibold text-xs py-1 px-3 rounded-lg">
-                    -{deal.discount}%
+                  {deal.image ? (
+                    <Image
+                      source={deal.image}
+                      resizeMode="cover"
+                      className="h-32 w-full bg-slate-200 rounded-xl"
+                    />
+                  ) : (
+                    <View className="h-32 w-full bg-slate-200 rounded-xl items-center justify-center">
+                      <Text className="text-xs font-poppins text-slate-400">
+                        No image
+                      </Text>
+                    </View>
+                  )}
+                  <Text className="absolute left-3 top-2 bg-[#1E6F3D] text-slate-100 font-poppins-semibold text-xs py-1 px-3 rounded-lg overflow-hidden">
+                    -{getDiscount(deal.price, deal.oldPrice)}%
                   </Text>
                 </View>
 
@@ -175,13 +193,11 @@ export default function Home() {
           </ScrollView>
         </View>
 
-        {/*CPopular*/}
+        {/* popular */}
         <View className="mt-8">
-          <Text className="font-poppins-bold text-lg">
-            San Jose Flash Deals
-          </Text>
+          <Text className="font-poppins-bold text-lg">Popular Near You</Text>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

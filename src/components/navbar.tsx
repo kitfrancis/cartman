@@ -17,6 +17,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const BARANGAYS = [
   { name: "Brgy. Funda-Dalipe", fee: 35, eta: "15-20" },
@@ -30,6 +31,7 @@ const BARANGAYS = [
 
 export default function Navbar() {
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
   const [selected, setSelected] = useState(BARANGAYS[0]);
 
@@ -69,7 +71,7 @@ export default function Navbar() {
       <View className="flex-row items-center justify-between">
         <View className="flex-row gap-2 items-center">
           <Image
-            source={require("../../assets/images/cartman.jpg")}
+            source={require("@/assets/images/cartman.jpg")}
             className="w-10 h-10 rounded-full"
           />
           <View>
@@ -82,7 +84,10 @@ export default function Navbar() {
           </View>
         </View>
 
-        <Pressable className="flex-row items-center gap-1 px-4 py-2 rounded-lg">
+        <Pressable
+          accessibilityRole="button"
+          className="flex-row items-center gap-1 px-4 py-2 rounded-lg active:opacity-80"
+        >
           <Ionicons name="log-in-outline" size={22} color="#E2E8F0" />
           <Text className="text-sm font-poppins-semibold text-slate-200">
             Login
@@ -92,6 +97,8 @@ export default function Navbar() {
 
       {/* deliver to */}
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Select delivery barangay"
         onPress={openSheet}
         className="flex-row items-center gap-3 rounded-xl border border-white/10 bg-white/10 px-3 py-2 active:opacity-80"
       >
@@ -122,16 +129,14 @@ export default function Navbar() {
         transparent
         animationType="none"
         statusBarTranslucent
+        navigationBarTranslucent
         onRequestClose={closeSheet}
       >
         <View className="flex-1 justify-end">
           {/* backdrop (fades) */}
           <Animated.View
-            style={[
-              { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
-              backdropStyle,
-            ]}
-            className="bg-black/60"
+            style={backdropStyle}
+            className="absolute inset-0 bg-black/60"
           >
             <Pressable className="flex-1" onPress={closeSheet} />
           </Animated.View>
@@ -151,6 +156,8 @@ export default function Navbar() {
                 </Text>
               </View>
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close"
                 onPress={closeSheet}
                 className="h-10 w-10 items-center justify-center rounded-full bg-slate-100 active:opacity-80"
               >
@@ -161,7 +168,8 @@ export default function Navbar() {
             <FlatList
               data={BARANGAYS}
               keyExtractor={(item) => item.name}
-              contentContainerClassName="gap-3 pb-8"
+              contentContainerClassName="gap-3"
+              contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
               renderItem={({ item, index }) => {
                 const active = item.name === selected.name;
                 return (
