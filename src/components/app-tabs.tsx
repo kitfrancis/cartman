@@ -16,17 +16,18 @@ const TABS: {
   iconFocused: IconName;
 }[] = [
   { name: "index", title: "Home", icon: "home-outline", iconFocused: "home" },
-  {
-    name: "search",
-    title: "Search",
-    icon: "search-outline",
-    iconFocused: "search",
-  },
+
   {
     name: "order",
     title: "Orders",
     icon: "receipt-outline",
     iconFocused: "receipt",
+  },
+  {
+    name: "search",
+    title: "Search",
+    icon: "search-outline",
+    iconFocused: "search",
   },
   {
     name: "account",

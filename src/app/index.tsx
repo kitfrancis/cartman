@@ -153,14 +153,18 @@ export default function Home() {
                       </Text>
                     </View>
                   )}
-                  <Text className="absolute left-3 top-2 bg-[#1E6F3D] text-slate-100 font-poppins-semibold text-xs py-1 px-3 rounded-lg overflow-hidden">
-                    -{getDiscount(deal.price, deal.oldPrice)}%
-                  </Text>
+                  <View className="absolute left-3 top-2 ">
+                    <View className="flex flex-row justify-between items-center w-full  ">
+                      <Text className="bg-[#1E6F3D] text-slate-100 font-poppins-semibold text-xs py-1 px-3 rounded-lg ">
+                        -{getDiscount(deal.price, deal.oldPrice)}%
+                      </Text>
+                    </View>
+                  </View>
                 </View>
 
                 <View className="px-4 py-3">
                   <Text
-                    className="text-xs text-slate-500 font-poppins-semibold"
+                    className="text-xs  text-slate-900 font-poppins-semibold "
                     numberOfLines={1}
                   >
                     {deal.store}
