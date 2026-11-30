@@ -18,6 +18,12 @@ const TABS: {
   { name: "index", title: "Home", icon: "home-outline", iconFocused: "home" },
 
   {
+    name: "hatud",
+    title: "Hatud",
+    icon: "car",
+    iconFocused: "car",
+  },
+  {
     name: "order",
     title: "Orders",
     icon: "receipt-outline",

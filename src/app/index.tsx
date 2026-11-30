@@ -8,6 +8,8 @@ import {
   View,
 } from "react-native";
 
+import { router } from "expo-router";
+
 import { useEffect, useState } from "react";
 const CATEGORIES = [
   "All",
@@ -74,6 +76,44 @@ export default function Home() {
         overScrollMode="never"
         scrollEventThrottle={16}
       >
+        <Pressable
+          onPress={() => router.push("/hatud")}
+          className="rounded-2xl bg-[#132A1F] p-3 mt-2 mb-4 flex-row items-center gap-3 active:opacity-90"
+        >
+          <Image
+            source={require("@/assets/images/hatud.jpg")}
+            resizeMode="cover"
+            className="h-12 w-12 rounded-xl items-center justify-center"
+          />
+          <View className="flex-1">
+            <View className="flex-row gap-2 items-center">
+              <Text className="bg-[#8CE052] rounded-md font-poppins-semibold text-[10px] px-2 py-0.5 overflow-hidden">
+                NEW • HATUD RIDE
+              </Text>
+              <Text className="text-[11px] text-slate-300" numberOfLines={1}>
+                4 drivers nearby
+              </Text>
+            </View>
+            <Text
+              className="font-poppins-bold text-slate-50 text-sm mt-1"
+              numberOfLines={1}
+            >
+              Need a ride in San Jose?
+            </Text>
+            <Text
+              className="font-poppins-medium text-xs text-slate-300"
+              numberOfLines={1}
+            >
+              Tricycle, Jeep, or Taxi
+            </Text>
+          </View>
+          <View className="bg-[#8CE052] px-3 py-2 rounded-xl self-center">
+            <Text className="font-poppins-semibold text-xs text-[#132A1F]">
+              Book
+            </Text>
+          </View>
+        </Pressable>
+
         {/* hero card */}
         <View className="rounded-2xl overflow-hidden bg-[#132A1F]">
           <Image
@@ -237,7 +277,7 @@ export default function Home() {
         {/* popular */}
         <View className="mt-8">
           <View className="flex items-start justify-center w-3/4 gap-1">
-            <Text className="font-poppins-bold text-lg">Popular Near You</Text>
+            <Text className="font-poppins-bold text-xl">Popular Near You</Text>
             <Text className="font-poppins-medium text-sm text-slate-600">
               Authentic restaurants & cafés across San Jose de Buenavista
             </Text>
