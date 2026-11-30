@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import {
   Image,
   ImageSourcePropType,
@@ -7,6 +8,7 @@ import {
   View,
 } from "react-native";
 
+import { useEffect, useState } from "react";
 const CATEGORIES = [
   "All",
   "Ice",
@@ -56,6 +58,12 @@ const getDiscount = (price: number, oldPrice: number) =>
   Math.round(((oldPrice - price) / oldPrice) * 100);
 
 export default function Home() {
+  const [slide, setSlide] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setSlide((s) => (s + 1) % 3), 3000);
+    return () => clearInterval(id);
+  }, []);
   return (
     <View className="flex-1 bg-slate-50">
       <ScrollView
@@ -73,9 +81,15 @@ export default function Home() {
             resizeMode="cover"
             className="absolute inset-0 h-full w-full"
           />
-          <View className="bg-[#132A1F]/80 p-4 gap-3 items-start">
+          <LinearGradient
+            colors={["#132A1F", "rgba(19,42,31,0.85)", "rgba(19,42,31,0.15)"]}
+            locations={[0, 0.55, 1]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={{ padding: 16, gap: 12, alignItems: "flex-start" }}
+          >
             <View className="w-2/3 gap-2">
-              <Text className="text-2xl font-poppins text-slate-100 font-bold">
+              <Text className="text-2xl font-poppins-bold text-slate-100 ">
                 Up to 50% off on selected items!
               </Text>
               <Text className="text-sm font-poppins text-slate-300">
@@ -83,12 +97,28 @@ export default function Home() {
                 and save big!
               </Text>
             </View>
-            <Pressable className="rounded-xl bg-[#1E6F3D] px-4 py-2 mt-5 active:opacity-80">
-              <Text className="text-lg font-poppins text-slate-100 font-bold">
-                Shop Now
-              </Text>
-            </Pressable>
-          </View>
+            <View className="w-full flex-row items-center justify-between mt-5">
+              <Pressable className="rounded-xl bg-[#1E6F3D] px-4 py-2 active:opacity-80">
+                <Text className="text-lg font-poppins text-slate-100 font-bold">
+                  Shop Now
+                </Text>
+              </Pressable>
+
+              {/*the 3 dots */}
+              <View className="flex-row items-center gap-1.5 mx-5">
+                {[0, 1, 2].map((i) => (
+                  <Pressable
+                    key={i}
+                    onPress={() => setSlide(i)}
+                    hitSlop={8}
+                    className={`h-2 rounded-full ${
+                      slide === i ? "w-6 bg-[#8CE052]" : "w-2 bg-white/40"
+                    }`}
+                  />
+                ))}
+              </View>
+            </View>
+          </LinearGradient>
         </View>
 
         {/* category header */}
