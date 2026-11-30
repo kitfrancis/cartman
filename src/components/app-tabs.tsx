@@ -1,46 +1,25 @@
 import Navbar from "@/components/navbar";
-import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import {
+  Car,
+  Home,
+  Receipt,
+  ShoppingBasket,
+  User,
+  type LucideIcon
+} from "lucide-react-native";
 import { Platform } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
-
-const TABS: {
-  name: string;
-  title: string;
-  icon: IconName;
-  iconFocused: IconName;
-}[] = [
-  { name: "index", title: "Home", icon: "home-outline", iconFocused: "home" },
-
-  {
-    name: "hatud",
-    title: "Hatud",
-    icon: "car",
-    iconFocused: "car",
-  },
-  {
-    name: "order",
-    title: "Orders",
-    icon: "receipt-outline",
-    iconFocused: "receipt",
-  },
-  {
-    name: "search",
-    title: "Search",
-    icon: "search-outline",
-    iconFocused: "search",
-  },
-  {
-    name: "account",
-    title: "Account",
-    icon: "person-outline",
-    iconFocused: "person",
-  },
+const TABS: { name: string; title: string; Icon: LucideIcon }[] = [
+  { name: "index", title: "Home", Icon: Home },
+  { name: "hatud", title: "Hatud", Icon: Car },
+  { name: "order", title: "Orders", Icon: Receipt },
+  { name: "pabili", title: "Pabili", Icon: ShoppingBasket },
+  { name: "account", title: "Account", Icon: User },
 ];
 
 export default function AppTabs() {
@@ -59,7 +38,7 @@ export default function AppTabs() {
         tabBarStyle: {
           backgroundColor: "#132A1F",
           borderTopWidth: 0,
-          height: 56 + insets.bottom,
+          height: 62 + insets.bottom,
           paddingBottom: insets.bottom + (Platform.OS === "android" ? 6 : 0),
           paddingTop: 6,
         },
@@ -73,10 +52,10 @@ export default function AppTabs() {
           options={{
             title: tab.title,
             tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons
-                name={focused ? tab.iconFocused : tab.icon}
+              <tab.Icon
                 size={size}
-                color={color as string}
+                color={color}
+                strokeWidth={focused ? 2.5 : 1.75}
               />
             ),
           }}

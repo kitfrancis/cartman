@@ -1,16 +1,17 @@
+import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
 import {
   Image,
   ImageSourcePropType,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
 } from "react-native";
 
-import { router } from "expo-router";
-
-import { useEffect, useState } from "react";
+import { useState } from "react";
 const CATEGORIES = [
   "All",
   "Ice",
@@ -62,10 +63,17 @@ const getDiscount = (price: number, oldPrice: number) =>
 export default function Home() {
   const [slide, setSlide] = useState(0);
 
-  useEffect(() => {
-    const id = setInterval(() => setSlide((s) => (s + 1) % 3), 3000);
-    return () => clearInterval(id);
-  }, []);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await new Promise((r) => setTimeout(r, 1000));
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <View className="flex-1 bg-slate-50">
       <ScrollView
@@ -75,10 +83,19 @@ export default function Home() {
         decelerationRate="normal"
         overScrollMode="never"
         scrollEventThrottle={16}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#1E6F3D"]} // Android spinner color
+            progressBackgroundColor="#fff" // Android spinner background
+            tintColor="#1E6F3D" // iOS spinner color
+          />
+        }
       >
         <Pressable
           onPress={() => router.push("/hatud")}
-          className="rounded-2xl bg-[#132A1F] p-3 mt-2 mb-4 flex-row items-center gap-3 active:opacity-90"
+          className="rounded-2xl bg-[#132A1F] px-3 py-4 mt-2 mb-4 flex-row items-center gap-3 active:opacity-90"
         >
           <Image
             source={require("@/assets/images/hatud.jpg")}
@@ -87,11 +104,8 @@ export default function Home() {
           />
           <View className="flex-1">
             <View className="flex-row gap-2 items-center">
-              <Text className="bg-[#8CE052] rounded-md font-poppins-semibold text-[10px] px-2 py-0.5 overflow-hidden">
+              <Text className="bg-[#8CE052] rounded-md font-poppins-semibold text-[7px] px-2  overflow-hidden">
                 NEW • HATUD RIDE
-              </Text>
-              <Text className="text-[11px] text-slate-300" numberOfLines={1}>
-                4 drivers nearby
               </Text>
             </View>
             <Text
@@ -107,10 +121,12 @@ export default function Home() {
               Tricycle, Jeep, or Taxi
             </Text>
           </View>
-          <View className="bg-[#8CE052] px-3 py-2 rounded-xl self-center">
+          <View className="bg-[#8CE052] px-3 py-2 rounded-xl self-center flex flex-row items-center gap-1">
             <Text className="font-poppins-semibold text-xs text-[#132A1F]">
-              Book
+              Book Now
             </Text>
+
+            <Ionicons name="arrow-forward-outline" size={10} color="#132A1F" />
           </View>
         </Pressable>
 
