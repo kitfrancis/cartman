@@ -1,4 +1,6 @@
+import { useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   FlatList,
@@ -32,6 +34,8 @@ const BARANGAYS = [
 export default function Navbar() {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { isSignedIn, user } = useUser();
+  const router = useRouter();
 
   // barangay picker
   const [visible, setVisible] = useState(false);
@@ -88,14 +92,16 @@ export default function Navbar() {
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => {
-            // TODO: navigate to login screen
-          }}
+          onPress={() => router.push(isSignedIn ? "/account" : "/sign-in")}
           className="flex-row items-center gap-1 px-4 py-2 rounded-lg active:opacity-80"
         >
-          <Ionicons name="log-in-outline" size={22} color="#E2E8F0" />
+          <Ionicons
+            name={isSignedIn ? "person-circle-outline" : "log-in-outline"}
+            size={22}
+            color="#E2E8F0"
+          />
           <Text className="text-sm font-poppins-semibold text-slate-200">
-            Login/Sign up
+            {isSignedIn ? (user?.firstName ?? "Account") : "Login/Sign up"}
           </Text>
         </Pressable>
       </View>

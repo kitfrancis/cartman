@@ -61,6 +61,23 @@ export default function AppTabs() {
           }}
         />
       ))}
+
+      <Tabs.Screen
+        name="sign-in"
+        options={{
+          href: null,
+          headerShown: false,
+          tabBarStyle: { display: "none" },
+        }}
+      />
+      <Tabs.Screen
+        name="sign-up"
+        options={{
+          href: null,
+          headerShown: false,
+          tabBarStyle: { display: "none" },
+        }}
+      />
     </Tabs>
   );
 }
