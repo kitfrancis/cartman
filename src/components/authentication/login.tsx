@@ -1,18 +1,26 @@
-import { useSignIn } from "@clerk/expo";
+import { useSignIn, useSSO } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
-import { Link, useRouter } from "expo-router";
+import * as AuthSession from "expo-auth-session";
+import { useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import {
     ActivityIndicator,
+    Image,
     Pressable,
+    ScrollView,
     Text,
     TextInput,
     View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+WebBrowser.maybeCompleteAuthSession();
 
 export default function Login() {
   const { signIn, fetchStatus } = useSignIn();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { startSSOFlow } = useSSO();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,6 +28,23 @@ export default function Login() {
   const [error, setError] = useState("");
 
   const loading = fetchStatus === "fetching";
+
+  const signInWith = async (strategy: "oauth_google" | "oauth_facebook") => {
+    setError("");
+    try {
+      const { createdSessionId, setActive } = await startSSOFlow({
+        strategy,
+        redirectUrl: AuthSession.makeRedirectUri(),
+      });
+      if (createdSessionId && setActive) {
+        await setActive({ session: createdSessionId });
+        router.replace("/");
+      }
+    } catch (err) {
+      setError("Couldn't sign in. Please try again.");
+      console.error(JSON.stringify(err, null, 2));
+    }
+  };
 
   const handleLogin = async () => {
     setError("");
@@ -39,78 +64,167 @@ export default function Login() {
   };
 
   return (
-    <View className="flex-1 justify-center bg-white px-6 gap-4">
-      <View>
-        <Text className="text-xs font-poppins-semibold text-green-800 uppercase">
-          Welcome back
-        </Text>
-        <Text className="text-2xl font-poppins-bold text-slate-900">
-          Login to Cartman
-        </Text>
-      </View>
+    <ScrollView
+      className="flex-1 bg-slate-50"
+      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      keyboardShouldPersistTaps="handled"
+    >
+      {/* header */}
+      <View
+        className="bg-[#132A1F] rounded-b-3xl px-5 pb-6 gap-4"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <Pressable
+          onPress={() => router.back()}
+          className="flex-row items-center gap-1 self-start rounded-full bg-white/10 px-3 py-1.5 active:opacity-80"
+        >
+          <Ionicons name="arrow-back" size={16} color="#E2E8F0" />
+          <Text className="text-xs font-poppins-semibold text-slate-200">
+            Back
+          </Text>
+        </Pressable>
 
-      <View className="flex-row items-center gap-2 rounded-xl border border-slate-200 px-3">
-        <Ionicons name="mail-outline" size={18} color="#64748B" />
-        <TextInput
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Email"
-          placeholderTextColor="#94A3B8"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          className="flex-1 py-3 text-sm font-poppins text-slate-900"
-        />
-      </View>
-
-      <View className="flex-row items-center gap-2 rounded-xl border border-slate-200 px-3">
-        <Ionicons name="lock-closed-outline" size={18} color="#64748B" />
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Password"
-          placeholderTextColor="#94A3B8"
-          secureTextEntry={!showPassword}
-          autoCapitalize="none"
-          autoComplete="password"
-          className="flex-1 py-3 text-sm font-poppins text-slate-900"
-        />
-        <Pressable onPress={() => setShowPassword((s) => !s)} hitSlop={8}>
-          <Ionicons
-            name={showPassword ? "eye-off-outline" : "eye-outline"}
-            size={18}
-            color="#64748B"
+        <View className="flex-row items-center gap-3">
+          <Image
+            source={require("@/assets/images/cartman.jpg")}
+            className="w-12 h-12 rounded-full"
           />
+          <View className="flex-1">
+            <Text className="text-xs font-poppins-semibold text-[#8CE052] uppercase">
+              Cartman account
+            </Text>
+            <Text className="text-xl font-poppins-bold text-slate-100">
+              Sign in to continue
+            </Text>
+            <Text className="text-xs font-poppins text-slate-300">
+              Food, Pabakal & Hatud rides across San Jose
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      <View className="px-5 pt-5 gap-4">
+        {/* info */}
+        <View className="rounded-2xl border border-green-200 bg-green-50 px-4 py-3">
+          <Text className="text-xs font-poppins-medium text-slate-700">
+            Sign in to access your saved addresses, orders, and rewards.
+          </Text>
+        </View>
+
+        {/* card */}
+        <View className="rounded-3xl bg-white p-4 gap-3 border border-slate-200">
+          {/* social (TODO: wire to Clerk OAuth) */}
+          <Pressable
+            onPress={() => signInWith("oauth_google")}
+            className="flex-row items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-3 active:opacity-80"
+          >
+            <Ionicons name="google" size={18} color="#EA4335" />
+            <Text className="text-sm font-poppins-semibold text-slate-900">
+              Continue with Google
+            </Text>
+          </Pressable>
+
+          {/* divider */}
+          <View className="flex-row items-center gap-3 py-1">
+            <View className="h-px flex-1 bg-slate-200" />
+            <Text className="text-[10px] font-poppins-semibold text-slate-500 uppercase">
+              Or use email
+            </Text>
+            <View className="h-px flex-1 bg-slate-200" />
+          </View>
+
+          {/* tabs */}
+          <View className="flex-row rounded-xl bg-slate-100 p-1">
+            <View className="flex-1 items-center rounded-lg bg-[#132A1F] py-2.5">
+              <Text className="text-sm font-poppins-bold text-[#8CE052]">
+                Sign In
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => router.replace("/sign-up")}
+              className="flex-1 items-center py-2.5"
+            >
+              <Text className="text-sm font-poppins-semibold text-slate-500">
+                Create Account
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* email */}
+          <View className="gap-1">
+            <Text className="text-xs font-poppins-semibold text-slate-800">
+              Email
+            </Text>
+            <TextInput
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@email.com"
+              placeholderTextColor="#94A3B8"
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+              textAlignVertical="center"
+              className="rounded-xl bg-slate-100 px-3 py-3 text-sm font-poppins text-slate-900"
+            />
+          </View>
+
+          {/* password */}
+          <View className="gap-1">
+            <Text className="text-xs font-poppins-semibold text-slate-800">
+              Password
+            </Text>
+            <View className="flex-row items-center rounded-xl bg-slate-100 px-3">
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Your password"
+                placeholderTextColor="#94A3B8"
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoComplete="password"
+                textAlignVertical="center"
+                className="flex-1 py-3 text-sm font-poppins text-slate-900"
+              />
+              <Pressable onPress={() => setShowPassword((s) => !s)} hitSlop={8}>
+                <Ionicons
+                  name={showPassword ? "eye-off-outline" : "eye-outline"}
+                  size={18}
+                  color="#64748B"
+                />
+              </Pressable>
+            </View>
+          </View>
+
+          {!!error && (
+            <Text className="text-xs font-poppins text-red-600">{error}</Text>
+          )}
+
+          <Pressable
+            onPress={handleLogin}
+            disabled={!email || !password || loading}
+            className={`items-center rounded-xl py-3.5 active:opacity-80 ${
+              email && password && !loading ? "bg-[#1E6F3D]" : "bg-slate-300"
+            }`}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text className="text-base font-poppins-bold text-white">
+                Sign In & Continue
+              </Text>
+            )}
+          </Pressable>
+        </View>
+
+        <Pressable
+          onPress={() => router.replace("/")}
+          className="items-center py-2"
+        >
+          <Text className="text-sm font-poppins-medium text-slate-600">
+            Continue browsing San Jose as Guest →
+          </Text>
         </Pressable>
       </View>
-
-      {!!error && (
-        <Text className="text-xs font-poppins text-red-600">{error}</Text>
-      )}
-
-      <Pressable
-        onPress={handleLogin}
-        disabled={!email || !password || loading}
-        className={`items-center rounded-xl py-3 active:opacity-80 ${
-          email && password && !loading ? "bg-[#1E6F3D]" : "bg-slate-300"
-        }`}
-      >
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text className="text-base font-poppins-bold text-slate-100">
-            Login
-          </Text>
-        )}
-      </Pressable>
-
-      <Link
-        href="/sign-up"
-        className="text-center text-sm font-poppins text-slate-600"
-      >
-        No account?{" "}
-        <Text className="font-poppins-semibold text-green-800">Sign up</Text>
-      </Link>
-    </View>
+    </ScrollView>
   );
 }
