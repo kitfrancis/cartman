@@ -6,7 +6,7 @@ import {
   Receipt,
   ShoppingBasket,
   User,
-  type LucideIcon
+  type LucideIcon,
 } from "lucide-react-native";
 import { Platform } from "react-native";
 import {
@@ -18,7 +18,7 @@ const TABS: { name: string; title: string; Icon: LucideIcon }[] = [
   { name: "index", title: "Home", Icon: Home },
   { name: "hatud", title: "Hatud", Icon: Car },
   { name: "order", title: "Orders", Icon: Receipt },
-  { name: "pabili", title: "Pabili", Icon: ShoppingBasket },
+  { name: "pabakal", title: "Pabakal", Icon: ShoppingBasket },
   { name: "account", title: "Account", Icon: User },
 ];
 

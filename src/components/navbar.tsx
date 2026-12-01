@@ -3,11 +3,9 @@ import { useState } from "react";
 import {
   FlatList,
   Image,
-  KeyboardAvoidingView,
   Modal,
   Pressable,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -39,15 +37,8 @@ export default function Navbar() {
   const [visible, setVisible] = useState(false);
   const [selected, setSelected] = useState(BARANGAYS[0]);
 
-  // login
-  const [loginVisible, setLoginVisible] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-
   // 0 = closed, 1 = open
   const progress = useSharedValue(0);
-  const loginProgress = useSharedValue(0);
 
   const openSheet = () => {
     setVisible(true);
@@ -58,25 +49,6 @@ export default function Navbar() {
     progress.value = withTiming(0, { duration: 250 }, (finished) => {
       if (finished) runOnJS(setVisible)(false);
     });
-  };
-
-  const openLogin = () => {
-    setLoginVisible(true);
-    loginProgress.value = withTiming(1, { duration: 300 });
-  };
-
-  const closeLogin = () => {
-    loginProgress.value = withTiming(0, { duration: 250 }, (finished) => {
-      if (finished) runOnJS(setLoginVisible)(false);
-    });
-    setPassword("");
-    setShowPassword(false);
-  };
-
-  const handleLogin = () => {
-    // TODO: hook up real auth here
-    console.log("login", email);
-    closeLogin();
   };
 
   const backdropStyle = useAnimatedStyle(() => ({
@@ -92,16 +64,6 @@ export default function Navbar() {
   const chevronStyle = useAnimatedStyle(() => ({
     transform: [
       { rotate: `${interpolate(progress.value, [0, 1], [0, 180])}deg` },
-    ],
-  }));
-
-  const loginBackdropStyle = useAnimatedStyle(() => ({
-    opacity: loginProgress.value,
-  }));
-
-  const loginSheetStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: interpolate(loginProgress.value, [0, 1], [height, 0]) },
     ],
   }));
 
@@ -126,7 +88,9 @@ export default function Navbar() {
 
         <Pressable
           accessibilityRole="button"
-          onPress={openLogin}
+          onPress={() => {
+            // TODO: navigate to login screen
+          }}
           className="flex-row items-center gap-1 px-4 py-2 rounded-lg active:opacity-80"
         >
           <Ionicons name="log-in-outline" size={22} color="#E2E8F0" />
@@ -246,108 +210,6 @@ export default function Navbar() {
             />
           </Animated.View>
         </View>
-      </Modal>
-
-      {/* login modal */}
-      <Modal
-        visible={loginVisible}
-        transparent
-        animationType="none"
-        statusBarTranslucent
-        navigationBarTranslucent
-        onRequestClose={closeLogin}
-      >
-        <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
-          {/* backdrop (fades) */}
-          <Animated.View
-            style={loginBackdropStyle}
-            className="absolute inset-0 bg-black/60"
-          >
-            <Pressable className="flex-1" onPress={closeLogin} />
-          </Animated.View>
-
-          {/* sheet (slides) */}
-          <Animated.View
-            style={[loginSheetStyle, { paddingBottom: insets.bottom + 20 }]}
-            className="rounded-t-3xl bg-white px-5 pt-5 gap-4"
-          >
-            <View className="flex-row items-start justify-between">
-              <View>
-                <Text className="text-xs font-poppins-semibold text-green-800 uppercase">
-                  Welcome back
-                </Text>
-                <Text className="text-xl font-poppins-bold text-slate-900">
-                  Login to Cartman
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-                onPress={closeLogin}
-                className="h-10 w-10 items-center justify-center rounded-full bg-slate-100 active:opacity-80"
-              >
-                <Ionicons name="close" size={22} color="#334155" />
-              </Pressable>
-            </View>
-
-            <View className="gap-3">
-              <View className="flex-row items-center gap-2 rounded-xl border border-slate-200 px-3">
-                <Ionicons name="mail-outline" size={18} color="#64748B" />
-                <TextInput
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="Email"
-                  placeholderTextColor="#94A3B8"
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  autoComplete="email"
-                  className="flex-1 py-3 text-sm font-poppins text-slate-900"
-                />
-              </View>
-
-              <View className="flex-row items-center gap-2 rounded-xl border border-slate-200 px-3">
-                <Ionicons
-                  name="lock-closed-outline"
-                  size={18}
-                  color="#64748B"
-                />
-                <TextInput
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="Password"
-                  placeholderTextColor="#94A3B8"
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoComplete="password"
-                  className="flex-1 py-3 text-sm font-poppins text-slate-900"
-                />
-                <Pressable
-                  onPress={() => setShowPassword((s) => !s)}
-                  accessibilityLabel="Toggle password visibility"
-                  hitSlop={8}
-                >
-                  <Ionicons
-                    name={showPassword ? "eye-off-outline" : "eye-outline"}
-                    size={18}
-                    color="#64748B"
-                  />
-                </Pressable>
-              </View>
-            </View>
-
-            <Pressable
-              onPress={handleLogin}
-              disabled={!email || !password}
-              className={`items-center rounded-xl py-3 active:opacity-80 ${
-                email && password ? "bg-[#1E6F3D]" : "bg-slate-300"
-              }`}
-            >
-              <Text className="text-base font-poppins-bold text-slate-100">
-                Login
-              </Text>
-            </Pressable>
-          </Animated.View>
-        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
