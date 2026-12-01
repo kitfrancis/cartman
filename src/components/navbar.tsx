@@ -37,6 +37,13 @@ export default function Navbar() {
   const { isSignedIn, user } = useUser();
   const router = useRouter();
 
+  // avatar + display name
+  const displayName =
+    user?.firstName ??
+    user?.primaryEmailAddress?.emailAddress?.split("@")[0] ??
+    "Account";
+  const initial = displayName.charAt(0).toUpperCase();
+
   // barangay picker
   const [visible, setVisible] = useState(false);
   const [selected, setSelected] = useState(BARANGAYS[0]);
@@ -90,20 +97,44 @@ export default function Navbar() {
           </View>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push(isSignedIn ? "/account" : "/sign-in")}
-          className="flex-row items-center gap-1 px-4 py-2 rounded-lg active:opacity-80"
-        >
-          <Ionicons
-            name={isSignedIn ? "person-circle-outline" : "log-in-outline"}
-            size={22}
-            color="#E2E8F0"
-          />
-          <Text className="text-sm font-poppins-semibold text-slate-200">
-            {isSignedIn ? (user?.firstName ?? "Account") : "Login/Sign up"}
-          </Text>
-        </Pressable>
+        {isSignedIn ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open account"
+            onPress={() => router.push("/account")}
+            className="flex-row items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 active:opacity-80"
+          >
+            {user?.imageUrl ? (
+              <Image
+                source={{ uri: user.imageUrl }}
+                className="h-9 w-9 rounded-full border-2 border-[#8CE052] bg-slate-300"
+              />
+            ) : (
+              <View className="h-9 w-9 items-center justify-center rounded-full border-2 border-[#8CE052] bg-green-800">
+                <Text className="text-sm font-poppins-bold text-slate-100">
+                  {initial}
+                </Text>
+              </View>
+            )}
+            <Text
+              numberOfLines={1}
+              className="max-w-[90px] text-sm font-poppins-semibold text-slate-200"
+            >
+              {displayName}
+            </Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/sign-in")}
+            className="flex-row items-center gap-1 px-4 py-2 rounded-lg active:opacity-80"
+          >
+            <Ionicons name="log-in-outline" size={22} color="#E2E8F0" />
+            <Text className="text-sm font-poppins-semibold text-slate-200">
+              Login/Sign up
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       {/* deliver to */}
