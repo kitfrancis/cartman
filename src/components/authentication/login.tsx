@@ -38,7 +38,7 @@ export default function Login() {
       });
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
-        router.replace("/");
+        router.replace("/(tabs)");
       }
     } catch (err) {
       setError("Couldn't sign in. Please try again.");
@@ -57,7 +57,9 @@ export default function Login() {
       return;
     }
     if (signIn.status === "complete") {
-      await signIn.finalize({ navigate: () => router.replace("/") });
+      await signIn.finalize({
+        navigate: () => router.replace("/(tabs)"),
+      });
     } else {
       setError("Additional verification is required for this account.");
     }
@@ -118,7 +120,7 @@ export default function Login() {
             onPress={() => signInWith("oauth_google")}
             className="flex-row items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-3 active:opacity-80"
           >
-            <Ionicons name="google" size={18} color="#EA4335" />
+            <Ionicons name="logo-google" size={18} color="#EA4335" />
             <Text className="text-sm font-poppins-semibold text-slate-900">
               Continue with Google
             </Text>
@@ -217,7 +219,7 @@ export default function Login() {
         </View>
 
         <Pressable
-          onPress={() => router.replace("/")}
+          onPress={() => router.replace("/(tabs)")}
           className="items-center py-2"
         >
           <Text className="text-sm font-poppins-medium text-slate-600">

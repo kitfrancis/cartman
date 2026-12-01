@@ -16,6 +16,44 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npx expo start
    ```
 
+## Clerk authentication and Convex
+
+Clerk authenticates users and manages passwords. Convex stores the signed-in
+user profile; passwords are never stored in Convex.
+
+1. In the Clerk Dashboard, enable the Convex integration and copy the Clerk
+   Frontend API URL.
+2. Sign in to Convex and run `npx convex dev` to configure a cloud development
+   deployment. Use a cloud deployment for testing with real devices; local
+   deployments are only reachable from the development machine. Keep this
+   terminal open while developing.
+
+   ```bash
+   npx convex dev
+   ```
+
+3. Set the Clerk issuer URL on that Convex deployment:
+
+   ```bash
+   npx convex env set CLERK_JWT_ISSUER_DOMAIN https://your-clerk-frontend-api-url
+   ```
+
+4. Set `EXPO_PUBLIC_CONVEX_URL` in `.env` to the deployment's Convex URL. Use
+   `.env.example` as a reference, then restart Expo. If the first `npx convex
+   dev` run stopped because the issuer variable was missing, start it again
+   after setting the variable.
+5. Keep `npx convex dev` running while developing. It deploys the schema and
+   functions and generates the typed API in `convex/_generated`.
+
+For production, set `CLERK_JWT_ISSUER_DOMAIN` on the production deployment with
+`npx convex env set --prod CLERK_JWT_ISSUER_DOMAIN https://your-production-clerk-frontend-api-url`,
+deploy with `npx convex deploy`, and configure the production app's
+`EXPO_PUBLIC_CONVEX_URL` to the production Convex URL.
+
+The app shows an explicit configuration error until `EXPO_PUBLIC_CONVEX_URL` is
+set. Authenticated users are upserted into the `users` table using their
+verified Clerk identity.
+
 In the output, you'll find options to open the app in a
 
 - [development build](https://docs.expo.dev/develop/development-builds/introduction/)

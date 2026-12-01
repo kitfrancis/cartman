@@ -38,7 +38,9 @@ export default function SignUp() {
     if (res.error) return setError(res.error.longMessage ?? res.error.message);
 
     if (signUp.status === "complete") {
-      await signUp.finalize({ navigate: () => router.replace("/") });
+      await signUp.finalize({
+        navigate: () => router.replace("/(tabs)"),
+      });
     } else {
       setError(
         "Sign-up isn't complete yet. Check your Clerk dashboard settings.",
