@@ -5,13 +5,13 @@ import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Image,
-    Pressable,
-    ScrollView,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 WebBrowser.maybeCompleteAuthSession();
@@ -29,12 +29,18 @@ export default function Login() {
 
   const loading = fetchStatus === "fetching";
 
-  const signInWith = async (strategy: "oauth_google" | "oauth_facebook") => {
+  const signInWith = async (strategy: "oauth_google") => {
     setError("");
     try {
+      const redirectUrl = AuthSession.makeRedirectUri({
+        scheme: "cartman",
+        path: "sso-callback",
+      });
+      console.log("REDIRECT:", redirectUrl);
+
       const { createdSessionId, setActive } = await startSSOFlow({
         strategy,
-        redirectUrl: AuthSession.makeRedirectUri(),
+        redirectUrl,
       });
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
