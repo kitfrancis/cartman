@@ -79,7 +79,7 @@ export default function Navbar() {
   }));
 
   return (
-    <View className="w-full bg-[#132A1F] px-4 pt-3 pb-4 gap-3">
+    <View className="w-full bg-[#1d7e4f] px-4 pt-3 pb-4 gap-3">
       {/* header row */}
       <View className="flex-row items-center justify-between">
         <View className="flex-row gap-2 items-center">
@@ -88,7 +88,7 @@ export default function Navbar() {
             className="w-10 h-10 rounded-full"
           />
           <View>
-            <Text className="text-xl text-slate-100 font-poppins-bold">
+            <Text className="text-xl text-slate-200 font-poppins-bold">
               Cartman
             </Text>
             <Text className="text-xs font-poppins-medium text-[#8CE052]">
