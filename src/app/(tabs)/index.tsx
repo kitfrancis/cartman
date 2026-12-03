@@ -95,9 +95,9 @@ export default function Home() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={["#1E6F3D"]} // Android spinner color
-            progressBackgroundColor="#fff" // Android spinner background
-            tintColor="#1E6F3D" // iOS spinner color
+            colors={["#1E6F3D"]}
+            progressBackgroundColor="#fff"
+            tintColor="#1E6F3D"
           />
         }
       >
