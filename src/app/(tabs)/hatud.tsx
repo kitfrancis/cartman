@@ -1,3 +1,4 @@
+import HatudMap from "@/components/HatudMap";
 import { Text, View } from "react-native";
 
 export default function Hatud() {
@@ -18,9 +19,10 @@ export default function Hatud() {
           </Text>
         </View>
       </View>
-
       {/*Map */}
-      <View></View>
+      <View className="flex-1 mt-3 rounded-2xl overflow-hidden">
+        <HatudMap />
+      </View>
     </View>
   );
 }
