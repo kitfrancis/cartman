@@ -10,6 +10,7 @@ type Props = {
   pickup: LngLat | null;
   destination: LngLat | null;
   focus: LngLat | null;
+  driver?: LngLat | null;
   onPress: (p: LngLat) => void;
 };
 
@@ -32,6 +33,7 @@ export default function HatudMap({
   pickup,
   destination,
   focus,
+  driver,
   onPress,
 }: Props) {
   return (
@@ -52,6 +54,11 @@ export default function HatudMap({
       {destination && (
         <Marker id="destination" lngLat={destination}>
           <Pin color="#f43f5e" />
+        </Marker>
+      )}
+      {driver && (
+        <Marker id="driver" lngLat={driver}>
+          <Pin color="#3b82f6" />
         </Marker>
       )}
     </Map>

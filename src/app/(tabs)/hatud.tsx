@@ -2,7 +2,7 @@ import HatudMap from "@/components/HatudMap";
 import type { LngLat } from "@maplibre/maplibre-react-native";
 import * as Location from "expo-location";
 import { LocateFixed, Play, X } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 export default function Hatud() {
@@ -10,6 +10,42 @@ export default function Hatud() {
   const [destination, setDestination] = useState<LngLat | null>(null);
   const [focus, setFocus] = useState<LngLat | null>(null);
   const [active, setActive] = useState<"pickup" | "destination">("pickup");
+  const [driver, setDriver] = useState<LngLat | null>(null);
+  const [demoRunning, setDemoRunning] = useState(false);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearInterval(timer.current);
+    };
+  }, []);
+
+  const startDemo = () => {
+    if (demoRunning) return;
+    const from: LngLat = pickup ?? [121.9415, 10.7467];
+    const to: LngLat = destination ?? [121.949, 10.753];
+    setPickup(from);
+    setDestination(to);
+    setFocus(from);
+    setDriver(from);
+    setDemoRunning(true);
+
+    const steps = 100;
+    let step = 0;
+    timer.current = setInterval(() => {
+      step += 1;
+      const t = step / steps;
+      setDriver([
+        from[0] + (to[0] - from[0]) * t,
+        from[1] + (to[1] - from[1]) * t,
+      ]);
+      if (step >= steps && timer.current) {
+        clearInterval(timer.current);
+        timer.current = null;
+        setDemoRunning(false);
+      }
+    }, 100);
+  };
 
   const onMapPress = (p: LngLat) => {
     if (active === "pickup") {
@@ -36,6 +72,7 @@ export default function Hatud() {
         pickup={pickup}
         destination={destination}
         focus={focus}
+        driver={driver}
         onPress={onMapPress}
       />
 
@@ -104,10 +141,13 @@ export default function Hatud() {
           )}
         </Pressable>
 
-        <Pressable className="flex-row items-center gap-3 mt-4 px-4 py-3 rounded-xl border border-slate-200">
+        <Pressable
+          onPress={startDemo}
+          className="flex-row items-center gap-3 mt-4 px-4 py-3 rounded-xl border border-slate-200"
+        >
           <Play size={16} color="#64748B" />
           <Text className="flex-1 font-poppins-medium text-slate-700">
-            Try demo mode
+            {demoRunning ? "Trip in progress..." : "Try demo mode"}
           </Text>
           <Text className="text-xs font-poppins-medium text-slate-400">
             simulated trip
