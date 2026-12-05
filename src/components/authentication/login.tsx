@@ -115,7 +115,8 @@ export default function Login() {
         {/* info */}
         <View className="rounded-2xl border border-green-200 bg-green-50 px-4 py-3">
           <Text className="text-xs font-poppins-medium text-slate-700">
-            Sign in to access your saved addresses, orders, and rewards.
+            Hatud places are saved on this device. Sign in to access your
+            orders and rewards.
           </Text>
         </View>
 

@@ -1,9 +1,24 @@
 import HatudMap from "@/components/HatudMap";
 import type { LngLat } from "@maplibre/maplibre-react-native";
 import * as Location from "expo-location";
-import { LocateFixed, Play, X } from "lucide-react-native";
+import { Bookmark, LocateFixed, Play, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Pressable, Text, View } from "react-native";
+import {
+  AppState,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import {
+  loadHatudPlaces,
+  storeHatudPlaces,
+  type HatudPlace,
+  type HatudPlaces,
+} from "@/lib/hatud-places";
 
 export default function Hatud() {
   const [pickup, setPickup] = useState<LngLat | null>(null);
@@ -12,12 +27,177 @@ export default function Hatud() {
   const [active, setActive] = useState<"pickup" | "destination">("pickup");
   const [locationError, setLocationError] = useState<string | null>(null);
   const [locating, setLocating] = useState(true);
+  const [savedPlaces, setSavedPlaces] = useState<HatudPlace[]>([]);
+  const [recentPlaces, setRecentPlaces] = useState<HatudPlace[]>([]);
+  const [placesReady, setPlacesReady] = useState(false);
+  const [placesError, setPlacesError] = useState<string | null>(null);
+  const [savePlaceVisible, setSavePlaceVisible] = useState(false);
+  const [newPlaceName, setNewPlaceName] = useState("");
+  const [savePlaceError, setSavePlaceError] = useState<string | null>(null);
   const [driver, setDriver] = useState<LngLat | null>(null);
   const [demoRunning, setDemoRunning] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const placesRef = useRef<HatudPlaces>({ saved: [], recent: [] });
+  const placesWriteQueue = useRef<Promise<void>>(Promise.resolve());
   const pickupChosen = useRef(false);
   const locationErrorShown = useRef(false);
   const locationRequestInProgress = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadHatudPlaces()
+      .then((places) => {
+        if (cancelled) return;
+        placesRef.current = places;
+        setSavedPlaces(places.saved);
+        setRecentPlaces(places.recent);
+      })
+      .catch((error: unknown) => {
+        console.error("Failed to load saved Hatud places.", error);
+        if (!cancelled) {
+          setPlacesError("Saved places couldn't be loaded from this device.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPlacesReady(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const updatePlaces = useCallback(
+    (update: (places: HatudPlaces) => HatudPlaces) => {
+      placesWriteQueue.current = placesWriteQueue.current
+        .then(async () => {
+          const next = update(placesRef.current);
+          await storeHatudPlaces(next);
+          placesRef.current = next;
+          setSavedPlaces(next.saved);
+          setRecentPlaces(next.recent);
+          setPlacesError(null);
+        })
+        .catch((error: unknown) => {
+          console.error("Failed to save Hatud places.", error);
+          setPlacesError("Saved places couldn't be updated on this device.");
+        });
+    },
+    [],
+  );
+
+  const recordRecentDestination = useCallback(
+    async (coordinate: LngLat) => {
+      if (!placesReady) return;
+
+      let name = `${coordinate[1].toFixed(4)}, ${coordinate[0].toFixed(4)}`;
+      if (Platform.OS !== "web") {
+        try {
+          const [address] = await Location.reverseGeocodeAsync({
+            latitude: coordinate[1],
+            longitude: coordinate[0],
+          });
+          name =
+            address?.name ||
+            address?.street ||
+            address?.district ||
+            address?.subregion ||
+            address?.city ||
+            name;
+        } catch (error) {
+          console.error("Failed to label a recent Hatud destination.", error);
+        }
+      }
+
+      const id = `${coordinate[0].toFixed(4)},${coordinate[1].toFixed(4)}`;
+      updatePlaces((places) => {
+        const savedPlace = places.saved.find(
+          (place) =>
+            `${place.coordinate[0].toFixed(4)},${place.coordinate[1].toFixed(4)}` ===
+            id,
+        );
+        return {
+          ...places,
+          recent: [
+            { id, name: savedPlace?.name ?? name, coordinate },
+            ...places.recent.filter((place) => place.id !== id),
+          ].slice(0, 5),
+        };
+      });
+    },
+    [placesReady, updatePlaces],
+  );
+
+  const saveSelectedPlace = () => {
+    const name = newPlaceName.trim();
+    if (!placesReady) {
+      setSavePlaceError("Saved places are still loading. Please try again.");
+      return;
+    }
+    if (!destination || !name) {
+      setSavePlaceError("Choose a name for this place.");
+      return;
+    }
+
+    const existing = savedPlaces.find(
+      (place) => place.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (!existing && savedPlaces.length >= 10) {
+      setSavePlaceError("You can save up to 10 places. Remove one to add another.");
+      return;
+    }
+
+    const place: HatudPlace = {
+      id: existing?.id ?? `${name.toLowerCase()}-${Date.now()}`,
+      name,
+      coordinate: destination,
+    };
+    const recentId = `${destination[0].toFixed(4)},${destination[1].toFixed(4)}`;
+    updatePlaces((places) => ({
+      ...places,
+      saved: [
+        place,
+        ...places.saved.filter(
+          (saved) => saved.name.toLowerCase() !== name.toLowerCase(),
+        ),
+      ],
+      recent: [
+        { ...place, id: recentId },
+        ...places.recent.filter((recent) => recent.id !== recentId),
+      ].slice(0, 5),
+    }));
+    setSavePlaceVisible(false);
+    setNewPlaceName("");
+    setSavePlaceError(null);
+  };
+
+  const removeSavedPlace = (id: string) => {
+    updatePlaces((places) => ({
+      ...places,
+      saved: places.saved.filter((place) => place.id !== id),
+    }));
+  };
+
+  const removeRecentPlace = (id: string) => {
+    updatePlaces((places) => ({
+      ...places,
+      recent: places.recent.filter((place) => place.id !== id),
+    }));
+  };
+
+  const selectPlace = (place: HatudPlace) => {
+    setDestination(place.coordinate);
+    setFocus(place.coordinate);
+    setActive("destination");
+    const recentId = `${place.coordinate[0].toFixed(4)},${place.coordinate[1].toFixed(4)}`;
+    updatePlaces((places) => ({
+      ...places,
+      recent: [
+        { ...place, id: recentId },
+        ...places.recent.filter((recent) => recent.id !== recentId),
+      ].slice(0, 5),
+    }));
+  };
 
   useEffect(() => {
     return () => {
@@ -190,6 +370,8 @@ export default function Hatud() {
       setActive("destination");
     } else {
       setDestination(p);
+      setFocus(p);
+      void recordRecentDestination(p);
     }
   };
 
@@ -252,32 +434,136 @@ export default function Hatud() {
           </Pressable>
         </View>
 
-        <Pressable
-          onPress={() => setActive("destination")}
-          className={`flex-row items-center gap-3 py-3 border-b ${
-            active === "destination" ? "border-[#8CE052]" : "border-slate-200"
-          }`}
-        >
-          <View className="w-3 h-3 rounded-full bg-rose-500" />
-          <Text
-            className={`flex-1 font-poppins-medium ${
-              destination ? "text-slate-800" : "text-slate-400"
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            onPress={() => setActive("destination")}
+            className={`flex-1 flex-row items-center gap-3 py-3 border-b ${
+              active === "destination" ? "border-[#8CE052]" : "border-slate-200"
             }`}
           >
-            {destination ? "Destination pinned" : "Select destination"}
-          </Text>
+            <View className="w-3 h-3 rounded-full bg-rose-500" />
+            <Text
+              className={`flex-1 font-poppins-medium ${
+                destination ? "text-slate-800" : "text-slate-400"
+              }`}
+            >
+              {destination ? "Destination pinned" : "Select destination"}
+            </Text>
+            {destination && (
+              <Pressable
+                hitSlop={12}
+                onPress={() => {
+                  setDestination(null);
+                  setActive("destination");
+                }}
+              >
+                <X size={18} color="#94A3B8" />
+              </Pressable>
+            )}
+          </Pressable>
           {destination && (
             <Pressable
-              hitSlop={12}
+              accessibilityLabel="Save destination"
               onPress={() => {
-                setDestination(null);
-                setActive("destination");
+                setNewPlaceName("");
+                setSavePlaceError(null);
+                setSavePlaceVisible(true);
               }}
+              className="w-11 h-11 items-center justify-center rounded-full border border-slate-300"
             >
-              <X size={18} color="#94A3B8" />
+              <Bookmark size={20} color="#132A1F" />
             </Pressable>
           )}
-        </Pressable>
+        </View>
+
+        {placesError && (
+          <Text className="mt-2 text-xs text-rose-600">{placesError}</Text>
+        )}
+
+        {placesReady && (
+          <View className="mt-3 gap-3">
+            <View>
+              <Text className="mb-2 text-xs font-poppins-semibold text-slate-500">
+                SAVED PLACES
+              </Text>
+              {savedPlaces.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerClassName="gap-2"
+                >
+                  {savedPlaces.map((place) => (
+                    <View
+                      key={place.id}
+                      className="flex-row items-center rounded-full border border-green-200 bg-green-50"
+                    >
+                      <Pressable
+                        onPress={() => selectPlace(place)}
+                        className="py-2 pl-3"
+                      >
+                        <Text className="font-poppins-medium text-green-900">
+                          {place.name}
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityLabel={`Remove ${place.name}`}
+                        hitSlop={8}
+                        onPress={() => removeSavedPlace(place.id)}
+                        className="py-2 pl-2 pr-3"
+                      >
+                        <X size={14} color="#64748B" />
+                      </Pressable>
+                    </View>
+                  ))}
+                </ScrollView>
+              ) : (
+                <Text className="text-xs font-poppins text-slate-400">
+                  Pin a destination and save it as Home, School, Market, or Terminal.
+                </Text>
+              )}
+            </View>
+
+            {recentPlaces.length > 0 && (
+              <View>
+                <Text className="mb-2 text-xs font-poppins-semibold text-slate-500">
+                  RECENT DESTINATIONS
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerClassName="gap-2"
+                >
+                  {recentPlaces.map((place) => (
+                    <View
+                      key={place.id}
+                      className="flex-row items-center rounded-full border border-slate-200 bg-slate-50"
+                    >
+                      <Pressable
+                        onPress={() => selectPlace(place)}
+                        className="py-2 pl-3"
+                      >
+                        <Text
+                          className="max-w-48 font-poppins-medium text-slate-700"
+                          numberOfLines={1}
+                        >
+                          {place.name}
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityLabel={`Remove recent destination ${place.name}`}
+                        hitSlop={8}
+                        onPress={() => removeRecentPlace(place.id)}
+                        className="py-2 pl-2 pr-3"
+                      >
+                        <X size={14} color="#64748B" />
+                      </Pressable>
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+          </View>
+        )}
 
         <Pressable
           onPress={startDemo}
@@ -292,6 +578,70 @@ export default function Hatud() {
           </Text>
         </Pressable>
       </View>
+      <Modal
+        visible={savePlaceVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSavePlaceVisible(false)}
+      >
+        <View className="flex-1 justify-end bg-black/40">
+          <Pressable
+            accessibilityLabel="Close save place dialog"
+            className="absolute inset-0"
+            onPress={() => setSavePlaceVisible(false)}
+          />
+          <View className="gap-4 rounded-t-3xl bg-white px-5 pb-8 pt-5">
+            <View className="self-center h-1 w-10 rounded-full bg-slate-300" />
+            <View>
+              <Text className="font-poppins-semibold text-lg text-slate-900">
+                Save this destination
+              </Text>
+              <Text className="mt-1 font-poppins text-sm text-slate-500">
+                Give this place a name so you can find it quickly next time.
+              </Text>
+            </View>
+            <TextInput
+              value={newPlaceName}
+              onChangeText={setNewPlaceName}
+              placeholder="Place name"
+              placeholderTextColor="#94A3B8"
+              maxLength={32}
+              autoCapitalize="words"
+              className="rounded-xl bg-slate-100 px-4 py-3 font-poppins text-slate-900"
+            />
+            <View className="flex-row flex-wrap gap-2">
+              {["Home", "School", "Market", "Terminal"].map((name) => (
+                <Pressable
+                  key={name}
+                  onPress={() => setNewPlaceName(name)}
+                  className={`rounded-full border px-3 py-2 ${
+                    newPlaceName === name
+                      ? "border-green-600 bg-green-50"
+                      : "border-slate-200 bg-white"
+                  }`}
+                >
+                  <Text className="font-poppins-medium text-slate-700">
+                    {name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            {savePlaceError && (
+              <Text className="font-poppins text-sm text-rose-600">
+                {savePlaceError}
+              </Text>
+            )}
+            <Pressable
+              onPress={saveSelectedPlace}
+              className="items-center rounded-xl bg-[#1E6F3D] py-3"
+            >
+              <Text className="font-poppins-semibold text-white">
+                Save place
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
