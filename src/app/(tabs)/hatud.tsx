@@ -1,4 +1,10 @@
 import HatudMap from "@/components/HatudMap";
+import {
+  loadHatudPlaces,
+  storeHatudPlaces,
+  type HatudPlace,
+  type HatudPlaces,
+} from "@/lib/hatud-places";
 import type { LngLat } from "@maplibre/maplibre-react-native";
 import * as Location from "expo-location";
 import { Bookmark, LocateFixed, Play, X } from "lucide-react-native";
@@ -13,12 +19,38 @@ import {
   TextInput,
   View,
 } from "react-native";
-import {
-  loadHatudPlaces,
-  storeHatudPlaces,
-  type HatudPlace,
-  type HatudPlaces,
-} from "@/lib/hatud-places";
+
+const RATES = {
+  tricycle: { label: "Tricycle", base: 20, perKm: 10 },
+  motorcycle: { label: "Motorcycle", base: 30, perKm: 12 },
+  van: { label: "Van", base: 50, perKm: 18 },
+} as const;
+type Vehicle = keyof typeof RATES;
+
+function distanceKm(a: LngLat, b: LngLat) {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b[1] - a[1]);
+  const dLng = toRad(b[0] - a[0]);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a[1])) * Math.cos(toRad(b[1])) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
+async function labelFor(c: LngLat): Promise<string | null> {
+  if (Platform.OS === "web") return null;
+  try {
+    const [a] = await Location.reverseGeocodeAsync({
+      latitude: c[1],
+      longitude: c[0],
+    });
+    return (
+      a?.name || a?.street || a?.district || a?.subregion || a?.city || null
+    );
+  } catch {
+    return null;
+  }
+}
 
 export default function Hatud() {
   const [pickup, setPickup] = useState<LngLat | null>(null);
@@ -41,6 +73,43 @@ export default function Hatud() {
   const [savePlaceError, setSavePlaceError] = useState<string | null>(null);
   const [driver, setDriver] = useState<LngLat | null>(null);
   const [demoRunning, setDemoRunning] = useState(false);
+  const [vehicle, setVehicle] = useState<Vehicle>("tricycle");
+  const [booked, setBooked] = useState(false);
+  const [pickupName, setPickupName] = useState<string | null>(null);
+  const [destinationName, setDestinationName] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPickupName(null);
+    if (!pickup) return;
+    let cancelled = false;
+    void labelFor(pickup).then((n) => !cancelled && setPickupName(n));
+    return () => {
+      cancelled = true;
+    };
+  }, [pickup]);
+
+  useEffect(() => {
+    setDestinationName(null);
+    if (!destination) return;
+    let cancelled = false;
+    void labelFor(destination).then((n) => !cancelled && setDestinationName(n));
+    return () => {
+      cancelled = true;
+    };
+  }, [destination]);
+
+  useEffect(() => {
+    if (!pickup || !destination) setBooked(false);
+  }, [pickup, destination]);
+
+  // straight-line distance x1.3 to approximate road distance
+  const km =
+    pickup && destination ? distanceKm(pickup, destination) * 1.3 : null;
+  const fare =
+    km === null
+      ? null
+      : Math.round(RATES[vehicle].base + km * RATES[vehicle].perKm);
+  const etaMin = km === null ? null : Math.max(2, Math.round((km / 25) * 60));
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const placesRef = useRef<HatudPlaces>({ saved: [], recent: [] });
   const placesWriteQueue = useRef<Promise<void>>(Promise.resolve());
@@ -148,7 +217,9 @@ export default function Hatud() {
       (place) => place.name.toLowerCase() === name.toLowerCase(),
     );
     if (!existing && savedPlaces.length >= 10) {
-      setSavePlaceError("You can save up to 10 places. Remove one to add another.");
+      setSavePlaceError(
+        "You can save up to 10 places. Remove one to add another.",
+      );
       return;
     }
 
@@ -221,26 +292,23 @@ export default function Hatud() {
     return [pos.coords.longitude, pos.coords.latitude];
   }, []);
 
-  const applyCurrentLocation = useCallback(
-    (p: LngLat | null) => {
-      if (!p) {
-        if (!pickupChosen.current) {
-          locationErrorShown.current = true;
-          setLocationError(
-            "Turn on device location and allow access. We'll retry when you return or tap locate.",
-          );
-        }
-      } else if (!pickupChosen.current) {
-        locationErrorShown.current = false;
-        setLocationError(null);
-        setPickup(p);
-        setFocus(p);
-        setActive("destination");
+  const applyCurrentLocation = useCallback((p: LngLat | null) => {
+    if (!p) {
+      if (!pickupChosen.current) {
+        locationErrorShown.current = true;
+        setLocationError(
+          "Turn on device location and allow access. We'll retry when you return or tap locate.",
+        );
       }
-      setLocating(false);
-    },
-    [],
-  );
+    } else if (!pickupChosen.current) {
+      locationErrorShown.current = false;
+      setLocationError(null);
+      setPickup(p);
+      setFocus(p);
+      setActive("destination");
+    }
+    setLocating(false);
+  }, []);
 
   const reportLocationError = useCallback((error: unknown) => {
     console.error("Failed to get the current location for pickup.", error);
@@ -542,7 +610,8 @@ export default function Hatud() {
                 </ScrollView>
               ) : (
                 <Text className="text-xs font-poppins text-slate-400">
-                  Pin a destination and save it as Home, School, Market, or Terminal.
+                  Pin a destination and save it as Home, School, Market, or
+                  Terminal.
                 </Text>
               )}
             </View>

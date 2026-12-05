@@ -1,9 +1,13 @@
 import {
-    Camera,
-    Map,
-    Marker,
-    type LngLat,
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map,
+  Marker,
+  type CameraRef,
+  type LngLat,
 } from "@maplibre/maplibre-react-native";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 type Props = {
@@ -36,6 +40,48 @@ export default function HatudMap({
   driver,
   onPress,
 }: Props) {
+  const cameraRef = useRef<CameraRef>(null);
+  const [route, setRoute] = useState<LngLat[] | null>(null);
+
+  useEffect(() => {
+    setRoute(null);
+    if (!pickup || !destination) return;
+    const controller = new AbortController();
+    const url =
+      `https://router.project-osrm.org/route/v1/driving/` +
+      `${pickup[0]},${pickup[1]};${destination[0]},${destination[1]}` +
+      `?overview=full&geometries=geojson`;
+    fetch(url, { signal: controller.signal })
+      .then((r) => r.json())
+      .then((d) => {
+        const coords = d?.routes?.[0]?.geometry?.coordinates;
+        if (coords) setRoute(coords as LngLat[]);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [pickup, destination]);
+
+  const line: LngLat[] | null =
+    route ?? (pickup && destination ? [pickup, destination] : null);
+
+  useEffect(() => {
+    if (!pickup || !destination) return;
+    const t = setTimeout(() => {
+      cameraRef.current?.fitBounds(
+        [
+          Math.min(pickup[0], destination[0]),
+          Math.min(pickup[1], destination[1]),
+          Math.max(pickup[0], destination[0]),
+          Math.max(pickup[1], destination[1]),
+        ],
+        {
+          padding: { top: 100, bottom: 420, left: 60, right: 60 },
+          duration: 600,
+        },
+      );
+    }, 150);
+    return () => clearTimeout(t);
+  }, [pickup, destination]);
   return (
     <Map
       style={StyleSheet.absoluteFill}
@@ -43,9 +89,27 @@ export default function HatudMap({
       onPress={(e: any) => onPress(e.nativeEvent.lngLat)}
     >
       <Camera
-        key={focus ? focus.join(",") : "init"}
+        ref={cameraRef}
+        key={pickup && destination ? "route" : focus ? focus.join(",") : "init"}
         initialViewState={{ center: focus ?? SAN_JOSE, zoom: focus ? 16 : 14 }}
       />
+      {line && (
+        <GeoJSONSource
+          id="route"
+          data={{
+            type: "Feature",
+            properties: {},
+            geometry: { type: "LineString", coordinates: line },
+          }}
+        >
+          <Layer
+            id="route-line"
+            type="line"
+            layout={{ "line-cap": "round", "line-join": "round" }}
+            paint={{ "line-color": "#1E6F3D", "line-width": 5 }}
+          />
+        </GeoJSONSource>
+      )}
       {pickup && (
         <Marker id="pickup" lngLat={pickup}>
           <Pin color="#22c55e" />
