@@ -2,7 +2,7 @@ import HatudMap from "@/components/HatudMap";
 import type { LngLat } from "@maplibre/maplibre-react-native";
 import * as Location from "expo-location";
 import { LocateFixed, Play, X } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 export default function Hatud() {
@@ -10,9 +10,12 @@ export default function Hatud() {
   const [destination, setDestination] = useState<LngLat | null>(null);
   const [focus, setFocus] = useState<LngLat | null>(null);
   const [active, setActive] = useState<"pickup" | "destination">("pickup");
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [locating, setLocating] = useState(true);
   const [driver, setDriver] = useState<LngLat | null>(null);
   const [demoRunning, setDemoRunning] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pickupChosen = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -20,10 +23,60 @@ export default function Hatud() {
     };
   }, []);
 
+  const getCurrentLocation = useCallback(async (): Promise<LngLat | null> => {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== "granted") return null;
+
+    const pos = await Location.getCurrentPositionAsync({});
+    return [pos.coords.longitude, pos.coords.latitude];
+  }, []);
+
+  const applyCurrentLocation = useCallback(
+    (p: LngLat | null, automatic = false) => {
+      if (!p) {
+        if (!automatic || !pickupChosen.current) {
+          setLocationError("Allow location access to auto-fill your pickup.");
+        }
+      } else if (!automatic || !pickupChosen.current) {
+        setPickup(p);
+        setFocus(p);
+        setActive("destination");
+      }
+      setLocating(false);
+    },
+    [],
+  );
+
+  const reportLocationError = useCallback((error: unknown) => {
+    console.error("Failed to get the current location for pickup.", error);
+    setLocationError(
+      "Couldn't get your location. Choose a pickup on the map or try again.",
+    );
+    setLocating(false);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getCurrentLocation()
+      .then((p) => {
+        if (!cancelled) applyCurrentLocation(p, true);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled && !pickupChosen.current) {
+          reportLocationError(error);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [applyCurrentLocation, getCurrentLocation, reportLocationError]);
+
   const startDemo = () => {
     if (demoRunning) return;
     const from: LngLat = pickup ?? [121.9415, 10.7467];
     const to: LngLat = destination ?? [121.949, 10.753];
+    pickupChosen.current = true;
     setPickup(from);
     setDestination(to);
     setFocus(from);
@@ -49,21 +102,13 @@ export default function Hatud() {
 
   const onMapPress = (p: LngLat) => {
     if (active === "pickup") {
+      pickupChosen.current = true;
+      setLocationError(null);
       setPickup(p);
       setActive("destination");
     } else {
       setDestination(p);
     }
-  };
-
-  const useMyLocation = async () => {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== "granted") return;
-    const pos = await Location.getCurrentPositionAsync({});
-    const p: LngLat = [pos.coords.longitude, pos.coords.latitude];
-    setPickup(p);
-    setFocus(p);
-    setActive("destination");
   };
 
   return (
@@ -79,6 +124,10 @@ export default function Hatud() {
       <View className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl px-5 pt-3 pb-5">
         <View className="self-center w-10 h-1 rounded-full bg-slate-300 mb-3" />
 
+        {locationError && (
+          <Text className="mb-2 text-sm text-rose-600">{locationError}</Text>
+        )}
+
         <View className="flex-row items-center gap-3">
           <Pressable
             onPress={() => setActive("pickup")}
@@ -92,12 +141,17 @@ export default function Hatud() {
                 pickup ? "text-slate-800" : "text-slate-400"
               }`}
             >
-              {pickup ? "Pickup pinned" : "Pickup location"}
+              {pickup
+                ? "Pickup pinned"
+                : locating
+                  ? "Getting current location..."
+                  : "Pickup location"}
             </Text>
             {pickup && (
               <Pressable
                 hitSlop={12}
                 onPress={() => {
+                  pickupChosen.current = true;
                   setPickup(null);
                   setActive("pickup");
                 }}
@@ -107,7 +161,14 @@ export default function Hatud() {
             )}
           </Pressable>
           <Pressable
-            onPress={useMyLocation}
+            onPress={() => {
+              setLocationError(null);
+              setLocating(true);
+              pickupChosen.current = true;
+              void getCurrentLocation()
+                .then((p) => applyCurrentLocation(p))
+                .catch(reportLocationError);
+            }}
             className="w-11 h-11 rounded-full border border-slate-300 items-center justify-center"
           >
             <LocateFixed size={22} color="#132A1F" />
