@@ -21,6 +21,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 
 const RATES = {
   tricycle: { label: "Tricycle", base: 20, perKm: 10 },
@@ -86,6 +87,7 @@ export default function Hatud() {
   const [pickupName, setPickupName] = useState<string | null>(null);
   const [destinationName, setDestinationName] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const toggleCollapsed = (next?: boolean) => setCollapsed((c) => next ?? !c);
   const [routeInfo, setRouteInfo] = useState<{
     km: number;
     minutes: number;
@@ -482,37 +484,42 @@ export default function Hatud() {
         onRoute={setRouteInfo}
       />
 
-      <View className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl px-5 pt-3 pb-5">
+      <Animated.View
+        layout={LinearTransition.duration(250)}
+        className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl px-5 pt-3 pb-5"
+      >
         <Pressable
           accessibilityLabel={collapsed ? "Expand panel" : "Collapse panel"}
           hitSlop={{ top: 16, bottom: 16, left: 80, right: 80 }}
-          onPress={() => setCollapsed((c) => !c)}
+          onPress={() => toggleCollapsed()}
           className="self-center mb-3 py-1"
         >
           <View className="w-10 h-1 rounded-full bg-slate-300" />
         </Pressable>
 
         {collapsed ? (
-          <Pressable
-            onPress={() => setCollapsed(false)}
-            className="flex-row items-center justify-between py-2"
-          >
-            <Text
-              className="flex-1 font-poppins-medium text-slate-700"
-              numberOfLines={1}
+          <Animated.View entering={FadeIn.duration(200)}>
+            <Pressable
+              onPress={() => toggleCollapsed(false)}
+              className="flex-row items-center justify-between py-2"
             >
-              {destination
-                ? (destinationName ?? "Destination pinned")
-                : "Where to?"}
-            </Text>
-            {fare !== null && (
-              <Text className="font-poppins-semibold text-slate-900">
-                ₱{fare}
+              <Text
+                className="flex-1 font-poppins-medium text-slate-700"
+                numberOfLines={1}
+              >
+                {destination
+                  ? (destinationName ?? "Destination pinned")
+                  : "Where to?"}
               </Text>
-            )}
-          </Pressable>
+              {fare !== null && (
+                <Text className="font-poppins-semibold text-slate-900">
+                  ₱{fare}
+                </Text>
+              )}
+            </Pressable>
+          </Animated.View>
         ) : (
-          <>
+          <Animated.View entering={FadeIn.duration(200)}>
             {locationError && (
               <Text className="mb-2 text-sm text-rose-600">
                 {locationError}
@@ -767,9 +774,9 @@ export default function Hatud() {
                 simulated trip
               </Text>
             </Pressable>
-          </>
+          </Animated.View>
         )}
-      </View>
+      </Animated.View>
       <Modal
         visible={confirmDestinationVisible}
         transparent
