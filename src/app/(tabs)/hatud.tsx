@@ -5,8 +5,10 @@ import {
   type HatudPlace,
   type HatudPlaces,
 } from "@/lib/hatud-places";
+import { useAuth } from "@clerk/expo";
 import type { LngLat } from "@maplibre/maplibre-react-native";
 import * as Location from "expo-location";
+import { useRouter } from "expo-router";
 import { Bookmark, LocateFixed, Play, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -27,6 +29,8 @@ const RATES = {
 } as const;
 type Vehicle = keyof typeof RATES;
 
+const PLUS_CODE = /^[0-9A-Z]{4,8}\+[0-9A-Z]*(\s|$)/;
+
 function distanceKm(a: LngLat, b: LngLat) {
   const toRad = (d: number) => (d * Math.PI) / 180;
   const dLat = toRad(b[1] - a[1]);
@@ -45,7 +49,9 @@ async function labelFor(c: LngLat): Promise<string | null> {
       longitude: c[0],
     });
     return (
-      a?.name || a?.street || a?.district || a?.subregion || a?.city || null
+      [a?.name, a?.street, a?.district, a?.subregion, a?.city].find(
+        (s) => s && !PLUS_CODE.test(s),
+      ) ?? null
     );
   } catch {
     return null;
@@ -53,6 +59,8 @@ async function labelFor(c: LngLat): Promise<string | null> {
 }
 
 export default function Hatud() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const router = useRouter();
   const [pickup, setPickup] = useState<LngLat | null>(null);
   const [destination, setDestination] = useState<LngLat | null>(null);
   const [pendingDestination, setPendingDestination] = useState<LngLat | null>(
@@ -176,23 +184,7 @@ export default function Hatud() {
       if (!placesReady) return;
 
       let name = `${coordinate[1].toFixed(4)}, ${coordinate[0].toFixed(4)}`;
-      if (Platform.OS !== "web") {
-        try {
-          const [address] = await Location.reverseGeocodeAsync({
-            latitude: coordinate[1],
-            longitude: coordinate[0],
-          });
-          name =
-            address?.name ||
-            address?.street ||
-            address?.district ||
-            address?.subregion ||
-            address?.city ||
-            name;
-        } catch (error) {
-          console.error("Failed to label a recent Hatud destination.", error);
-        }
-      }
+      name = (await labelFor(coordinate)) ?? name;
 
       const id = `${coordinate[0].toFixed(4)},${coordinate[1].toFixed(4)}`;
       updatePlaces((places) => {
@@ -443,6 +435,7 @@ export default function Hatud() {
         clearInterval(timer.current);
         timer.current = null;
         setDemoRunning(false);
+        setDriver(null);
       }
     }, 100);
   };
@@ -614,7 +607,18 @@ export default function Hatud() {
               </Text>
             </View>
             <Pressable
-              onPress={() => setBooked((b) => !b)}
+              onPress={() => {
+                if (booked) {
+                  setBooked(false);
+                  return;
+                }
+                if (!isLoaded) return;
+                if (!isSignedIn) {
+                  router.push("/sign-in");
+                  return;
+                }
+                setBooked(true);
+              }}
               className={`items-center rounded-xl py-3 ${
                 booked ? "bg-slate-200" : "bg-[#1E6F3D]"
               }`}
