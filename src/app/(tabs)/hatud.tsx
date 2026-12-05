@@ -23,6 +23,11 @@ import {
 export default function Hatud() {
   const [pickup, setPickup] = useState<LngLat | null>(null);
   const [destination, setDestination] = useState<LngLat | null>(null);
+  const [pendingDestination, setPendingDestination] = useState<LngLat | null>(
+    null,
+  );
+  const [confirmDestinationVisible, setConfirmDestinationVisible] =
+    useState(false);
   const [focus, setFocus] = useState<LngLat | null>(null);
   const [active, setActive] = useState<"pickup" | "destination">("pickup");
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -186,6 +191,8 @@ export default function Hatud() {
   };
 
   const selectPlace = (place: HatudPlace) => {
+    setPendingDestination(null);
+    setConfirmDestinationVisible(false);
     setDestination(place.coordinate);
     setFocus(place.coordinate);
     setActive("destination");
@@ -369,17 +376,33 @@ export default function Hatud() {
       setPickup(p);
       setActive("destination");
     } else {
-      setDestination(p);
+      setPendingDestination(p);
       setFocus(p);
-      void recordRecentDestination(p);
+      setConfirmDestinationVisible(true);
     }
+  };
+
+  const confirmMapDestination = () => {
+    if (!pendingDestination) return;
+
+    setDestination(pendingDestination);
+    setFocus(pendingDestination);
+    setPendingDestination(null);
+    setConfirmDestinationVisible(false);
+    void recordRecentDestination(pendingDestination);
+  };
+
+  const chooseAnotherDestination = () => {
+    setPendingDestination(null);
+    setConfirmDestinationVisible(false);
+    setActive("destination");
   };
 
   return (
     <View className="flex-1">
       <HatudMap
         pickup={pickup}
-        destination={destination}
+        destination={pendingDestination ?? destination}
         focus={focus}
         driver={driver}
         onPress={onMapPress}
@@ -454,6 +477,7 @@ export default function Hatud() {
                 hitSlop={12}
                 onPress={() => {
                   setDestination(null);
+                  setPendingDestination(null);
                   setActive("destination");
                 }}
               >
@@ -578,6 +602,47 @@ export default function Hatud() {
           </Text>
         </Pressable>
       </View>
+      <Modal
+        visible={confirmDestinationVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={chooseAnotherDestination}
+      >
+        <View className="flex-1 justify-end bg-black/40">
+          <Pressable
+            accessibilityLabel="Choose a different destination"
+            className="absolute inset-0"
+            onPress={chooseAnotherDestination}
+          />
+          <View className="gap-4 rounded-t-3xl bg-white px-5 pb-8 pt-5">
+            <View className="self-center h-1 w-10 rounded-full bg-slate-300" />
+            <View>
+              <Text className="font-poppins-semibold text-lg text-slate-900">
+                Use this destination?
+              </Text>
+              <Text className="mt-1 font-poppins text-sm text-slate-500">
+                Confirm this map pin, or choose another point.
+              </Text>
+            </View>
+            <Pressable
+              onPress={confirmMapDestination}
+              className="items-center rounded-xl bg-[#1E6F3D] py-3"
+            >
+              <Text className="font-poppins-semibold text-white">
+                Confirm destination
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={chooseAnotherDestination}
+              className="items-center rounded-xl border border-slate-200 py-3"
+            >
+              <Text className="font-poppins-semibold text-slate-700">
+                Choose another
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
       <Modal
         visible={savePlaceVisible}
         transparent
