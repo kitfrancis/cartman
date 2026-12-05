@@ -77,6 +77,10 @@ export default function Hatud() {
   const [booked, setBooked] = useState(false);
   const [pickupName, setPickupName] = useState<string | null>(null);
   const [destinationName, setDestinationName] = useState<string | null>(null);
+  const [routeInfo, setRouteInfo] = useState<{
+    km: number;
+    minutes: number;
+  } | null>(null);
 
   useEffect(() => {
     setPickupName(null);
@@ -104,12 +108,19 @@ export default function Hatud() {
 
   // straight-line distance x1.3 to approximate road distance
   const km =
-    pickup && destination ? distanceKm(pickup, destination) * 1.3 : null;
+    pickup && destination
+      ? (routeInfo?.km ?? distanceKm(pickup, destination) * 1.3)
+      : null;
   const fare =
     km === null
       ? null
       : Math.round(RATES[vehicle].base + km * RATES[vehicle].perKm);
-  const etaMin = km === null ? null : Math.max(2, Math.round((km / 25) * 60));
+  const etaMin =
+    km === null
+      ? null
+      : routeInfo
+        ? Math.max(2, Math.round(routeInfo.minutes))
+        : Math.max(2, Math.round((km / 25) * 60));
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const placesRef = useRef<HatudPlaces>({ saved: [], recent: [] });
   const placesWriteQueue = useRef<Promise<void>>(Promise.resolve());
@@ -474,6 +485,7 @@ export default function Hatud() {
         focus={focus}
         driver={driver}
         onPress={onMapPress}
+        onRoute={setRouteInfo}
       />
 
       <View className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl px-5 pt-3 pb-5">
@@ -497,7 +509,7 @@ export default function Hatud() {
               }`}
             >
               {pickup
-                ? "Pickup pinned"
+                ? (pickupName ?? "Pickup pinned")
                 : locating
                   ? "Getting current location..."
                   : "Pickup location"}
@@ -538,7 +550,9 @@ export default function Hatud() {
                 destination ? "text-slate-800" : "text-slate-400"
               }`}
             >
-              {destination ? "Destination pinned" : "Select destination"}
+              {destination
+                ? (destinationName ?? "Destination pinned")
+                : "Select destination"}
             </Text>
             {destination && (
               <Pressable
@@ -571,8 +585,54 @@ export default function Hatud() {
         {placesError && (
           <Text className="mt-2 text-xs text-rose-600">{placesError}</Text>
         )}
+        {km !== null && fare !== null && etaMin !== null && (
+          <View className="mt-4 gap-3">
+            <View className="flex-row gap-2">
+              {(Object.keys(RATES) as Vehicle[]).map((v) => (
+                <Pressable
+                  key={v}
+                  disabled={booked}
+                  onPress={() => setVehicle(v)}
+                  className={`flex-1 items-center rounded-xl border py-2 ${
+                    vehicle === v
+                      ? "border-green-600 bg-green-50"
+                      : "border-slate-200 bg-white"
+                  }`}
+                >
+                  <Text className="font-poppins-medium text-slate-700">
+                    {RATES[v].label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <View className="flex-row items-center justify-between">
+              <Text className="font-poppins text-slate-500">
+                {km.toFixed(1)} km • {etaMin} min
+              </Text>
+              <Text className="font-poppins-semibold text-lg text-slate-900">
+                ₱{fare}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => setBooked((b) => !b)}
+              className={`items-center rounded-xl py-3 ${
+                booked ? "bg-slate-200" : "bg-[#1E6F3D]"
+              }`}
+            >
+              <Text
+                className={`font-poppins-semibold ${
+                  booked ? "text-slate-700" : "text-white"
+                }`}
+              >
+                {booked
+                  ? "Searching for a driver... (tap to cancel)"
+                  : "Book Hatud"}
+              </Text>
+            </Pressable>
+          </View>
+        )}
 
-        {placesReady && (
+        {placesReady && !(pickup && destination) && (
           <View className="mt-3 gap-3">
             <View>
               <Text className="mb-2 text-xs font-poppins-semibold text-slate-500">

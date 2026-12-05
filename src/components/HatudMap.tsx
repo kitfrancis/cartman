@@ -16,6 +16,7 @@ type Props = {
   focus: LngLat | null;
   driver?: LngLat | null;
   onPress: (p: LngLat) => void;
+  onRoute?: (info: { km: number; minutes: number } | null) => void;
 };
 
 const SAN_JOSE: LngLat = [121.9415, 10.7467]; // [lng, lat]
@@ -39,27 +40,10 @@ export default function HatudMap({
   focus,
   driver,
   onPress,
+  onRoute,
 }: Props) {
   const cameraRef = useRef<CameraRef>(null);
   const [route, setRoute] = useState<LngLat[] | null>(null);
-
-  useEffect(() => {
-    setRoute(null);
-    if (!pickup || !destination) return;
-    const controller = new AbortController();
-    const url =
-      `https://router.project-osrm.org/route/v1/driving/` +
-      `${pickup[0]},${pickup[1]};${destination[0]},${destination[1]}` +
-      `?overview=full&geometries=geojson`;
-    fetch(url, { signal: controller.signal })
-      .then((r) => r.json())
-      .then((d) => {
-        const coords = d?.routes?.[0]?.geometry?.coordinates;
-        if (coords) setRoute(coords as LngLat[]);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [pickup, destination]);
 
   const line: LngLat[] | null =
     route ?? (pickup && destination ? [pickup, destination] : null);
@@ -81,6 +65,28 @@ export default function HatudMap({
       );
     }, 150);
     return () => clearTimeout(t);
+  }, [pickup, destination]);
+
+  useEffect(() => {
+    setRoute(null);
+    onRoute?.(null);
+    if (!pickup || !destination) return;
+    const controller = new AbortController();
+    const url =
+      `https://router.project-osrm.org/route/v1/driving/` +
+      `${pickup[0]},${pickup[1]};${destination[0]},${destination[1]}` +
+      `?overview=full&geometries=geojson`;
+    fetch(url, { signal: controller.signal })
+      .then((r) => r.json())
+      .then((d) => {
+        const r0 = d?.routes?.[0];
+        if (!r0?.geometry?.coordinates) return;
+        setRoute(r0.geometry.coordinates as LngLat[]);
+        onRoute?.({ km: r0.distance / 1000, minutes: r0.duration / 60 });
+      })
+      .catch(() => {});
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickup, destination]);
   return (
     <Map
