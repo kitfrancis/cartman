@@ -26,7 +26,6 @@ import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 const RATES = {
   tricycle: { label: "Tricycle", base: 20, perKm: 10 },
   motorcycle: { label: "Motorcycle", base: 30, perKm: 12 },
-  van: { label: "Van", base: 50, perKm: 18 },
 } as const;
 type Vehicle = keyof typeof RATES;
 
