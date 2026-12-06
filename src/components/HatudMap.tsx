@@ -86,7 +86,6 @@ export default function HatudMap({
       })
       .catch(() => {});
     return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickup, destination]);
   return (
     <Map
