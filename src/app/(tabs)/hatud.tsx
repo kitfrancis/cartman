@@ -12,11 +12,13 @@ import { useRouter } from "expo-router";
 import {
   ArrowUpDown,
   Bookmark,
+  ChevronLeft,
   ChevronRight,
   Clock,
   LocateFixed,
   MapPinOff,
   Plus,
+  Star,
   X,
 } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -34,10 +36,34 @@ import {
 import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 
 const RATES = {
-  tricycle: { label: "Tricycle", base: 20, perKm: 10 },
-  motorcycle: { label: "Motorcycle", base: 30, perKm: 12 },
+  motorcycle: {
+    label: "Hatud Motor",
+    desc: "1 pax • Fastest",
+    icon: "🏍️",
+    base: 30,
+    perKm: 12,
+  },
+  tricycle: {
+    label: "Hatud Trike",
+    desc: "Up to 3 pax • Covered",
+    icon: "🛺",
+    base: 20,
+    perKm: 10,
+  },
+  car: {
+    label: "Hatud Car",
+    desc: "Up to 4 pax • AC",
+    icon: "🚗",
+    base: 50,
+    perKm: 18,
+  },
 } as const;
 type Vehicle = keyof typeof RATES;
+
+const fareFor = (v: Vehicle, km: number) =>
+  Math.round(RATES[v].base + km * RATES[v].perKm);
+
+const NOTES = ["Wait by gate", "Have ₱500 bill", "Call on arrival"];
 
 const PLUS_CODE = /^[0-9A-Z]{4,8}\+[0-9A-Z]*(\s|$)/;
 
@@ -92,7 +118,9 @@ export default function Hatud() {
   const [editingPlaces, setEditingPlaces] = useState(false);
   const [driver, setDriver] = useState<LngLat | null>(null);
   const [demoRunning, setDemoRunning] = useState(false);
-  const [vehicle, setVehicle] = useState<Vehicle>("tricycle");
+  const [vehicle, setVehicle] = useState<Vehicle>("motorcycle");
+  const [payment, setPayment] = useState<"cash" | "gcash">("cash");
+  const [notes, setNotes] = useState<string[]>([]);
   const [booked, setBooked] = useState(false);
   const [pickupName, setPickupName] = useState<string | null>(null);
   const [destinationName, setDestinationName] = useState<string | null>(null);
@@ -132,16 +160,14 @@ export default function Hatud() {
     pickup && destination
       ? (routeInfo?.km ?? distanceKm(pickup, destination) * 1.3)
       : null;
-  const fare =
-    km === null
-      ? null
-      : Math.round(RATES[vehicle].base + km * RATES[vehicle].perKm);
+  const fare = km === null ? null : fareFor(vehicle, km);
   const etaMin =
     km === null
       ? null
       : routeInfo
         ? Math.max(2, Math.round(routeInfo.minutes))
         : Math.max(2, Math.round((km / 25) * 60));
+  const routeMode = km !== null && fare !== null && etaMin !== null;
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const placesRef = useRef<HatudPlaces>({ saved: [], recent: [] });
   const placesWriteQueue = useRef<Promise<void>>(Promise.resolve());
@@ -311,7 +337,6 @@ export default function Hatud() {
 
   const openLocationSettings = async () => {
     try {
-      // after
       const perm = await Location.getForegroundPermissionsAsync();
 
       // Permission granted but no fix: open the system Location screen (Android only)
@@ -323,6 +348,7 @@ export default function Hatud() {
           // fall through to app settings
         }
       }
+
       // Permission missing: ask again if the OS still allows it
       if (perm.status !== "granted" && perm.canAskAgain) {
         const req = await Location.requestForegroundPermissionsAsync();
@@ -574,110 +600,162 @@ export default function Hatud() {
           </Animated.View>
         ) : (
           <Animated.View entering={FadeIn.duration(200)}>
-            {locationError && (
-              <View className="mb-3 flex-row items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3">
-                <View className="h-9 w-9 items-center justify-center rounded-full bg-rose-100">
-                  <MapPinOff size={18} color="#E11D48" />
+            {!routeMode && (
+              <>
+                {locationError && (
+                  <View className="mb-3 flex-row items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3">
+                    <View className="h-9 w-9 items-center justify-center rounded-full bg-rose-100">
+                      <MapPinOff size={18} color="#E11D48" />
+                    </View>
+                    <Text className="flex-1 font-poppins text-xs text-rose-700">
+                      {locationError}
+                    </Text>
+                    <Pressable
+                      onPress={() => {
+                        void openLocationSettings();
+                      }}
+                      className="rounded-lg bg-rose-600 px-3 py-2"
+                    >
+                      <Text className="font-poppins-semibold text-xs text-white">
+                        Enable
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
+
+                <View className="rounded-2xl border border-slate-200 bg-slate-50 px-3">
+                  <View className="flex-row items-center gap-2">
+                    <Pressable
+                      onPress={() => setActive("pickup")}
+                      className="flex-1 flex-row items-center gap-3 py-3.5"
+                    >
+                      <View className="h-3 w-3 rounded-full bg-green-500" />
+                      <Text
+                        numberOfLines={1}
+                        className={`flex-1 font-poppins ${
+                          pickup ? "text-slate-800" : "text-slate-400"
+                        } ${active === "pickup" ? "font-poppins-medium" : ""}`}
+                      >
+                        {pickup
+                          ? (pickupName ?? "Pickup pinned")
+                          : locating
+                            ? "Getting current location..."
+                            : "Enter pickup point"}
+                      </Text>
+                      {pickup && (
+                        <Pressable
+                          hitSlop={12}
+                          onPress={() => {
+                            pickupChosen.current = true;
+                            locationErrorShown.current = false;
+                            setLocationError(null);
+                            setPickup(null);
+                            setActive("pickup");
+                          }}
+                        >
+                          <X size={16} color="#94A3B8" />
+                        </Pressable>
+                      )}
+                    </Pressable>
+                    <Pressable
+                      onPress={requestPickupLocation}
+                      className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
+                    >
+                      <LocateFixed size={18} color="#132A1F" />
+                    </Pressable>
+                  </View>
+
+                  <View className="ml-1.5 h-px bg-slate-200" />
+
+                  <View className="flex-row items-center gap-2">
+                    <Pressable
+                      onPress={() => setActive("destination")}
+                      className="flex-1 flex-row items-center gap-3 py-3.5"
+                    >
+                      <View className="h-3 w-3 rounded-full bg-rose-500" />
+                      <Text
+                        numberOfLines={1}
+                        className={`flex-1 font-poppins ${
+                          destination ? "text-slate-800" : "text-slate-500"
+                        } ${
+                          active === "destination" ? "font-poppins-medium" : ""
+                        }`}
+                      >
+                        {destination
+                          ? (destinationName ?? "Destination pinned")
+                          : "Where to?"}
+                      </Text>
+                      {destination && (
+                        <Pressable
+                          hitSlop={12}
+                          onPress={() => {
+                            setDestination(null);
+                            setPendingDestination(null);
+                            setActive("destination");
+                          }}
+                        >
+                          <X size={16} color="#94A3B8" />
+                        </Pressable>
+                      )}
+                    </Pressable>
+                    {pickup && destination && (
+                      <Pressable
+                        accessibilityLabel="Swap pickup and destination"
+                        onPress={swapPoints}
+                        className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
+                      >
+                        <ArrowUpDown size={16} color="#132A1F" />
+                      </Pressable>
+                    )}
+                    {destination && (
+                      <Pressable
+                        accessibilityLabel="Save destination"
+                        onPress={() => {
+                          setNewPlaceName("");
+                          setSavePlaceError(null);
+                          setSavePlaceVisible(true);
+                        }}
+                        className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
+                      >
+                        <Bookmark size={16} color="#132A1F" />
+                      </Pressable>
+                    )}
+                  </View>
                 </View>
-                <Text className="flex-1 font-poppins text-xs text-rose-700">
-                  {locationError}
-                </Text>
-                <Pressable
-                  onPress={() => {
-                    void openLocationSettings();
-                  }}
-                  className="rounded-lg bg-rose-600 px-3 py-2"
-                >
-                  <Text className="font-poppins-semibold text-xs text-white">
-                    Enable
-                  </Text>
-                </Pressable>
-              </View>
+              </>
             )}
 
-            <View className="rounded-2xl border border-slate-200 bg-slate-50 px-3">
-              <View className="flex-row items-center gap-2">
-                <Pressable
-                  onPress={() => setActive("pickup")}
-                  className="flex-1 flex-row items-center gap-3 py-3.5"
-                >
-                  <View className="h-3 w-3 rounded-full bg-green-500" />
-                  <Text
-                    numberOfLines={1}
-                    className={`flex-1 font-poppins ${
-                      pickup ? "text-slate-800" : "text-slate-400"
-                    } ${active === "pickup" ? "font-poppins-medium" : ""}`}
-                  >
-                    {pickup
-                      ? (pickupName ?? "Pickup pinned")
-                      : locating
-                        ? "Getting current location..."
-                        : "Enter pickup point"}
-                  </Text>
-                  {pickup && (
-                    <Pressable
-                      hitSlop={12}
-                      onPress={() => {
-                        pickupChosen.current = true;
-                        locationErrorShown.current = false;
-                        setLocationError(null);
-                        setPickup(null);
-                        setActive("pickup");
-                      }}
-                    >
-                      <X size={16} color="#94A3B8" />
-                    </Pressable>
-                  )}
-                </Pressable>
-                <Pressable
-                  onPress={requestPickupLocation}
-                  className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
-                >
-                  <LocateFixed size={18} color="#132A1F" />
-                </Pressable>
-              </View>
+            {placesError && (
+              <Text className="mt-2 text-xs text-rose-600">{placesError}</Text>
+            )}
 
-              <View className="ml-1.5 h-px bg-slate-200" />
-
-              <View className="flex-row items-center gap-2">
-                <Pressable
-                  onPress={() => setActive("destination")}
-                  className="flex-1 flex-row items-center gap-3 py-3.5"
-                >
-                  <View className="h-3 w-3 rounded-full bg-rose-500" />
-                  <Text
-                    numberOfLines={1}
-                    className={`flex-1 font-poppins ${
-                      destination ? "text-slate-800" : "text-slate-500"
-                    } ${active === "destination" ? "font-poppins-medium" : ""}`}
-                  >
-                    {destination
-                      ? (destinationName ?? "Destination pinned")
-                      : "Where to?"}
-                  </Text>
-                  {destination && (
-                    <Pressable
-                      hitSlop={12}
-                      onPress={() => {
-                        setDestination(null);
-                        setPendingDestination(null);
-                        setActive("destination");
-                      }}
-                    >
-                      <X size={16} color="#94A3B8" />
-                    </Pressable>
-                  )}
-                </Pressable>
-                {pickup && destination && (
+            {km !== null && fare !== null && etaMin !== null && (
+              <View className="gap-3">
+                {/* Header */}
+                <View className="flex-row items-center gap-2">
                   <Pressable
-                    accessibilityLabel="Swap pickup and destination"
-                    onPress={swapPoints}
-                    className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
+                    accessibilityLabel="Back"
+                    onPress={() => {
+                      setDestination(null);
+                      setPendingDestination(null);
+                      setActive("destination");
+                    }}
+                    className="h-10 w-10 items-center justify-center rounded-full bg-slate-100"
                   >
-                    <ArrowUpDown size={16} color="#132A1F" />
+                    <ChevronLeft size={20} color="#132A1F" />
                   </Pressable>
-                )}
-                {destination && (
+                  <View className="flex-1 flex-row items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                    <Text
+                      numberOfLines={1}
+                      className="flex-1 font-poppins-semibold text-slate-900"
+                    >
+                      {pickupName ?? "Pickup"} →{" "}
+                      {destinationName ?? "Destination"}
+                    </Text>
+                    <Pressable hitSlop={8} onPress={swapPoints}>
+                      <ArrowUpDown size={16} color="#1E6F3D" />
+                    </Pressable>
+                  </View>
                   <Pressable
                     accessibilityLabel="Save destination"
                     onPress={() => {
@@ -685,45 +763,124 @@ export default function Hatud() {
                       setSavePlaceError(null);
                       setSavePlaceVisible(true);
                     }}
-                    className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
+                    className="h-10 w-10 items-center justify-center rounded-full bg-amber-100"
                   >
-                    <Bookmark size={16} color="#132A1F" />
+                    <Star size={18} color="#D97706" fill="#D97706" />
                   </Pressable>
-                )}
-              </View>
-            </View>
+                </View>
 
-            {placesError && (
-              <Text className="mt-2 text-xs text-rose-600">{placesError}</Text>
-            )}
-            {km !== null && fare !== null && etaMin !== null && (
-              <View className="mt-4 gap-3">
+                {/* Stats */}
                 <View className="flex-row gap-2">
-                  {(Object.keys(RATES) as Vehicle[]).map((v) => (
+                  {[
+                    {
+                      value: `${km.toFixed(1)} km`,
+                      label: "Distance",
+                      green: false,
+                    },
+                    {
+                      value: `${etaMin} min`,
+                      label: "Est. Time",
+                      green: false,
+                    },
+                    {
+                      value: routeInfo ? "Fastest" : "Estimate",
+                      label: "Route",
+                      green: true,
+                    },
+                  ].map((s) => (
+                    <View
+                      key={s.label}
+                      className="flex-1 items-center rounded-xl border border-slate-200 py-2"
+                    >
+                      <Text
+                        className={`font-poppins-semibold ${
+                          s.green ? "text-green-700" : "text-slate-900"
+                        }`}
+                      >
+                        {s.value}
+                      </Text>
+                      <Text className="text-[10px] font-poppins text-slate-500">
+                        {s.label}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+
+                {/* Vehicles */}
+                {(Object.keys(RATES) as Vehicle[]).map((v) => (
+                  <Pressable
+                    key={v}
+                    disabled={booked}
+                    onPress={() => setVehicle(v)}
+                    className={`flex-row items-center gap-3 rounded-2xl border p-3 ${
+                      vehicle === v
+                        ? "border-green-600 bg-green-50"
+                        : "border-slate-200 bg-white"
+                    }`}
+                  >
+                    <View className="h-11 w-11 items-center justify-center rounded-xl bg-slate-100">
+                      <Text className="text-xl">{RATES[v].icon}</Text>
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-poppins-semibold text-slate-900">
+                        {RATES[v].label}
+                      </Text>
+                      <Text className="text-xs font-poppins text-slate-500">
+                        {RATES[v].desc}
+                      </Text>
+                    </View>
+                    <Text className="font-poppins-semibold text-lg text-slate-900">
+                      ₱{fareFor(v, km)}
+                    </Text>
+                  </Pressable>
+                ))}
+
+                {/* Payment */}
+                <View className="flex-row rounded-xl bg-slate-100 p-1">
+                  {(["cash", "gcash"] as const).map((p) => (
                     <Pressable
-                      key={v}
+                      key={p}
                       disabled={booked}
-                      onPress={() => setVehicle(v)}
-                      className={`flex-1 items-center rounded-xl border py-2 ${
-                        vehicle === v
-                          ? "border-green-600 bg-green-50"
-                          : "border-slate-200 bg-white"
+                      onPress={() => setPayment(p)}
+                      className={`flex-1 items-center rounded-lg py-2 ${
+                        payment === p ? "bg-white" : ""
                       }`}
                     >
                       <Text className="font-poppins-medium text-slate-700">
-                        {RATES[v].label}
+                        {p === "cash" ? "💵 Cash" : "📱 GCash"}
                       </Text>
                     </Pressable>
                   ))}
                 </View>
-                <View className="flex-row items-center justify-between">
-                  <Text className="font-poppins text-slate-500">
-                    {km.toFixed(1)} km • {etaMin} min
-                  </Text>
-                  <Text className="font-poppins-semibold text-lg text-slate-900">
-                    ₱{fare}
-                  </Text>
+
+                {/* Notes for driver */}
+                <View className="flex-row flex-wrap gap-2">
+                  {NOTES.map((n) => {
+                    const on = notes.includes(n);
+                    return (
+                      <Pressable
+                        key={n}
+                        disabled={booked}
+                        onPress={() =>
+                          setNotes((cur) =>
+                            on ? cur.filter((x) => x !== n) : [...cur, n],
+                          )
+                        }
+                        className={`rounded-full border px-3 py-1.5 ${
+                          on
+                            ? "border-green-600 bg-green-50"
+                            : "border-slate-200 bg-white"
+                        }`}
+                      >
+                        <Text className="text-xs font-poppins-medium text-slate-600">
+                          {n}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
                 </View>
+
+                {/* Book */}
                 <Pressable
                   onPress={() => {
                     if (booked) {
@@ -737,8 +894,8 @@ export default function Hatud() {
                     }
                     setBooked(true);
                   }}
-                  className={`items-center rounded-xl py-3 ${
-                    booked ? "bg-slate-200" : "bg-[#1E6F3D]"
+                  className={`items-center rounded-xl py-3.5 ${
+                    booked ? "bg-slate-200" : "bg-[#16A34A]"
                   }`}
                 >
                   <Text
@@ -748,7 +905,7 @@ export default function Hatud() {
                   >
                     {booked
                       ? "Searching for a driver... (tap to cancel)"
-                      : "Book Hatud"}
+                      : `Book ${RATES[vehicle].label} • ₱${fare}`}
                   </Text>
                 </Pressable>
               </View>
@@ -862,23 +1019,25 @@ export default function Hatud() {
               </View>
             )}
 
-            <Pressable
-              onPress={startDemo}
-              className="mt-4 flex-row items-center gap-3 rounded-xl border border-dashed border-green-300 bg-green-50 px-3 py-3"
-            >
-              <View className="rounded bg-[#1E6F3D] px-1.5 py-0.5">
-                <Text className="text-[10px] font-poppins-semibold text-white">
-                  DEMO
+            {!routeMode && (
+              <Pressable
+                onPress={startDemo}
+                className="mt-4 flex-row items-center gap-3 rounded-xl border border-dashed border-green-300 bg-green-50 px-3 py-3"
+              >
+                <View className="rounded bg-[#1E6F3D] px-1.5 py-0.5">
+                  <Text className="text-[10px] font-poppins-semibold text-white">
+                    DEMO
+                  </Text>
+                </View>
+                <Text className="font-poppins-semibold text-slate-800">
+                  {demoRunning ? "Trip in progress..." : "Try demo mode"}
                 </Text>
-              </View>
-              <Text className="font-poppins-semibold text-slate-800">
-                {demoRunning ? "Trip in progress..." : "Try demo mode"}
-              </Text>
-              <Text className="flex-1 text-xs font-poppins text-green-700">
-                • Simulated trip
-              </Text>
-              <ChevronRight size={16} color="#1E6F3D" />
-            </Pressable>
+                <Text className="flex-1 text-xs font-poppins text-green-700">
+                  • Simulated trip
+                </Text>
+                <ChevronRight size={16} color="#1E6F3D" />
+              </Pressable>
+            )}
           </Animated.View>
         )}
       </Animated.View>
