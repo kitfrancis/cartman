@@ -104,11 +104,23 @@ async function labelFor(c: LngLat): Promise<string | null> {
       latitude: c[1],
       longitude: c[0],
     });
-    return (
-      [a?.name, a?.street, a?.district, a?.subregion, a?.city].find(
-        (s) => s && !PLUS_CODE.test(s),
-      ) ?? null
-    );
+    if (!a) return null;
+
+    const broad = [a.subregion, a.region]
+      .filter(Boolean)
+      .map((s) => s!.toLowerCase());
+    const usable = (s?: string | null) =>
+      !!s &&
+      !PLUS_CODE.test(s) &&
+      !/^\d+$/.test(s) &&
+      !broad.includes(s.toLowerCase());
+
+    // Most specific place first, then the municipality
+    const primary = [a.name, a.street, a.district].find(usable);
+    const town = [a.city].find(usable);
+
+    if (primary && town && primary !== town) return `${primary}, ${town}`;
+    return primary ?? town ?? a.subregion ?? null;
   } catch {
     return null;
   }
