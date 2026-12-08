@@ -97,15 +97,58 @@ function distanceKm(a: LngLat, b: LngLat) {
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
 
+const labelCache = new Map<string, string | null>();
+
 async function labelFor(c: LngLat): Promise<string | null> {
   if (Platform.OS === "web") return null;
+
+  const key = `${c[0].toFixed(5)},${c[1].toFixed(5)}`;
+  if (labelCache.has(key)) return labelCache.get(key) ?? null;
+
+  const label = (await nominatimLabel(c)) ?? (await expoLabel(c));
+  labelCache.set(key, label);
+  return label;
+}
+
+async function nominatimLabel(c: LngLat): Promise<string | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 6000);
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=en&lat=${c[1]}&lon=${c[0]}`,
+      {
+        signal: controller.signal,
+        headers: { "User-Agent": "CartmanApp/1.0 (student project)" },
+      },
+    );
+    if (!res.ok) return null;
+    const d = await res.json();
+    const a = d?.address;
+    if (!a) return null;
+
+    const place =
+      d.name || a.amenity || a.building || a.shop || a.office || a.road;
+    const barangay = a.suburb || a.village || a.neighbourhood || a.quarter;
+    const town = a.municipality || a.town || a.city;
+
+    const parts = [place, barangay, town].filter(
+      (p, i, arr): p is string => !!p && arr.indexOf(p) === i,
+    );
+    return parts.length ? parts.slice(0, 3).join(", ") : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function expoLabel(c: LngLat): Promise<string | null> {
   try {
     const [a] = await Location.reverseGeocodeAsync({
       latitude: c[1],
       longitude: c[0],
     });
     if (!a) return null;
-
     const broad = [a.subregion, a.region]
       .filter(Boolean)
       .map((s) => s!.toLowerCase());
@@ -114,11 +157,8 @@ async function labelFor(c: LngLat): Promise<string | null> {
       !PLUS_CODE.test(s) &&
       !/^\d+$/.test(s) &&
       !broad.includes(s.toLowerCase());
-
-    // Most specific place first, then the municipality
     const primary = [a.name, a.street, a.district].find(usable);
     const town = [a.city].find(usable);
-
     if (primary && town && primary !== town) return `${primary}, ${town}`;
     return primary ?? town ?? a.subregion ?? null;
   } catch {
