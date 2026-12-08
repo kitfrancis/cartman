@@ -309,6 +309,36 @@ export default function Hatud() {
     setSavePlaceVisible(true);
   };
 
+  const openLocationSettings = async () => {
+    try {
+      // after
+      const perm = await Location.getForegroundPermissionsAsync();
+
+      // Permission granted but no fix: open the system Location screen (Android only)
+      if (Platform.OS === "android" && perm.status === "granted") {
+        try {
+          await Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS");
+          return;
+        } catch {
+          // fall through to app settings
+        }
+      }
+      // Permission missing: ask again if the OS still allows it
+      if (perm.status !== "granted" && perm.canAskAgain) {
+        const req = await Location.requestForegroundPermissionsAsync();
+        if (req.status === "granted") {
+          requestPickupLocation();
+          return;
+        }
+      }
+    } catch (error) {
+      console.error("Failed to open location settings.", error);
+    }
+
+    // Permission permanently denied (or iOS): app settings is the only option
+    await Linking.openSettings();
+  };
+
   useEffect(() => {
     return () => {
       if (timer.current) clearInterval(timer.current);
@@ -553,7 +583,9 @@ export default function Hatud() {
                   {locationError}
                 </Text>
                 <Pressable
-                  onPress={() => void Linking.openSettings()}
+                  onPress={() => {
+                    void openLocationSettings();
+                  }}
                   className="rounded-lg bg-rose-600 px-3 py-2"
                 >
                   <Text className="font-poppins-semibold text-xs text-white">
