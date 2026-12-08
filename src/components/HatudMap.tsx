@@ -43,10 +43,19 @@ export default function HatudMap({
   onRoute,
 }: Props) {
   const cameraRef = useRef<CameraRef>(null);
-  const [route, setRoute] = useState<LngLat[] | null>(null);
+  const [route, setRoute] = useState<{
+    key: string;
+    coordinates: LngLat[];
+  } | null>(null);
 
+  const routeKey =
+    pickup && destination ? `${pickup.join(",")};${destination.join(",")}` : null;
   const line: LngLat[] | null =
-    route ?? (pickup && destination ? [pickup, destination] : null);
+    route?.key === routeKey
+      ? route.coordinates
+      : pickup && destination
+        ? [pickup, destination]
+        : null;
 
   useEffect(() => {
     if (!pickup || !destination) return;
@@ -68,7 +77,6 @@ export default function HatudMap({
   }, [pickup, destination]);
 
   useEffect(() => {
-    setRoute(null);
     onRoute?.(null);
     if (!pickup || !destination) return;
     const controller = new AbortController();
@@ -77,16 +85,25 @@ export default function HatudMap({
       `${pickup[0]},${pickup[1]};${destination[0]},${destination[1]}` +
       `?overview=full&geometries=geojson`;
     fetch(url, { signal: controller.signal })
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`Route request failed with status ${r.status}`);
+        return r.json();
+      })
       .then((d) => {
         const r0 = d?.routes?.[0];
         if (!r0?.geometry?.coordinates) return;
-        setRoute(r0.geometry.coordinates as LngLat[]);
+        setRoute({
+          key: routeKey!,
+          coordinates: r0.geometry.coordinates as LngLat[],
+        });
         onRoute?.({ km: r0.distance / 1000, minutes: r0.duration / 60 });
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        onRoute?.(null);
+      });
     return () => controller.abort();
-  }, [pickup, destination]);
+  }, [pickup, destination, routeKey, onRoute]);
   return (
     <Map
       style={StyleSheet.absoluteFill}
