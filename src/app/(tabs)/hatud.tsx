@@ -97,8 +97,11 @@ function distanceKm(a: LngLat, b: LngLat) {
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
 
+/* ---------- Place labels ---------- */
+
 const labelCache = new Map<string, string | null>();
 
+// Short label: a named place (e.g. "City Mall") or the barangay (e.g. "Villar")
 async function labelFor(c: LngLat): Promise<string | null> {
   if (Platform.OS === "web") return null;
 
@@ -126,15 +129,14 @@ async function nominatimLabel(c: LngLat): Promise<string | null> {
     const a = d?.address;
     if (!a) return null;
 
-    const place =
-      d.name || a.amenity || a.building || a.shop || a.office || a.road;
+    // A named place (mall, school, etc.). Road names are skipped so plain spots fall back to the barangay.
+    const isRoad = d.category === "highway";
+    const poi = !isRoad && d.name ? d.name : null;
+
     const barangay = a.suburb || a.village || a.neighbourhood || a.quarter;
     const town = a.municipality || a.town || a.city;
 
-    const parts = [place, barangay, town].filter(
-      (p, i, arr): p is string => !!p && arr.indexOf(p) === i,
-    );
-    return parts.length ? parts.slice(0, 3).join(", ") : null;
+    return poi || barangay || a.road || town || null;
   } catch {
     return null;
   } finally {
@@ -149,18 +151,18 @@ async function expoLabel(c: LngLat): Promise<string | null> {
       longitude: c[0],
     });
     if (!a) return null;
+
     const broad = [a.subregion, a.region]
       .filter(Boolean)
       .map((s) => s!.toLowerCase());
-    const usable = (s?: string | null) =>
+    const usable = (s?: string | null): s is string =>
       !!s &&
       !PLUS_CODE.test(s) &&
       !/^\d+$/.test(s) &&
       !broad.includes(s.toLowerCase());
-    const primary = [a.name, a.street, a.district].find(usable);
-    const town = [a.city].find(usable);
-    if (primary && town && primary !== town) return `${primary}, ${town}`;
-    return primary ?? town ?? a.subregion ?? null;
+
+    if (usable(a.district)) return a.district;
+    return [a.name, a.street].find(usable) ?? (usable(a.city) ? a.city : null);
   } catch {
     return null;
   }
