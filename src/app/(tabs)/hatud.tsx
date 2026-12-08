@@ -9,10 +9,20 @@ import { useAuth } from "@clerk/expo";
 import type { LngLat } from "@maplibre/maplibre-react-native";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { Bookmark, LocateFixed, Play, X } from "lucide-react-native";
+import {
+  ArrowUpDown,
+  Bookmark,
+  ChevronRight,
+  Clock,
+  LocateFixed,
+  MapPinOff,
+  Plus,
+  X,
+} from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AppState,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -79,6 +89,7 @@ export default function Hatud() {
   const [savePlaceVisible, setSavePlaceVisible] = useState(false);
   const [newPlaceName, setNewPlaceName] = useState("");
   const [savePlaceError, setSavePlaceError] = useState<string | null>(null);
+  const [editingPlaces, setEditingPlaces] = useState(false);
   const [driver, setDriver] = useState<LngLat | null>(null);
   const [demoRunning, setDemoRunning] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle>("tricycle");
@@ -282,6 +293,22 @@ export default function Hatud() {
     }));
   };
 
+  const swapPoints = () => {
+    pickupChosen.current = true;
+    setPickup(destination);
+    setDestination(pickup);
+  };
+
+  const quickAdd = (name: string) => {
+    if (!destination) {
+      setActive("destination");
+      return;
+    }
+    setNewPlaceName(name);
+    setSavePlaceError(null);
+    setSavePlaceVisible(true);
+  };
+
   useEffect(() => {
     return () => {
       if (timer.current) clearInterval(timer.current);
@@ -301,9 +328,7 @@ export default function Hatud() {
     if (!p) {
       if (!pickupChosen.current) {
         locationErrorShown.current = true;
-        setLocationError(
-          "Turn on device location and allow access. We'll retry when you return or tap locate.",
-        );
+        setLocationError("Location access is off — enable GPS for pickup");
       }
     } else if (!pickupChosen.current) {
       locationErrorShown.current = false;
@@ -520,98 +545,120 @@ export default function Hatud() {
         ) : (
           <Animated.View entering={FadeIn.duration(200)}>
             {locationError && (
-              <Text className="mb-2 text-sm text-rose-600">
-                {locationError}
-              </Text>
+              <View className="mb-3 flex-row items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3">
+                <View className="h-9 w-9 items-center justify-center rounded-full bg-rose-100">
+                  <MapPinOff size={18} color="#E11D48" />
+                </View>
+                <Text className="flex-1 font-poppins text-xs text-rose-700">
+                  {locationError}
+                </Text>
+                <Pressable
+                  onPress={() => void Linking.openSettings()}
+                  className="rounded-lg bg-rose-600 px-3 py-2"
+                >
+                  <Text className="font-poppins-semibold text-xs text-white">
+                    Enable
+                  </Text>
+                </Pressable>
+              </View>
             )}
 
-            <View className="flex-row items-center gap-3">
-              <Pressable
-                onPress={() => setActive("pickup")}
-                className={`flex-1 flex-row items-center gap-3 py-3 border-b ${
-                  active === "pickup" ? "border-[#8CE052]" : "border-slate-200"
-                }`}
-              >
-                <View className="w-3 h-3 rounded-full bg-green-500" />
-                <Text
-                  className={`flex-1 font-poppins-medium ${
-                    pickup ? "text-slate-800" : "text-slate-400"
-                  }`}
+            <View className="rounded-2xl border border-slate-200 bg-slate-50 px-3">
+              <View className="flex-row items-center gap-2">
+                <Pressable
+                  onPress={() => setActive("pickup")}
+                  className="flex-1 flex-row items-center gap-3 py-3.5"
                 >
-                  {pickup
-                    ? (pickupName ?? "Pickup pinned")
-                    : locating
-                      ? "Getting current location..."
-                      : "Pickup location"}
-                </Text>
-                {pickup && (
-                  <Pressable
-                    hitSlop={12}
-                    onPress={() => {
-                      pickupChosen.current = true;
-                      locationErrorShown.current = false;
-                      setLocationError(null);
-                      setPickup(null);
-                      setActive("pickup");
-                    }}
+                  <View className="h-3 w-3 rounded-full bg-green-500" />
+                  <Text
+                    numberOfLines={1}
+                    className={`flex-1 font-poppins ${
+                      pickup ? "text-slate-800" : "text-slate-400"
+                    } ${active === "pickup" ? "font-poppins-medium" : ""}`}
                   >
-                    <X size={18} color="#94A3B8" />
+                    {pickup
+                      ? (pickupName ?? "Pickup pinned")
+                      : locating
+                        ? "Getting current location..."
+                        : "Enter pickup point"}
+                  </Text>
+                  {pickup && (
+                    <Pressable
+                      hitSlop={12}
+                      onPress={() => {
+                        pickupChosen.current = true;
+                        locationErrorShown.current = false;
+                        setLocationError(null);
+                        setPickup(null);
+                        setActive("pickup");
+                      }}
+                    >
+                      <X size={16} color="#94A3B8" />
+                    </Pressable>
+                  )}
+                </Pressable>
+                <Pressable
+                  onPress={requestPickupLocation}
+                  className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
+                >
+                  <LocateFixed size={18} color="#132A1F" />
+                </Pressable>
+              </View>
+
+              <View className="ml-1.5 h-px bg-slate-200" />
+
+              <View className="flex-row items-center gap-2">
+                <Pressable
+                  onPress={() => setActive("destination")}
+                  className="flex-1 flex-row items-center gap-3 py-3.5"
+                >
+                  <View className="h-3 w-3 rounded-full bg-rose-500" />
+                  <Text
+                    numberOfLines={1}
+                    className={`flex-1 font-poppins ${
+                      destination ? "text-slate-800" : "text-slate-500"
+                    } ${active === "destination" ? "font-poppins-medium" : ""}`}
+                  >
+                    {destination
+                      ? (destinationName ?? "Destination pinned")
+                      : "Where to?"}
+                  </Text>
+                  {destination && (
+                    <Pressable
+                      hitSlop={12}
+                      onPress={() => {
+                        setDestination(null);
+                        setPendingDestination(null);
+                        setActive("destination");
+                      }}
+                    >
+                      <X size={16} color="#94A3B8" />
+                    </Pressable>
+                  )}
+                </Pressable>
+                {pickup && destination && (
+                  <Pressable
+                    accessibilityLabel="Swap pickup and destination"
+                    onPress={swapPoints}
+                    className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
+                  >
+                    <ArrowUpDown size={16} color="#132A1F" />
                   </Pressable>
                 )}
-              </Pressable>
-              <Pressable
-                onPress={requestPickupLocation}
-                className="w-11 h-11 rounded-full border border-slate-300 items-center justify-center"
-              >
-                <LocateFixed size={22} color="#132A1F" />
-              </Pressable>
-            </View>
-
-            <View className="flex-row items-center gap-2">
-              <Pressable
-                onPress={() => setActive("destination")}
-                className={`flex-1 flex-row items-center gap-3 py-3 border-b ${
-                  active === "destination"
-                    ? "border-[#8CE052]"
-                    : "border-slate-200"
-                }`}
-              >
-                <View className="w-3 h-3 rounded-full bg-rose-500" />
-                <Text
-                  className={`flex-1 font-poppins-medium ${
-                    destination ? "text-slate-800" : "text-slate-400"
-                  }`}
-                >
-                  {destination
-                    ? (destinationName ?? "Destination pinned")
-                    : "Select destination"}
-                </Text>
                 {destination && (
                   <Pressable
-                    hitSlop={12}
+                    accessibilityLabel="Save destination"
                     onPress={() => {
-                      setDestination(null);
-                      setPendingDestination(null);
-                      setActive("destination");
+                      setNewPlaceName("");
+                      setSavePlaceError(null);
+                      setSavePlaceVisible(true);
                     }}
+                    className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
                   >
-                    <X size={18} color="#94A3B8" />
+                    <Bookmark size={16} color="#132A1F" />
                   </Pressable>
                 )}
-              </Pressable>
-              {destination && (
-                <Pressable
-                  accessibilityLabel="Save destination"
-                  onPress={() => {
-                    setNewPlaceName("");
-                    setSavePlaceError(null);
-                    setSavePlaceVisible(true);
-                  }}
-                  className="w-11 h-11 items-center justify-center rounded-full border border-slate-300"
-                >
-                  <Bookmark size={20} color="#132A1F" />
-                </Pressable>
-              )}
+              </View>
             </View>
 
             {placesError && (
@@ -676,86 +723,108 @@ export default function Hatud() {
             )}
 
             {placesReady && !(pickup && destination) && (
-              <View className="mt-3 gap-3">
+              <View className="mt-4 gap-4">
                 <View>
-                  <Text className="mb-2 text-xs font-poppins-semibold text-slate-500">
-                    SAVED PLACES
-                  </Text>
-                  {savedPlaces.length > 0 ? (
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerClassName="gap-2"
-                    >
-                      {savedPlaces.map((place) => (
-                        <View
-                          key={place.id}
-                          className="flex-row items-center rounded-full border border-green-200 bg-green-50"
+                  <View className="mb-2 flex-row items-center justify-between">
+                    <Text className="text-xs font-poppins-semibold text-slate-500">
+                      SAVED PLACES
+                    </Text>
+                    {savedPlaces.length > 0 && (
+                      <Pressable
+                        hitSlop={8}
+                        onPress={() => setEditingPlaces((e) => !e)}
+                      >
+                        <Text className="text-xs font-poppins-semibold text-[#1E6F3D]">
+                          {editingPlaces ? "Done" : "Edit"}
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerClassName="gap-2"
+                  >
+                    {savedPlaces.map((place) => (
+                      <View
+                        key={place.id}
+                        className="flex-row items-center rounded-full border border-green-200 bg-green-50"
+                      >
+                        <Pressable
+                          onPress={() => selectPlace(place)}
+                          className="py-2 pl-3 pr-3"
                         >
-                          <Pressable
-                            onPress={() => selectPlace(place)}
-                            className="py-2 pl-3"
-                          >
-                            <Text className="font-poppins-medium text-green-900">
-                              {place.name}
-                            </Text>
-                          </Pressable>
+                          <Text className="font-poppins-medium text-green-900">
+                            {place.name}
+                          </Text>
+                        </Pressable>
+                        {editingPlaces && (
                           <Pressable
                             accessibilityLabel={`Remove ${place.name}`}
                             hitSlop={8}
                             onPress={() => removeSavedPlace(place.id)}
-                            className="py-2 pl-2 pr-3"
+                            className="py-2 pr-3"
                           >
                             <X size={14} color="#64748B" />
                           </Pressable>
-                        </View>
+                        )}
+                      </View>
+                    ))}
+                    {["Home", "Work"]
+                      .filter(
+                        (n) =>
+                          !savedPlaces.some(
+                            (p) => p.name.toLowerCase() === n.toLowerCase(),
+                          ),
+                      )
+                      .map((n) => (
+                        <Pressable
+                          key={n}
+                          onPress={() => quickAdd(n)}
+                          className="flex-row items-center gap-1 rounded-full border border-dashed border-slate-300 px-3 py-2"
+                        >
+                          <Plus size={12} color="#64748B" />
+                          <Text className="font-poppins-medium text-slate-600">
+                            {n}
+                          </Text>
+                        </Pressable>
                       ))}
-                    </ScrollView>
-                  ) : (
-                    <Text className="text-xs font-poppins text-slate-400">
-                      Pin a destination and save it as Home, School, Market, or
-                      Terminal.
-                    </Text>
-                  )}
+                  </ScrollView>
                 </View>
 
                 {recentPlaces.length > 0 && (
                   <View>
-                    <Text className="mb-2 text-xs font-poppins-semibold text-slate-500">
+                    <Text className="mb-1 text-xs font-poppins-semibold text-slate-500">
                       RECENT DESTINATIONS
                     </Text>
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerClassName="gap-2"
-                    >
-                      {recentPlaces.map((place) => (
-                        <View
-                          key={place.id}
-                          className="flex-row items-center rounded-full border border-slate-200 bg-slate-50"
+                    {recentPlaces.slice(0, 3).map((place) => (
+                      <View
+                        key={place.id}
+                        className="flex-row items-center gap-3 border-b border-slate-100 py-2.5"
+                      >
+                        <Pressable
+                          onPress={() => selectPlace(place)}
+                          className="flex-1 flex-row items-center gap-3"
                         >
-                          <Pressable
-                            onPress={() => selectPlace(place)}
-                            className="py-2 pl-3"
+                          <View className="h-9 w-9 items-center justify-center rounded-full bg-slate-100">
+                            <Clock size={16} color="#64748B" />
+                          </View>
+                          <Text
+                            numberOfLines={1}
+                            className="flex-1 font-poppins-semibold text-slate-800"
                           >
-                            <Text
-                              className="max-w-48 font-poppins-medium text-slate-700"
-                              numberOfLines={1}
-                            >
-                              {place.name}
-                            </Text>
-                          </Pressable>
-                          <Pressable
-                            accessibilityLabel={`Remove recent destination ${place.name}`}
-                            hitSlop={8}
-                            onPress={() => removeRecentPlace(place.id)}
-                            className="py-2 pl-2 pr-3"
-                          >
-                            <X size={14} color="#64748B" />
-                          </Pressable>
-                        </View>
-                      ))}
-                    </ScrollView>
+                            {place.name}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityLabel={`Remove recent destination ${place.name}`}
+                          hitSlop={8}
+                          onPress={() => removeRecentPlace(place.id)}
+                        >
+                          <X size={14} color="#94A3B8" />
+                        </Pressable>
+                      </View>
+                    ))}
                   </View>
                 )}
               </View>
@@ -763,15 +832,20 @@ export default function Hatud() {
 
             <Pressable
               onPress={startDemo}
-              className="flex-row items-center gap-3 mt-4 px-4 py-3 rounded-xl border border-slate-200"
+              className="mt-4 flex-row items-center gap-3 rounded-xl border border-dashed border-green-300 bg-green-50 px-3 py-3"
             >
-              <Play size={16} color="#64748B" />
-              <Text className="flex-1 font-poppins-medium text-slate-700">
+              <View className="rounded bg-[#1E6F3D] px-1.5 py-0.5">
+                <Text className="text-[10px] font-poppins-semibold text-white">
+                  DEMO
+                </Text>
+              </View>
+              <Text className="font-poppins-semibold text-slate-800">
                 {demoRunning ? "Trip in progress..." : "Try demo mode"}
               </Text>
-              <Text className="text-xs font-poppins-medium text-slate-400">
-                simulated trip
+              <Text className="flex-1 text-xs font-poppins text-green-700">
+                • Simulated trip
               </Text>
+              <ChevronRight size={16} color="#1E6F3D" />
             </Pressable>
           </Animated.View>
         )}
@@ -849,7 +923,7 @@ export default function Hatud() {
               className="rounded-xl bg-slate-100 px-4 py-3 font-poppins text-slate-900"
             />
             <View className="flex-row flex-wrap gap-2">
-              {["Home", "School", "Market", "Terminal"].map((name) => (
+              {["Home", "Work", "School", "Market", "Terminal"].map((name) => (
                 <Pressable
                   key={name}
                   onPress={() => setNewPlaceName(name)}
