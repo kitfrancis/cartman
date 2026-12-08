@@ -17,6 +17,8 @@ import {
   Clock,
   LocateFixed,
   MapPinOff,
+  MessageCircle,
+  Phone,
   Plus,
   Star,
   X,
@@ -118,6 +120,7 @@ export default function Hatud() {
   const [editingPlaces, setEditingPlaces] = useState(false);
   const [driver, setDriver] = useState<LngLat | null>(null);
   const [demoRunning, setDemoRunning] = useState(false);
+  const [demoProgress, setDemoProgress] = useState(0);
   const [vehicle, setVehicle] = useState<Vehicle>("motorcycle");
   const [payment, setPayment] = useState<"cash" | "gcash">("cash");
   const [notes, setNotes] = useState<string[]>([]);
@@ -503,6 +506,7 @@ export default function Hatud() {
     setDestination(to);
     setFocus(from);
     setDriver(from);
+    setDemoProgress(0);
     setDemoRunning(true);
 
     const steps = 100;
@@ -510,6 +514,7 @@ export default function Hatud() {
     timer.current = setInterval(() => {
       step += 1;
       const t = step / steps;
+      setDemoProgress(t);
       setDriver([
         from[0] + (to[0] - from[0]) * t,
         from[1] + (to[1] - from[1]) * t,
@@ -518,10 +523,26 @@ export default function Hatud() {
         clearInterval(timer.current);
         timer.current = null;
         setDemoRunning(false);
+        setDemoProgress(0);
         setDriver(null);
       }
     }, 100);
   };
+
+  const endDemo = () => {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+    setDemoRunning(false);
+    setDemoProgress(0);
+    setDriver(null);
+  };
+
+  const demoStatus =
+    demoProgress < 0.3
+      ? "Driver assigned"
+      : demoProgress < 0.9
+        ? "Arriving at pickup"
+        : "Driver arrived";
 
   const onMapPress = (p: LngLat) => {
     if (active === "pickup") {
@@ -729,183 +750,257 @@ export default function Hatud() {
               <Text className="mt-2 text-xs text-rose-600">{placesError}</Text>
             )}
 
-            {km !== null && fare !== null && etaMin !== null && (
-              <View className="gap-3">
-                {/* Header */}
-                <View className="flex-row items-center gap-2">
-                  <Pressable
-                    accessibilityLabel="Back"
-                    onPress={() => {
-                      setDestination(null);
-                      setPendingDestination(null);
-                      setActive("destination");
-                    }}
-                    className="h-10 w-10 items-center justify-center rounded-full bg-slate-100"
-                  >
-                    <ChevronLeft size={20} color="#132A1F" />
-                  </Pressable>
-                  <View className="flex-1 flex-row items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-                    <Text
-                      numberOfLines={1}
-                      className="flex-1 font-poppins-semibold text-slate-900"
+            {!demoRunning &&
+              km !== null &&
+              fare !== null &&
+              etaMin !== null && (
+                <View className="gap-3">
+                  {/* Header */}
+                  <View className="flex-row items-center gap-2">
+                    <Pressable
+                      accessibilityLabel="Back"
+                      onPress={() => {
+                        setDestination(null);
+                        setPendingDestination(null);
+                        setActive("destination");
+                      }}
+                      className="h-10 w-10 items-center justify-center rounded-full bg-slate-100"
                     >
-                      {pickupName ?? "Pickup"} →{" "}
-                      {destinationName ?? "Destination"}
-                    </Text>
-                    <Pressable hitSlop={8} onPress={swapPoints}>
-                      <ArrowUpDown size={16} color="#1E6F3D" />
+                      <ChevronLeft size={20} color="#132A1F" />
+                    </Pressable>
+                    <View className="flex-1 flex-row items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                      <Text
+                        numberOfLines={1}
+                        className="flex-1 font-poppins-semibold text-slate-900"
+                      >
+                        {pickupName ?? "Pickup"} →{" "}
+                        {destinationName ?? "Destination"}
+                      </Text>
+                      <Pressable hitSlop={8} onPress={swapPoints}>
+                        <ArrowUpDown size={16} color="#1E6F3D" />
+                      </Pressable>
+                    </View>
+                    <Pressable
+                      accessibilityLabel="Save destination"
+                      onPress={() => {
+                        setNewPlaceName("");
+                        setSavePlaceError(null);
+                        setSavePlaceVisible(true);
+                      }}
+                      className="h-10 w-10 items-center justify-center rounded-full bg-amber-100"
+                    >
+                      <Star size={18} color="#D97706" fill="#D97706" />
                     </Pressable>
                   </View>
-                  <Pressable
-                    accessibilityLabel="Save destination"
-                    onPress={() => {
-                      setNewPlaceName("");
-                      setSavePlaceError(null);
-                      setSavePlaceVisible(true);
-                    }}
-                    className="h-10 w-10 items-center justify-center rounded-full bg-amber-100"
-                  >
-                    <Star size={18} color="#D97706" fill="#D97706" />
-                  </Pressable>
-                </View>
 
-                {/* Stats */}
-                <View className="flex-row gap-2">
-                  {[
-                    {
-                      value: `${km.toFixed(1)} km`,
-                      label: "Distance",
-                      green: false,
-                    },
-                    {
-                      value: `${etaMin} min`,
-                      label: "Est. Time",
-                      green: false,
-                    },
-                    {
-                      value: routeInfo ? "Fastest" : "Estimate",
-                      label: "Route",
-                      green: true,
-                    },
-                  ].map((s) => (
-                    <View
-                      key={s.label}
-                      className="flex-1 items-center rounded-xl border border-slate-200 py-2"
-                    >
-                      <Text
-                        className={`font-poppins-semibold ${
-                          s.green ? "text-green-700" : "text-slate-900"
-                        }`}
+                  {/* Stats */}
+                  <View className="flex-row gap-2">
+                    {[
+                      {
+                        value: `${km.toFixed(1)} km`,
+                        label: "Distance",
+                        green: false,
+                      },
+                      {
+                        value: `${etaMin} min`,
+                        label: "Est. Time",
+                        green: false,
+                      },
+                      {
+                        value: routeInfo ? "Fastest" : "Estimate",
+                        label: "Route",
+                        green: true,
+                      },
+                    ].map((s) => (
+                      <View
+                        key={s.label}
+                        className="flex-1 items-center rounded-xl border border-slate-200 py-2"
                       >
-                        {s.value}
-                      </Text>
-                      <Text className="text-[10px] font-poppins text-slate-500">
-                        {s.label}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
+                        <Text
+                          className={`font-poppins-semibold ${
+                            s.green ? "text-green-700" : "text-slate-900"
+                          }`}
+                        >
+                          {s.value}
+                        </Text>
+                        <Text className="text-[10px] font-poppins text-slate-500">
+                          {s.label}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
 
-                {/* Vehicles */}
-                {(Object.keys(RATES) as Vehicle[]).map((v) => (
-                  <Pressable
-                    key={v}
-                    disabled={booked}
-                    onPress={() => setVehicle(v)}
-                    className={`flex-row items-center gap-3 rounded-2xl border p-3 ${
-                      vehicle === v
-                        ? "border-green-600 bg-green-50"
-                        : "border-slate-200 bg-white"
-                    }`}
-                  >
-                    <View className="h-11 w-11 items-center justify-center rounded-xl bg-slate-100">
-                      <Text className="text-xl">{RATES[v].icon}</Text>
-                    </View>
-                    <View className="flex-1">
-                      <Text className="font-poppins-semibold text-slate-900">
-                        {RATES[v].label}
-                      </Text>
-                      <Text className="text-xs font-poppins text-slate-500">
-                        {RATES[v].desc}
-                      </Text>
-                    </View>
-                    <Text className="font-poppins-semibold text-lg text-slate-900">
-                      ₱{fareFor(v, km)}
-                    </Text>
-                  </Pressable>
-                ))}
-
-                {/* Payment */}
-                <View className="flex-row rounded-xl bg-slate-100 p-1">
-                  {(["cash", "gcash"] as const).map((p) => (
+                  {/* Vehicles */}
+                  {(Object.keys(RATES) as Vehicle[]).map((v) => (
                     <Pressable
-                      key={p}
+                      key={v}
                       disabled={booked}
-                      onPress={() => setPayment(p)}
-                      className={`flex-1 items-center rounded-lg py-2 ${
-                        payment === p ? "bg-white" : ""
+                      onPress={() => setVehicle(v)}
+                      className={`flex-row items-center gap-3 rounded-2xl border p-3 ${
+                        vehicle === v
+                          ? "border-green-600 bg-green-50"
+                          : "border-slate-200 bg-white"
                       }`}
                     >
-                      <Text className="font-poppins-medium text-slate-700">
-                        {p === "cash" ? "💵 Cash" : "📱 GCash"}
+                      <View className="h-11 w-11 items-center justify-center rounded-xl bg-slate-100">
+                        <Text className="text-xl">{RATES[v].icon}</Text>
+                      </View>
+                      <View className="flex-1">
+                        <Text className="font-poppins-semibold text-slate-900">
+                          {RATES[v].label}
+                        </Text>
+                        <Text className="text-xs font-poppins text-slate-500">
+                          {RATES[v].desc}
+                        </Text>
+                      </View>
+                      <Text className="font-poppins-semibold text-lg text-slate-900">
+                        ₱{fareFor(v, km)}
                       </Text>
                     </Pressable>
                   ))}
-                </View>
 
-                {/* Notes for driver */}
-                <View className="flex-row flex-wrap gap-2">
-                  {NOTES.map((n) => {
-                    const on = notes.includes(n);
-                    return (
+                  {/* Payment */}
+                  <View className="flex-row rounded-xl bg-slate-100 p-1">
+                    {(["cash", "gcash"] as const).map((p) => (
                       <Pressable
-                        key={n}
+                        key={p}
                         disabled={booked}
-                        onPress={() =>
-                          setNotes((cur) =>
-                            on ? cur.filter((x) => x !== n) : [...cur, n],
-                          )
-                        }
-                        className={`rounded-full border px-3 py-1.5 ${
-                          on
-                            ? "border-green-600 bg-green-50"
-                            : "border-slate-200 bg-white"
+                        onPress={() => setPayment(p)}
+                        className={`flex-1 items-center rounded-lg py-2 ${
+                          payment === p ? "bg-white" : ""
                         }`}
                       >
-                        <Text className="text-xs font-poppins-medium text-slate-600">
-                          {n}
+                        <Text className="font-poppins-medium text-slate-700">
+                          {p === "cash" ? "💵 Cash" : "📱 GCash"}
                         </Text>
                       </Pressable>
-                    );
-                  })}
-                </View>
+                    ))}
+                  </View>
 
-                {/* Book */}
-                <Pressable
-                  onPress={() => {
-                    if (booked) {
-                      setBooked(false);
-                      return;
-                    }
-                    if (!isLoaded) return;
-                    if (!isSignedIn) {
-                      router.push("/sign-in");
-                      return;
-                    }
-                    setBooked(true);
-                  }}
-                  className={`items-center rounded-xl py-3.5 ${
-                    booked ? "bg-slate-200" : "bg-[#16A34A]"
-                  }`}
-                >
-                  <Text
-                    className={`font-poppins-semibold ${
-                      booked ? "text-slate-700" : "text-white"
+                  {/* Notes for driver */}
+                  <View className="flex-row flex-wrap gap-2">
+                    {NOTES.map((n) => {
+                      const on = notes.includes(n);
+                      return (
+                        <Pressable
+                          key={n}
+                          disabled={booked}
+                          onPress={() =>
+                            setNotes((cur) =>
+                              on ? cur.filter((x) => x !== n) : [...cur, n],
+                            )
+                          }
+                          className={`rounded-full border px-3 py-1.5 ${
+                            on
+                              ? "border-green-600 bg-green-50"
+                              : "border-slate-200 bg-white"
+                          }`}
+                        >
+                          <Text className="text-xs font-poppins-medium text-slate-600">
+                            {n}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  {/* Book */}
+                  <Pressable
+                    onPress={() => {
+                      if (booked) {
+                        setBooked(false);
+                        return;
+                      }
+                      if (!isLoaded) return;
+                      if (!isSignedIn) {
+                        router.push("/sign-in");
+                        return;
+                      }
+                      setBooked(true);
+                    }}
+                    className={`items-center rounded-xl py-3.5 ${
+                      booked ? "bg-slate-200" : "bg-[#16A34A]"
                     }`}
                   >
-                    {booked
-                      ? "Searching for a driver... (tap to cancel)"
-                      : `Book ${RATES[vehicle].label} • ₱${fare}`}
+                    <Text
+                      className={`font-poppins-semibold ${
+                        booked ? "text-slate-700" : "text-white"
+                      }`}
+                    >
+                      {booked
+                        ? "Searching for a driver... (tap to cancel)"
+                        : `Book ${RATES[vehicle].label} • ₱${fare}`}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+
+            {demoRunning && fare !== null && (
+              <View className="gap-3">
+                {/* Status + progress */}
+                <View className="flex-row items-center justify-between">
+                  <View className="flex-row items-center gap-2 rounded-full bg-green-50 px-3 py-1">
+                    <View className="h-2 w-2 rounded-full bg-green-500" />
+                    <Text className="text-xs font-poppins-semibold text-green-700">
+                      {demoStatus}
+                    </Text>
+                  </View>
+                  <Text className="text-xs font-poppins-semibold text-slate-600">
+                    {Math.round(demoProgress * 100)}%
+                  </Text>
+                </View>
+                <View className="h-2 overflow-hidden rounded-full bg-slate-100">
+                  <View
+                    className="h-2 rounded-full bg-green-500"
+                    style={{ width: `${Math.round(demoProgress * 100)}%` }}
+                  />
+                </View>
+
+                {/* Driver card */}
+                <View className="flex-row items-center gap-3 rounded-2xl border border-slate-200 p-3">
+                  <View className="h-11 w-11 items-center justify-center rounded-full bg-green-100">
+                    <Text className="font-poppins-semibold text-green-800">
+                      KJ
+                    </Text>
+                  </View>
+                  <View className="flex-1">
+                    <Text className="font-poppins-semibold text-slate-900">
+                      Kuya Jun • <Text className="text-amber-600">4.9★</Text>
+                    </Text>
+                    <Text className="text-xs font-poppins text-slate-500">
+                      Honda Click 125 • Plate 482-ANT
+                    </Text>
+                  </View>
+                  <Pressable className="h-9 w-9 items-center justify-center rounded-lg border border-rose-200 bg-rose-50">
+                    <Phone size={16} color="#E11D48" />
+                  </Pressable>
+                  <Pressable className="h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50">
+                    <MessageCircle size={16} color="#8B5CF6" />
+                  </Pressable>
+                </View>
+
+                {/* Trip summary */}
+                <View className="flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3">
+                  <Text
+                    numberOfLines={1}
+                    className="flex-1 font-poppins text-slate-600"
+                  >
+                    {pickupName ?? "Pickup"} →{" "}
+                    <Text className="font-poppins-semibold text-slate-900">
+                      {destinationName ?? "Destination"}
+                    </Text>
+                  </Text>
+                  <Text className="font-poppins-semibold text-green-700">
+                    ₱{fare} ({payment === "cash" ? "Cash" : "GCash"})
+                  </Text>
+                </View>
+
+                <Pressable
+                  onPress={endDemo}
+                  className="items-center rounded-xl bg-slate-100 py-3.5"
+                >
+                  <Text className="font-poppins-semibold text-slate-800">
+                    End Demo & Back to Search
                   </Text>
                 </Pressable>
               </View>
