@@ -23,7 +23,14 @@ import {
   Star,
   X,
 } from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import {
   AppState,
   Linking,
@@ -33,31 +40,42 @@ import {
   ScrollView,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
+  type PressableProps,
 } from "react-native";
-import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  FadeOut,
+  FadeOutUp,
+  LinearTransition,
+  SlideInRight,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+  ZoomIn,
+} from "react-native-reanimated";
 
 const RATES = {
   motorcycle: {
-    label: "Hatud Motor",
+    label: "Motor",
     desc: "1 pax • Fastest",
     icon: "🏍️",
     base: 30,
     perKm: 12,
   },
   tricycle: {
-    label: "Hatud Trike",
-    desc: "Up to 3 pax • Covered",
+    label: "Tricycle",
+    desc: "Up to 7 pax • Covered",
     icon: "🛺",
     base: 20,
     perKm: 10,
-  },
-  car: {
-    label: "Hatud Car",
-    desc: "Up to 4 pax • AC",
-    icon: "🚗",
-    base: 50,
-    perKm: 18,
   },
 } as const;
 type Vehicle = keyof typeof RATES;
@@ -96,9 +114,96 @@ async function labelFor(c: LngLat): Promise<string | null> {
   }
 }
 
+/* ---------- Animated helpers ---------- */
+
+type PressableScaleProps = Omit<PressableProps, "children"> & {
+  className?: string;
+  containerClassName?: string;
+  entering?: ComponentProps<typeof Animated.View>["entering"];
+  children?: ReactNode;
+};
+
+// Pressable that springs down slightly while pressed.
+function PressableScale({
+  containerClassName,
+  entering,
+  children,
+  onPressIn,
+  onPressOut,
+  ...props
+}: PressableScaleProps) {
+  const scale = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <Animated.View
+      entering={entering}
+      style={style}
+      className={containerClassName}
+    >
+      <Pressable
+        {...props}
+        onPressIn={(e) => {
+          scale.value = withSpring(0.97, { damping: 15, stiffness: 300 });
+          onPressIn?.(e);
+        }}
+        onPressOut={(e) => {
+          scale.value = withSpring(1, { damping: 15, stiffness: 300 });
+          onPressOut?.(e);
+        }}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+function PulseDot({ className = "bg-green-500" }: { className?: string }) {
+  const opacity = useSharedValue(1);
+  useEffect(() => {
+    opacity.value = withRepeat(
+      withSequence(
+        withTiming(0.3, { duration: 600 }),
+        withTiming(1, { duration: 600 }),
+      ),
+      -1,
+    );
+  }, [opacity]);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return (
+    <Animated.View
+      style={style}
+      className={`h-2 w-2 rounded-full ${className}`}
+    />
+  );
+}
+
+function ProgressBar({ value }: { value: number }) {
+  const progress = useSharedValue(value);
+  useEffect(() => {
+    progress.value = withTiming(value, {
+      duration: 120,
+      easing: Easing.linear,
+    });
+  }, [value, progress]);
+  const style = useAnimatedStyle(() => ({
+    width: `${progress.value * 100}%`,
+  }));
+  return (
+    <View className="h-2 overflow-hidden rounded-full bg-slate-100">
+      <Animated.View className="h-2 rounded-full bg-green-500" style={style} />
+    </View>
+  );
+}
+
+/* ---------- Screen ---------- */
+
 export default function Hatud() {
   const { isLoaded, isSignedIn } = useAuth();
   const router = useRouter();
+  const { height } = useWindowDimensions();
   const [pickup, setPickup] = useState<LngLat | null>(null);
   const [destination, setDestination] = useState<LngLat | null>(null);
   const [pendingDestination, setPendingDestination] = useState<LngLat | null>(
@@ -154,7 +259,9 @@ export default function Hatud() {
     };
   }, [destination]);
 
+  // Drop stale route data so the fare never uses the previous route's distance
   useEffect(() => {
+    setRouteInfo(null);
     if (!pickup || !destination) setBooked(false);
   }, [pickup, destination]);
 
@@ -171,6 +278,13 @@ export default function Hatud() {
         ? Math.max(2, Math.round(routeInfo.minutes))
         : Math.max(2, Math.round((km / 25) * 60));
   const routeMode = km !== null && fare !== null && etaMin !== null;
+  const savedDestination = destination
+    ? savedPlaces.find(
+        (p) =>
+          p.coordinate[0].toFixed(4) === destination[0].toFixed(4) &&
+          p.coordinate[1].toFixed(4) === destination[1].toFixed(4),
+      )
+    : undefined;
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const placesRef = useRef<HatudPlaces>({ saved: [], recent: [] });
   const placesWriteQueue = useRef<Promise<void>>(Promise.resolve());
@@ -519,12 +633,10 @@ export default function Hatud() {
         from[0] + (to[0] - from[0]) * t,
         from[1] + (to[1] - from[1]) * t,
       ]);
+      // Stay on "Driver arrived" until the user taps End Demo
       if (step >= steps && timer.current) {
         clearInterval(timer.current);
         timer.current = null;
-        setDemoRunning(false);
-        setDemoProgress(0);
-        setDriver(null);
       }
     }, 100);
   };
@@ -535,6 +647,10 @@ export default function Hatud() {
     setDemoRunning(false);
     setDemoProgress(0);
     setDriver(null);
+    setPickup(null);
+    setDestination(null);
+    setActive("destination");
+    requestPickupLocation();
   };
 
   const demoStatus =
@@ -608,9 +724,13 @@ export default function Hatud() {
                 className="flex-1 font-poppins-medium text-slate-700"
                 numberOfLines={1}
               >
-                {destination
-                  ? (destinationName ?? "Destination pinned")
-                  : "Where to?"}
+                {demoRunning
+                  ? demoStatus
+                  : booked
+                    ? "Searching for a driver..."
+                    : destination
+                      ? (destinationName ?? "Destination pinned")
+                      : "Where to?"}
               </Text>
               {fare !== null && (
                 <Text className="font-poppins-semibold text-slate-900">
@@ -624,14 +744,18 @@ export default function Hatud() {
             {!routeMode && (
               <>
                 {locationError && (
-                  <View className="mb-3 flex-row items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3">
+                  <Animated.View
+                    entering={FadeInDown.duration(250)}
+                    exiting={FadeOutUp.duration(150)}
+                    className="mb-3 flex-row items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3"
+                  >
                     <View className="h-9 w-9 items-center justify-center rounded-full bg-rose-100">
                       <MapPinOff size={18} color="#E11D48" />
                     </View>
                     <Text className="flex-1 font-poppins text-xs text-rose-700">
                       {locationError}
                     </Text>
-                    <Pressable
+                    <PressableScale
                       onPress={() => {
                         void openLocationSettings();
                       }}
@@ -640,11 +764,14 @@ export default function Hatud() {
                       <Text className="font-poppins-semibold text-xs text-white">
                         Enable
                       </Text>
-                    </Pressable>
-                  </View>
+                    </PressableScale>
+                  </Animated.View>
                 )}
 
-                <View className="rounded-2xl border border-slate-200 bg-slate-50 px-3">
+                <Animated.View
+                  entering={FadeIn.duration(250)}
+                  className="rounded-2xl border border-slate-200 bg-slate-50 px-3"
+                >
                   <View className="flex-row items-center gap-2">
                     <Pressable
                       onPress={() => setActive("pickup")}
@@ -678,12 +805,12 @@ export default function Hatud() {
                         </Pressable>
                       )}
                     </Pressable>
-                    <Pressable
+                    <PressableScale
                       onPress={requestPickupLocation}
                       className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
                     >
                       <LocateFixed size={18} color="#132A1F" />
-                    </Pressable>
+                    </PressableScale>
                   </View>
 
                   <View className="ml-1.5 h-px bg-slate-200" />
@@ -720,16 +847,16 @@ export default function Hatud() {
                       )}
                     </Pressable>
                     {pickup && destination && (
-                      <Pressable
+                      <PressableScale
                         accessibilityLabel="Swap pickup and destination"
                         onPress={swapPoints}
                         className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
                       >
                         <ArrowUpDown size={16} color="#132A1F" />
-                      </Pressable>
+                      </PressableScale>
                     )}
                     {destination && (
-                      <Pressable
+                      <PressableScale
                         accessibilityLabel="Save destination"
                         onPress={() => {
                           setNewPlaceName("");
@@ -739,10 +866,10 @@ export default function Hatud() {
                         className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
                       >
                         <Bookmark size={16} color="#132A1F" />
-                      </Pressable>
+                      </PressableScale>
                     )}
                   </View>
-                </View>
+                </Animated.View>
               </>
             )}
 
@@ -754,10 +881,13 @@ export default function Hatud() {
               km !== null &&
               fare !== null &&
               etaMin !== null && (
-                <View className="gap-3">
+                <Animated.View
+                  entering={FadeInDown.duration(300)}
+                  className="gap-3"
+                >
                   {/* Header */}
                   <View className="flex-row items-center gap-2">
-                    <Pressable
+                    <PressableScale
                       accessibilityLabel="Back"
                       onPress={() => {
                         setDestination(null);
@@ -767,7 +897,7 @@ export default function Hatud() {
                       className="h-10 w-10 items-center justify-center rounded-full bg-slate-100"
                     >
                       <ChevronLeft size={20} color="#132A1F" />
-                    </Pressable>
+                    </PressableScale>
                     <View className="flex-1 flex-row items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
                       <Text
                         numberOfLines={1}
@@ -780,132 +910,166 @@ export default function Hatud() {
                         <ArrowUpDown size={16} color="#1E6F3D" />
                       </Pressable>
                     </View>
-                    <Pressable
-                      accessibilityLabel="Save destination"
+                    <PressableScale
+                      accessibilityLabel={
+                        savedDestination
+                          ? "Remove saved place"
+                          : "Save destination"
+                      }
                       onPress={() => {
+                        if (savedDestination) {
+                          removeSavedPlace(savedDestination.id);
+                          return;
+                        }
                         setNewPlaceName("");
                         setSavePlaceError(null);
                         setSavePlaceVisible(true);
                       }}
-                      className="h-10 w-10 items-center justify-center rounded-full bg-amber-100"
-                    >
-                      <Star size={18} color="#D97706" fill="#D97706" />
-                    </Pressable>
-                  </View>
-
-                  {/* Stats */}
-                  <View className="flex-row gap-2">
-                    {[
-                      {
-                        value: `${km.toFixed(1)} km`,
-                        label: "Distance",
-                        green: false,
-                      },
-                      {
-                        value: `${etaMin} min`,
-                        label: "Est. Time",
-                        green: false,
-                      },
-                      {
-                        value: routeInfo ? "Fastest" : "Estimate",
-                        label: "Route",
-                        green: true,
-                      },
-                    ].map((s) => (
-                      <View
-                        key={s.label}
-                        className="flex-1 items-center rounded-xl border border-slate-200 py-2"
-                      >
-                        <Text
-                          className={`font-poppins-semibold ${
-                            s.green ? "text-green-700" : "text-slate-900"
-                          }`}
-                        >
-                          {s.value}
-                        </Text>
-                        <Text className="text-[10px] font-poppins text-slate-500">
-                          {s.label}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-
-                  {/* Vehicles */}
-                  {(Object.keys(RATES) as Vehicle[]).map((v) => (
-                    <Pressable
-                      key={v}
-                      disabled={booked}
-                      onPress={() => setVehicle(v)}
-                      className={`flex-row items-center gap-3 rounded-2xl border p-3 ${
-                        vehicle === v
-                          ? "border-green-600 bg-green-50"
-                          : "border-slate-200 bg-white"
+                      className={`h-10 w-10 items-center justify-center rounded-full ${
+                        savedDestination ? "bg-amber-100" : "bg-slate-100"
                       }`}
                     >
-                      <View className="h-11 w-11 items-center justify-center rounded-xl bg-slate-100">
-                        <Text className="text-xl">{RATES[v].icon}</Text>
-                      </View>
-                      <View className="flex-1">
-                        <Text className="font-poppins-semibold text-slate-900">
-                          {RATES[v].label}
-                        </Text>
-                        <Text className="text-xs font-poppins text-slate-500">
-                          {RATES[v].desc}
-                        </Text>
-                      </View>
-                      <Text className="font-poppins-semibold text-lg text-slate-900">
-                        ₱{fareFor(v, km)}
-                      </Text>
-                    </Pressable>
-                  ))}
+                      <Animated.View
+                        key={savedDestination ? "saved" : "unsaved"}
+                        entering={ZoomIn.duration(220)}
+                      >
+                        <Star
+                          size={18}
+                          color={savedDestination ? "#D97706" : "#64748B"}
+                          fill={savedDestination ? "#D97706" : "none"}
+                        />
+                      </Animated.View>
+                    </PressableScale>
+                  </View>
 
-                  {/* Payment */}
-                  <View className="flex-row rounded-xl bg-slate-100 p-1">
-                    {(["cash", "gcash"] as const).map((p) => (
-                      <Pressable
-                        key={p}
+                  {/* Scrollable middle, header and Book stay pinned */}
+                  <ScrollView
+                    style={{ maxHeight: height * 0.4 }}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerClassName="gap-3"
+                  >
+                    {/* Stats */}
+                    <View className="flex-row gap-2">
+                      {[
+                        {
+                          value: `${km.toFixed(1)} km`,
+                          label: "Distance",
+                          green: false,
+                        },
+                        {
+                          value: `${etaMin} min`,
+                          label: "Est. Time",
+                          green: false,
+                        },
+                        {
+                          value: routeInfo ? "Fastest" : "Estimate",
+                          label: "Route",
+                          green: true,
+                        },
+                      ].map((s, i) => (
+                        <Animated.View
+                          key={s.label}
+                          entering={FadeInDown.delay(60 * i).duration(300)}
+                          className="flex-1 items-center rounded-xl border border-slate-200 py-2"
+                        >
+                          <Text
+                            className={`font-poppins-semibold ${
+                              s.green ? "text-green-700" : "text-slate-900"
+                            }`}
+                          >
+                            {s.value}
+                          </Text>
+                          <Text className="text-[10px] font-poppins text-slate-500">
+                            {s.label}
+                          </Text>
+                        </Animated.View>
+                      ))}
+                    </View>
+
+                    {/* Vehicles */}
+                    {(Object.keys(RATES) as Vehicle[]).map((v, i) => (
+                      <PressableScale
+                        key={v}
                         disabled={booked}
-                        onPress={() => setPayment(p)}
-                        className={`flex-1 items-center rounded-lg py-2 ${
-                          payment === p ? "bg-white" : ""
+                        entering={FadeInDown.delay(180 + 70 * i).duration(300)}
+                        onPress={() => setVehicle(v)}
+                        className={`flex-row items-center gap-3 rounded-2xl border p-3 ${
+                          vehicle === v
+                            ? "border-green-600 bg-green-50"
+                            : "border-slate-200 bg-white"
                         }`}
                       >
-                        <Text className="font-poppins-medium text-slate-700">
-                          {p === "cash" ? "💵 Cash" : "📱 GCash"}
+                        <View className="h-11 w-11 items-center justify-center rounded-xl bg-slate-100">
+                          <Text className="text-xl">{RATES[v].icon}</Text>
+                        </View>
+                        <View className="flex-1">
+                          <Text className="font-poppins-semibold text-slate-900">
+                            {RATES[v].label}
+                          </Text>
+                          <Text className="text-xs font-poppins text-slate-500">
+                            {RATES[v].desc}
+                          </Text>
+                        </View>
+                        <Text className="font-poppins-semibold text-lg text-slate-900">
+                          ₱{fareFor(v, km)}
                         </Text>
-                      </Pressable>
+                      </PressableScale>
                     ))}
-                  </View>
 
-                  {/* Notes for driver */}
-                  <View className="flex-row flex-wrap gap-2">
-                    {NOTES.map((n) => {
-                      const on = notes.includes(n);
-                      return (
+                    {/* Payment */}
+                    <Animated.View
+                      entering={FadeInDown.delay(400).duration(300)}
+                      className="flex-row rounded-xl bg-slate-100 p-1"
+                    >
+                      {(["cash", "gcash"] as const).map((p) => (
                         <Pressable
-                          key={n}
+                          key={p}
                           disabled={booked}
-                          onPress={() =>
-                            setNotes((cur) =>
-                              on ? cur.filter((x) => x !== n) : [...cur, n],
-                            )
-                          }
-                          className={`rounded-full border px-3 py-1.5 ${
-                            on
-                              ? "border-green-600 bg-green-50"
-                              : "border-slate-200 bg-white"
+                          onPress={() => setPayment(p)}
+                          className={`flex-1 items-center rounded-lg py-2 ${
+                            payment === p ? "bg-white" : ""
                           }`}
                         >
-                          <Text className="text-xs font-poppins-medium text-slate-600">
-                            {n}
+                          <Text className="font-poppins-medium text-slate-700">
+                            {p === "cash" ? "💵 Cash" : "📱 GCash"}
                           </Text>
                         </Pressable>
-                      );
-                    })}
-                  </View>
+                      ))}
+                    </Animated.View>
+
+                    {/* Notes for driver */}
+                    <Animated.View
+                      entering={FadeInDown.delay(460).duration(300)}
+                      className="flex-row flex-wrap gap-2"
+                    >
+                      {NOTES.map((n) => {
+                        const on = notes.includes(n);
+                        return (
+                          <Pressable
+                            key={n}
+                            disabled={booked}
+                            onPress={() =>
+                              setNotes((cur) =>
+                                on ? cur.filter((x) => x !== n) : [...cur, n],
+                              )
+                            }
+                            className={`rounded-full border px-3 py-1.5 ${
+                              on
+                                ? "border-green-600 bg-green-50"
+                                : "border-slate-200 bg-white"
+                            }`}
+                          >
+                            <Text className="text-xs font-poppins-medium text-slate-600">
+                              {n}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </Animated.View>
+                  </ScrollView>
 
                   {/* Book */}
-                  <Pressable
+                  <PressableScale
                     onPress={() => {
                       if (booked) {
                         setBooked(false);
@@ -918,10 +1082,11 @@ export default function Hatud() {
                       }
                       setBooked(true);
                     }}
-                    className={`items-center rounded-xl py-3.5 ${
+                    className={`flex-row items-center justify-center gap-2 rounded-xl py-3.5 ${
                       booked ? "bg-slate-200" : "bg-[#16A34A]"
                     }`}
                   >
+                    {booked && <PulseDot className="bg-slate-500" />}
                     <Text
                       className={`font-poppins-semibold ${
                         booked ? "text-slate-700" : "text-white"
@@ -929,18 +1094,23 @@ export default function Hatud() {
                     >
                       {booked
                         ? "Searching for a driver... (tap to cancel)"
-                        : `Book ${RATES[vehicle].label} • ₱${fare}`}
+                        : isLoaded && !isSignedIn
+                          ? "Sign in to book"
+                          : `Book ${RATES[vehicle].label} • ₱${fare}`}
                     </Text>
-                  </Pressable>
-                </View>
+                  </PressableScale>
+                </Animated.View>
               )}
 
             {demoRunning && fare !== null && (
-              <View className="gap-3">
+              <Animated.View
+                entering={FadeInUp.duration(300)}
+                className="gap-3"
+              >
                 {/* Status + progress */}
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-2 rounded-full bg-green-50 px-3 py-1">
-                    <View className="h-2 w-2 rounded-full bg-green-500" />
+                    <PulseDot />
                     <Text className="text-xs font-poppins-semibold text-green-700">
                       {demoStatus}
                     </Text>
@@ -949,15 +1119,13 @@ export default function Hatud() {
                     {Math.round(demoProgress * 100)}%
                   </Text>
                 </View>
-                <View className="h-2 overflow-hidden rounded-full bg-slate-100">
-                  <View
-                    className="h-2 rounded-full bg-green-500"
-                    style={{ width: `${Math.round(demoProgress * 100)}%` }}
-                  />
-                </View>
+                <ProgressBar value={demoProgress} />
 
                 {/* Driver card */}
-                <View className="flex-row items-center gap-3 rounded-2xl border border-slate-200 p-3">
+                <Animated.View
+                  entering={SlideInRight.delay(120).duration(350)}
+                  className="flex-row items-center gap-3 rounded-2xl border border-slate-200 p-3"
+                >
                   <View className="h-11 w-11 items-center justify-center rounded-full bg-green-100">
                     <Text className="font-poppins-semibold text-green-800">
                       KJ
@@ -971,16 +1139,19 @@ export default function Hatud() {
                       Honda Click 125 • Plate 482-ANT
                     </Text>
                   </View>
-                  <Pressable className="h-9 w-9 items-center justify-center rounded-lg border border-rose-200 bg-rose-50">
+                  <PressableScale className="h-9 w-9 items-center justify-center rounded-lg border border-rose-200 bg-rose-50">
                     <Phone size={16} color="#E11D48" />
-                  </Pressable>
-                  <Pressable className="h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50">
+                  </PressableScale>
+                  <PressableScale className="h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50">
                     <MessageCircle size={16} color="#8B5CF6" />
-                  </Pressable>
-                </View>
+                  </PressableScale>
+                </Animated.View>
 
                 {/* Trip summary */}
-                <View className="flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3">
+                <Animated.View
+                  entering={FadeInDown.delay(220).duration(300)}
+                  className="flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3"
+                >
                   <Text
                     numberOfLines={1}
                     className="flex-1 font-poppins text-slate-600"
@@ -993,17 +1164,17 @@ export default function Hatud() {
                   <Text className="font-poppins-semibold text-green-700">
                     ₱{fare} ({payment === "cash" ? "Cash" : "GCash"})
                   </Text>
-                </View>
+                </Animated.View>
 
-                <Pressable
+                <PressableScale
                   onPress={endDemo}
                   className="items-center rounded-xl bg-slate-100 py-3.5"
                 >
                   <Text className="font-poppins-semibold text-slate-800">
                     End Demo & Back to Search
                   </Text>
-                </Pressable>
-              </View>
+                </PressableScale>
+              </Animated.View>
             )}
 
             {placesReady && !(pickup && destination) && (
@@ -1030,8 +1201,11 @@ export default function Hatud() {
                     contentContainerClassName="gap-2"
                   >
                     {savedPlaces.map((place) => (
-                      <View
+                      <Animated.View
                         key={place.id}
+                        entering={FadeIn.duration(250)}
+                        exiting={FadeOut.duration(150)}
+                        layout={LinearTransition.duration(200)}
                         className="flex-row items-center rounded-full border border-green-200 bg-green-50"
                       >
                         <Pressable
@@ -1043,16 +1217,18 @@ export default function Hatud() {
                           </Text>
                         </Pressable>
                         {editingPlaces && (
-                          <Pressable
-                            accessibilityLabel={`Remove ${place.name}`}
-                            hitSlop={8}
-                            onPress={() => removeSavedPlace(place.id)}
-                            className="py-2 pr-3"
-                          >
-                            <X size={14} color="#64748B" />
-                          </Pressable>
+                          <Animated.View entering={ZoomIn.duration(150)}>
+                            <Pressable
+                              accessibilityLabel={`Remove ${place.name}`}
+                              hitSlop={8}
+                              onPress={() => removeSavedPlace(place.id)}
+                              className="py-2 pr-3"
+                            >
+                              <X size={14} color="#64748B" />
+                            </Pressable>
+                          </Animated.View>
                         )}
-                      </View>
+                      </Animated.View>
                     ))}
                     {["Home", "Work"]
                       .filter(
@@ -1062,16 +1238,21 @@ export default function Hatud() {
                           ),
                       )
                       .map((n) => (
-                        <Pressable
+                        <Animated.View
                           key={n}
-                          onPress={() => quickAdd(n)}
-                          className="flex-row items-center gap-1 rounded-full border border-dashed border-slate-300 px-3 py-2"
+                          entering={FadeIn.duration(250)}
+                          layout={LinearTransition.duration(200)}
                         >
-                          <Plus size={12} color="#64748B" />
-                          <Text className="font-poppins-medium text-slate-600">
-                            {n}
-                          </Text>
-                        </Pressable>
+                          <Pressable
+                            onPress={() => quickAdd(n)}
+                            className="flex-row items-center gap-1 rounded-full border border-dashed border-slate-300 px-3 py-2"
+                          >
+                            <Plus size={12} color="#64748B" />
+                            <Text className="font-poppins-medium text-slate-600">
+                              {n}
+                            </Text>
+                          </Pressable>
+                        </Animated.View>
                       ))}
                   </ScrollView>
                 </View>
@@ -1081,9 +1262,12 @@ export default function Hatud() {
                     <Text className="mb-1 text-xs font-poppins-semibold text-slate-500">
                       RECENT DESTINATIONS
                     </Text>
-                    {recentPlaces.slice(0, 3).map((place) => (
-                      <View
+                    {recentPlaces.slice(0, 3).map((place, i) => (
+                      <Animated.View
                         key={place.id}
+                        entering={FadeInDown.delay(60 * i).duration(250)}
+                        exiting={FadeOut.duration(150)}
+                        layout={LinearTransition.duration(200)}
                         className="flex-row items-center gap-3 border-b border-slate-100 py-2.5"
                       >
                         <Pressable
@@ -1107,7 +1291,7 @@ export default function Hatud() {
                         >
                           <X size={14} color="#94A3B8" />
                         </Pressable>
-                      </View>
+                      </Animated.View>
                     ))}
                   </View>
                 )}
@@ -1115,9 +1299,10 @@ export default function Hatud() {
             )}
 
             {!routeMode && (
-              <Pressable
+              <PressableScale
                 onPress={startDemo}
-                className="mt-4 flex-row items-center gap-3 rounded-xl border border-dashed border-green-300 bg-green-50 px-3 py-3"
+                containerClassName="mt-4"
+                className="flex-row items-center gap-3 rounded-xl border border-dashed border-green-300 bg-green-50 px-3 py-3"
               >
                 <View className="rounded bg-[#1E6F3D] px-1.5 py-0.5">
                   <Text className="text-[10px] font-poppins-semibold text-white">
@@ -1131,7 +1316,7 @@ export default function Hatud() {
                   • Simulated trip
                 </Text>
                 <ChevronRight size={16} color="#1E6F3D" />
-              </Pressable>
+              </PressableScale>
             )}
           </Animated.View>
         )}
@@ -1158,22 +1343,22 @@ export default function Hatud() {
                 Confirm this map pin, or choose another point.
               </Text>
             </View>
-            <Pressable
+            <PressableScale
               onPress={confirmMapDestination}
               className="items-center rounded-xl bg-[#1E6F3D] py-3"
             >
               <Text className="font-poppins-semibold text-white">
                 Confirm destination
               </Text>
-            </Pressable>
-            <Pressable
+            </PressableScale>
+            <PressableScale
               onPress={chooseAnotherDestination}
               className="items-center rounded-xl border border-slate-200 py-3"
             >
               <Text className="font-poppins-semibold text-slate-700">
                 Choose another
               </Text>
-            </Pressable>
+            </PressableScale>
           </View>
         </View>
       </Modal>
@@ -1226,18 +1411,21 @@ export default function Hatud() {
               ))}
             </View>
             {savePlaceError && (
-              <Text className="font-poppins text-sm text-rose-600">
+              <Animated.Text
+                entering={FadeIn.duration(200)}
+                className="font-poppins text-sm text-rose-600"
+              >
                 {savePlaceError}
-              </Text>
+              </Animated.Text>
             )}
-            <Pressable
+            <PressableScale
               onPress={saveSelectedPlace}
               className="items-center rounded-xl bg-[#1E6F3D] py-3"
             >
               <Text className="font-poppins-semibold text-white">
                 Save place
               </Text>
-            </Pressable>
+            </PressableScale>
           </View>
         </View>
       </Modal>
