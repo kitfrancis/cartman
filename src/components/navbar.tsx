@@ -116,12 +116,6 @@ export default function Navbar() {
                 </Text>
               </View>
             )}
-            <Text
-              numberOfLines={1}
-              className="max-w-[90px] text-sm font-poppins-semibold text-slate-200"
-            >
-              {displayName}
-            </Text>
           </Pressable>
         ) : (
           <Pressable
