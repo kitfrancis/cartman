@@ -1,14 +1,9 @@
 import { useClerk } from "@clerk/expo";
-import { api } from "../../../convex/_generated/api";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { api } from "../../../convex/_generated/api";
 
 export default function Account() {
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -43,10 +38,16 @@ export default function Account() {
 
   if (!isAuthenticated) {
     return (
-      <View className="flex-1 items-center justify-center bg-slate-50 px-6">
+      <View className="flex-1 items-center justify-center bg-slate-50 px-6 gap-4">
         <Text className="text-center font-poppins text-slate-600">
           Sign in to view your account.
         </Text>
+        <Pressable
+          onPress={() => router.push("/sign-in")}
+          className="w-full items-center rounded-xl bg-[#1E6F3D] py-3 active:opacity-80"
+        >
+          <Text className="font-poppins-bold text-white">Sign in</Text>
+        </Pressable>
       </View>
     );
   }
@@ -61,7 +62,8 @@ export default function Account() {
             {user.name ?? "Cartman account"}
           </Text>
           <Text className="font-poppins text-slate-600">
-            {user.email ?? "No email address is available in the sign-in token."}
+            {user.email ??
+              "No email address is available in the sign-in token."}
           </Text>
           {user.emailVerified !== undefined && (
             <Text className="font-poppins text-sm text-slate-500">
