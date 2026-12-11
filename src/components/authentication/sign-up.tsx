@@ -28,7 +28,6 @@ export default function SignUp() {
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  
 
   const loading = fetchStatus === "fetching";
   const canSubmit =
@@ -158,7 +157,7 @@ export default function SignUp() {
                 ))}
               </Pressable>
               <TextInput
-                const otpRef = useRef<ComponentRef<typeof TextInput>>(null);
+                ref={otpRef}
                 value={code}
                 onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))}
                 keyboardType="number-pad"
