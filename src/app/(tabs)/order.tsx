@@ -1,8 +1,10 @@
 import { useConvexAuth } from "convex/react";
+import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 export default function Orders() {
   const { isLoading, isAuthenticated } = useConvexAuth();
+  const router = useRouter();
 
   if (isLoading) return null;
 
