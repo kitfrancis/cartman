@@ -34,7 +34,10 @@ export default function Orders() {
               in 1 tap.
             </Text>
           </View>
-          <Pressable className="bg-[#1E6F3D] rounded-lg py-2 w-full flex justify-center items-center">
+          <Pressable
+            onPress={() => router.push("/sign-in")}
+            className="bg-[#1E6F3D] rounded-lg py-2 w-full flex justify-center items-center"
+          >
             <Text className="font-poppins-bold text-slate-50">
               Login to Order
             </Text>
