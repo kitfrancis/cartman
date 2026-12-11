@@ -51,7 +51,8 @@
       "@clerk/expo",
       "expo-secure-store",
       "expo-web-browser",
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
