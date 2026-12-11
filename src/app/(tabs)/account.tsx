@@ -43,6 +43,8 @@ export default function Account() {
     clerkUser?.fullName ??
     clerkUser?.firstName ??
     "Cartman account";
+  const displayEmail =
+    user?.email ?? clerkUser?.primaryEmailAddress?.emailAddress;
 
   const handleSignOut = async () => {
     setLogoutError("");
