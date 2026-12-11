@@ -207,6 +207,30 @@ export default function SignUp() {
                   />
                 </View>
               </View>
+              {/* phone */}
+              <View className="gap-1">
+                <Text className="text-xs font-poppins-semibold text-slate-800">
+                  Phone Number
+                </Text>
+                <View className={inputWrap}>
+                  <Text className="text-sm font-poppins-medium text-slate-700">
+                    🇵🇭 +63
+                  </Text>
+                  <View className="h-5 w-px bg-slate-300" />
+                  <TextInput
+                    value={phone}
+                    onChangeText={(t) =>
+                      setPhone(t.replace(/\D/g, "").slice(0, 10))
+                    }
+                    placeholder="917 123 4567"
+                    placeholderTextColor="#94A3B8"
+                    keyboardType="number-pad"
+                    autoComplete="tel"
+                    maxLength={10}
+                    className={inputText}
+                  />
+                </View>
+              </View>
 
               {/* email */}
               <View className="gap-1">
