@@ -1,6 +1,23 @@
+import { useAuth } from "@clerk/expo";
 import { Pressable, Text, View } from "react-native";
 
 export default function Orders() {
+  const { isLoaded, isSignedIn } = useAuth();
+
+  if (!isLoaded) return null;
+
+  if (isSignedIn) {
+    return (
+      <View className="flex-1 bg-slate-50 items-center justify-center p-4">
+        <Text className="font-poppins-bold text-lg text-slate-800">
+          No orders yet
+        </Text>
+        <Text className="font-poppins-medium text-sm text-slate-500 text-center mt-1">
+          Your orders will show up here once you place one.
+        </Text>
+      </View>
+    );
+  }
   return (
     <View className="flex-1 bg-slate-50 ">
       <View className="p-4 pb-10">
