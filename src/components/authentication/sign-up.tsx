@@ -51,6 +51,7 @@ export default function SignUp() {
       password,
       firstName,
       lastName,
+      unsafeMetadata: { phoneNumber: `+63${phone}` },
     });
     if (res.error) return setError(res.error.longMessage ?? res.error.message);
 
