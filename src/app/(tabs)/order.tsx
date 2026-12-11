@@ -1,12 +1,12 @@
-import { useAuth } from "@clerk/expo";
+import { useConvexAuth } from "convex/react";
 import { Pressable, Text, View } from "react-native";
 
 export default function Orders() {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoading, isAuthenticated } = useConvexAuth();
 
-  if (!isLoaded) return null;
+  if (isLoading) return null;
 
-  if (isSignedIn) {
+  if (isAuthenticated) {
     return (
       <View className="flex-1 bg-slate-50 items-center justify-center p-4">
         <Text className="font-poppins-bold text-lg text-slate-800">
