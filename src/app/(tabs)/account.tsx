@@ -38,6 +38,11 @@ export default function Account() {
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const { user: clerkUser } = clerk;
+  const displayName =
+    user?.name ??
+    clerkUser?.fullName ??
+    clerkUser?.firstName ??
+    "Cartman account";
 
   const handleSignOut = async () => {
     setLogoutError("");
