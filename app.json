@@ -8,7 +8,12 @@
     "scheme": "cartman",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/cartman.jpg"
+      "bundleIdentifier": "com.cartman.app",
+      "supportsTablet": false,
+      "icon": "./assets/images/icon.png",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.cartman.app",
@@ -37,7 +42,9 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Cartman uses your location to set your pickup point."
+          "locationWhenInUsePermission": "Cartman uses your location to set your pickup point.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
         }
       ],
       "expo-font",
