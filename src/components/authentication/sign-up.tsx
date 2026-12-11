@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+const [phone, setPhone] = useState("");
 
 export default function SignUp() {
   const { signUp, fetchStatus } = useSignUp();
