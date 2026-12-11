@@ -16,7 +16,7 @@ import {
   Pencil,
   ReceiptText,
   ShieldCheck,
-  TicketPercent
+  TicketPercent,
 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import {
