@@ -1,7 +1,7 @@
 import { useSignUp } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -17,7 +17,7 @@ export default function SignUp() {
   const { signUp, fetchStatus } = useSignUp();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const otpRef = useRef<TextInput>(null);
+  const otpRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -28,6 +28,7 @@ export default function SignUp() {
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  
 
   const loading = fetchStatus === "fetching";
   const canSubmit =
@@ -157,7 +158,7 @@ export default function SignUp() {
                 ))}
               </Pressable>
               <TextInput
-                ref={otpRef}
+                const otpRef = useRef<ComponentRef<typeof TextInput>>(null);
                 value={code}
                 onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))}
                 keyboardType="number-pad"
