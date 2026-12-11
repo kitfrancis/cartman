@@ -116,7 +116,14 @@ export default function Account() {
                 numberOfLines={1}
                 className="font-poppins-bold text-base text-slate-900"
               >
-                {user.name ?? "Cartman account"}
+                {!!displayEmail && (
+                  <Text
+                    numberOfLines={1}
+                    className="font-poppins text-xs text-slate-500"
+                  >
+                    {displayEmail}
+                  </Text>
+                )}
               </Text>
               {!!user.email && (
                 <Text
