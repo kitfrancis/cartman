@@ -37,6 +37,7 @@ export default function Account() {
   const insets = useSafeAreaInsets();
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  const { user: clerkUser } = clerk;
 
   const handleSignOut = async () => {
     setLogoutError("");
