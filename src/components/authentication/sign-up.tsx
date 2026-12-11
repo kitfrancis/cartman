@@ -32,7 +32,12 @@ export default function SignUp() {
 
   const loading = fetchStatus === "fetching";
   const canSubmit =
-    !!fullName.trim() && !!email && !!password && !!confirm && agreed;
+    !!fullName.trim() &&
+    !!email &&
+    phone.length === 10 &&
+    !!password &&
+    !!confirm &&
+    agreed;
 
   const handleSignUp = async () => {
     setError("");
