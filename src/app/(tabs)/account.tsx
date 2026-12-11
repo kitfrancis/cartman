@@ -1,8 +1,32 @@
 import { useClerk } from "@clerk/expo";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import {
+  BadgeCheck,
+  Bell,
+  Camera,
+  ChevronRight,
+  CreditCard,
+  Gift,
+  Headphones,
+  Heart,
+  Info,
+  LogOut,
+  MapPin,
+  Pencil,
+  ReceiptText,
+  ShieldCheck,
+  TicketPercent
+} from "lucide-react-native";
+import { useState, type ReactNode } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
 
 export default function Account() {
@@ -10,6 +34,7 @@ export default function Account() {
   const user = useQuery(api.users.current, isAuthenticated ? {} : "skip");
   const clerk = useClerk();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
@@ -53,45 +78,182 @@ export default function Account() {
   }
 
   return (
-    <View className="flex-1 justify-center bg-slate-50 px-6 gap-3">
-      {user === undefined ? (
-        <ActivityIndicator color="#1E6F3D" />
-      ) : user ? (
-        <>
-          <Text className="font-poppins-bold text-2xl text-slate-900">
-            {user.name ?? "Cartman account"}
-          </Text>
-          <Text className="font-poppins text-slate-600">
-            {user.email ??
-              "No email address is available in the sign-in token."}
-          </Text>
-          {user.emailVerified !== undefined && (
-            <Text className="font-poppins text-sm text-slate-500">
-              Email {user.emailVerified ? "verified" : "not verified"}
-            </Text>
-          )}
-        </>
-      ) : (
-        <Text className="text-center font-poppins text-slate-600">
-          Your account is still being set up. If this continues, retry the
-          database connection.
-        </Text>
-      )}
-      {!!logoutError && (
-        <Text className="font-poppins text-sm text-red-600">{logoutError}</Text>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        onPress={handleSignOut}
-        disabled={signingOut}
-        className="mt-4 items-center rounded-xl bg-[#1E6F3D] py-3 active:opacity-80"
+    <View className="flex-1 bg-slate-50">
+      <ScrollView
+        contentContainerClassName="gap-3 p-4 pb-8"
+        showsVerticalScrollIndicator={false}
       >
-        {signingOut ? (
-          <ActivityIndicator color="#fff" />
+        {/* Profile card */}
+        {user === undefined ? (
+          <ActivityIndicator color="#1E6F3D" />
+        ) : user ? (
+          <View className="flex-row items-center gap-4 rounded-2xl border border-green-200 bg-green-50 p-4">
+            <View>
+              <View className="h-16 w-16 items-center justify-center rounded-full bg-[#1E6F3D]">
+                <Text className="font-poppins-bold text-2xl text-white">
+                  {(user.name ?? user.email ?? "C").charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <View className="absolute -bottom-1 -right-1 h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white">
+                <Camera size={12} color="#1E6F3D" />
+              </View>
+            </View>
+            <View className="flex-1 gap-1">
+              <Text
+                numberOfLines={1}
+                className="font-poppins-bold text-base text-slate-900"
+              >
+                {user.name ?? "Cartman account"}
+              </Text>
+              {!!user.email && (
+                <Text
+                  numberOfLines={1}
+                  className="font-poppins text-xs text-slate-500"
+                >
+                  {user.email}
+                </Text>
+              )}
+              <View className="mt-1 flex-row flex-wrap gap-2">
+                <Pressable className="flex-row items-center gap-1 rounded-full border border-green-300 px-2.5 py-1">
+                  <Pencil size={12} color="#1E6F3D" />
+                  <Text className="font-poppins-medium text-xs text-[#1E6F3D]">
+                    Edit Profile
+                  </Text>
+                </Pressable>
+                <View className="flex-row items-center gap-1 rounded-full bg-green-100 px-2.5 py-1">
+                  <BadgeCheck size={12} color="#1E6F3D" />
+                  <Text className="font-poppins-medium text-xs text-[#1E6F3D]">
+                    Member since {new Date(user._creationTime).getFullYear()}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </View>
         ) : (
-          <Text className="font-poppins-bold text-white">Log out</Text>
+          <Text className="text-center font-poppins text-slate-600">
+            Your account is still being set up. If this continues, retry the
+            database connection.
+          </Text>
         )}
-      </Pressable>
+
+        {/* Quick tiles */}
+        <View className="flex-row gap-3">
+          <Tile
+            icon={<ReceiptText size={22} color="#132A1F" />}
+            label="My Orders"
+          />
+          <Tile
+            icon={<TicketPercent size={22} color="#132A1F" />}
+            label="Vouchers"
+          />
+          <Tile icon={<Heart size={22} color="#132A1F" />} label="Favorites" />
+        </View>
+
+        <Group>
+          <Row
+            icon={<MapPin size={18} color="#1E6F3D" />}
+            label="Saved Addresses"
+          />
+          <Row
+            icon={<CreditCard size={18} color="#1E6F3D" />}
+            label="Payment Methods"
+            last
+          />
+        </Group>
+
+        <Group>
+          <Row
+            icon={<Bell size={18} color="#1E6F3D" />}
+            label="Notifications"
+          />
+          <Row
+            icon={<Headphones size={18} color="#1E6F3D" />}
+            label="Help & Support"
+          />
+          <Row
+            icon={<ShieldCheck size={18} color="#1E6F3D" />}
+            label="Privacy & Security"
+            last
+          />
+        </Group>
+
+        <Group>
+          <Row icon={<Gift size={18} color="#1E6F3D" />} label="Refer & Earn" />
+          <Row
+            icon={<Info size={18} color="#1E6F3D" />}
+            label="About Cartman"
+            last
+          />
+        </Group>
+
+        {!!logoutError && (
+          <Text className="font-poppins text-sm text-red-600">
+            {logoutError}
+          </Text>
+        )}
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={handleSignOut}
+          disabled={signingOut}
+          className="flex-row items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 py-3.5 active:opacity-80"
+        >
+          {signingOut ? (
+            <ActivityIndicator color="#DC2626" />
+          ) : (
+            <>
+              <LogOut size={18} color="#DC2626" />
+              <Text className="font-poppins-semibold text-red-600">
+                Log Out
+              </Text>
+            </>
+          )}
+        </Pressable>
+      </ScrollView>
     </View>
+  );
+}
+
+function Tile({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <Pressable className="flex-1 items-center gap-2 rounded-2xl border border-slate-200 bg-white py-4 active:opacity-80">
+      {icon}
+      <Text className="font-poppins-medium text-xs text-slate-800">
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function Group({ children }: { children: ReactNode }) {
+  return (
+    <View className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      {children}
+    </View>
+  );
+}
+
+function Row({
+  icon,
+  label,
+  last,
+  onPress,
+}: {
+  icon: ReactNode;
+  label: string;
+  last?: boolean;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      className={`flex-row items-center gap-3 px-4 py-3.5 active:bg-slate-50 ${
+        last ? "" : "border-b border-slate-100"
+      }`}
+    >
+      {icon}
+      <Text className="flex-1 font-poppins-medium text-slate-800">{label}</Text>
+      <ChevronRight size={16} color="#94A3B8" />
+    </Pressable>
   );
 }
