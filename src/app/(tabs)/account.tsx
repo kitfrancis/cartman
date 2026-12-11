@@ -99,7 +99,12 @@ export default function Account() {
             <View>
               <View className="h-16 w-16 items-center justify-center rounded-full bg-[#1E6F3D]">
                 <Text className="font-poppins-bold text-2xl text-white">
-                  {(user.name ?? user.email ?? "C").charAt(0).toUpperCase()}
+                  {(displayName !== "Cartman account"
+                    ? displayName
+                    : (displayEmail ?? "C")
+                  )
+                    .charAt(0)
+                    .toUpperCase()}
                 </Text>
               </View>
               <View className="absolute -bottom-1 -right-1 h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white">
