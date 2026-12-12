@@ -133,16 +133,6 @@ export default function Login() {
             </Text>
           </Pressable>
 
-          <Pressable
-            onPress={() => signInWith("oauth_facebook")}
-            className="flex-row items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-3 active:opacity-80"
-          >
-            <Ionicons name="logo-facebook" size={18} color="#1877F2" />
-            <Text className="text-sm font-poppins-semibold text-slate-900">
-              Continue with Facebook
-            </Text>
-          </Pressable>
-
           {/* divider */}
           <View className="flex-row items-center gap-3 py-1">
             <View className="h-px flex-1 bg-slate-200" />
