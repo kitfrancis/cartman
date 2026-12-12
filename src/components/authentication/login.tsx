@@ -37,6 +37,7 @@ export default function Login() {
         // scheme: "cartman",
         path: "sso-callback",
       });
+      console.log("Redirect URL:", redirectUrl);
 
       const { createdSessionId, setActive } = await startSSOFlow({
         strategy,
