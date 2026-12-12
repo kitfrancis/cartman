@@ -3,24 +3,18 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import {
   BadgeCheck,
-  Bell,
-  Camera,
   ChevronRight,
   CreditCard,
-  Gift,
   Headphones,
-  Heart,
-  Info,
   LogOut,
   MapPin,
-  Pencil,
   ReceiptText,
-  ShieldCheck,
-  TicketPercent,
+  ShieldCheck
 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   Text,
@@ -96,9 +90,13 @@ export default function Account() {
         {user === undefined ? (
           <ActivityIndicator color="#1E6F3D" />
         ) : user ? (
-          <View className="flex-row items-center gap-4 rounded-2xl border border-green-200 bg-green-50 p-4">
-            <View className="flex flex-row gap-1"></View>
-            <View>
+          <View className="flex-row items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+            {clerkUser?.imageUrl ? (
+              <Image
+                source={{ uri: clerkUser.imageUrl }}
+                className="h-16 w-16 rounded-full bg-slate-200"
+              />
+            ) : (
               <View className="h-16 w-16 items-center justify-center rounded-full bg-[#1E6F3D]">
                 <Text className="font-poppins-bold text-2xl text-white">
                   {(displayName !== "Cartman account"
@@ -109,17 +107,17 @@ export default function Account() {
                     .toUpperCase()}
                 </Text>
               </View>
-              <View className="absolute -bottom-1 -right-1 h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white">
-                <Camera size={12} color="#1E6F3D" />
+            )}
+            <View className="flex-1 gap-0.5">
+              <View className="flex-row items-center gap-1.5">
+                <Text
+                  numberOfLines={1}
+                  className="shrink font-poppins-bold text-lg text-slate-900"
+                >
+                  {displayName}
+                </Text>
+                <BadgeCheck size={16} color="#1E6F3D" />
               </View>
-            </View>
-            <View className="flex-1 gap-1">
-              <Text
-                numberOfLines={1}
-                className="font-poppins-bold text-xl text-slate-900"
-              >
-                {displayName}
-              </Text>
               {!!phone && (
                 <Text
                   numberOfLines={1}
@@ -136,19 +134,10 @@ export default function Account() {
                   {displayEmail}
                 </Text>
               )}
-              <View className="mt-1 flex-row flex-wrap gap-2">
-                <Pressable className="flex-row items-center gap-1 rounded-full border border-green-300 px-2.5 py-1">
-                  <Pencil size={12} color="#1E6F3D" />
-                  <Text className="font-poppins-medium text-xs text-[#1E6F3D]">
-                    Edit Profile
-                  </Text>
-                </Pressable>
-                <View className="flex-row items-center gap-1 rounded-full bg-green-100 px-2.5 py-1">
-                  <BadgeCheck size={12} color="#1E6F3D" />
-                  <Text className="font-poppins-medium text-xs text-[#1E6F3D]">
-                    Member since {new Date(user._creationTime).getFullYear()}
-                  </Text>
-                </View>
+              <View className="mt-1.5 self-start rounded-full bg-green-100 px-2.5 py-1">
+                <Text className="font-poppins-medium text-xs text-[#1E6F3D]">
+                  Member since {new Date(user._creationTime).getFullYear()}
+                </Text>
               </View>
             </View>
           </View>
