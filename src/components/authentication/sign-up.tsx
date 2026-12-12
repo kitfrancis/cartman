@@ -13,10 +13,14 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+export default function SignUp() {
+  const { signUp, fetchStatus } = useSignUp();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const otpRef = useRef<ComponentRef<typeof TextInput>>(null);
 
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -44,14 +48,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
     const res = await signUp.password({
       emailAddress: email.trim(),
+      phoneNumber: `+63${phone}`,
       password,
       firstName,
       lastName,
-      unsafeMetadata: { phoneNumber: `+63${phone}` },
     });
     if (res.error) return setError(res.error.longMessage ?? res.error.message);
 
-    const send = await signUp.verifications.sendEmailCode();
+    const send = await signUp.verifications.sendPhoneCode();
     if (send.error)
       return setError(send.error.longMessage ?? send.error.message);
     setPending(true);
@@ -59,7 +63,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
   const handleVerify = async () => {
     setError("");
-    const res = await signUp.verifications.verifyEmailCode({ code });
+    const res = await signUp.verifications.verifyPhoneCode({ code });
     if (res.error) return setError(res.error.longMessage ?? res.error.message);
 
     if (signUp.status === "complete") {
@@ -73,7 +77,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
   const resend = async () => {
     setError("");
-    const send = await signUp.verifications.sendEmailCode();
+    const send = await signUp.verifications.sendPhoneCode();
     if (send.error) setError(send.error.longMessage ?? send.error.message);
   };
 
@@ -113,7 +117,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
               {pending ? "Verification" : "Cartman account"}
             </Text>
             <Text className="text-xl font-poppins-bold text-slate-100">
-              {pending ? "Verify your email" : "Create Account"}
+              {pending ? "Verify your phone" : "Create Account"}
             </Text>
             <Text className="text-xs font-poppins text-slate-300">
               {pending
@@ -130,12 +134,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
             <>
               <View className="items-center gap-2 py-2">
                 <View className="h-14 w-14 items-center justify-center rounded-full bg-green-50">
-                  <Ionicons name="mail-outline" size={28} color="#1E6F3D" />
+                  <Ionicons
+                    name="chatbubble-ellipses-outline"
+                    size={28}
+                    color="#1E6F3D"
+                  />
                 </View>
                 <Text className="text-center text-sm font-poppins text-slate-600">
-                  We sent a code to{"\n"}
+                  We sent a code via SMS to{"\n"}
                   <Text className="font-poppins-semibold text-slate-900">
-                    {email}
+                    +63 {phone}
                   </Text>
                 </Text>
               </View>
@@ -203,6 +211,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
                   />
                 </View>
               </View>
+
               {/* phone */}
               <View className="gap-1">
                 <Text className="text-xs font-poppins-semibold text-slate-800">
