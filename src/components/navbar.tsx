@@ -36,7 +36,6 @@ export default function Navbar() {
   const insets = useSafeAreaInsets();
   const { isSignedIn, user } = useUser();
   const router = useRouter();
-  
 
   // avatar + display name
   const displayName =
@@ -99,31 +98,44 @@ export default function Navbar() {
           </View>
         </View>
 
-       {isSignedIn ? (
-  <View className="flex-row items-center gap-2">
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Notifications"
-      onPress={() => {}}
-      className="h-10 w-10 items-center justify-center rounded-full bg-white/10 active:opacity-80"
-    >
-      <Ionicons name="notifications-outline" size={22} color="#E2E8F0" />
-      {hasUnread && (
-        <View className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border border-[#1d7e4f] bg-[#8CE052]" />
-      )}
-    </Pressable>
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Open account"
-      onPress={() => router.push("/account")}
-      className="active:opacity-80"
-    >
-      {user?.imageUrl ? (
-        <Image
-          source={{ uri: user.imageUrl }}
-          className="h-10 w-10 rounded-full border-2 border-[#8CE052] bg-slate-300"
-        />
+        {isSignedIn ? (
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Notifications"
+              onPress={() => {}}
+              className="h-10 w-10 items-center justify-center rounded-full bg-white/10 active:opacity-80"
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={22}
+                color="#E2E8F0"
+              />
+              {hasUnread && (
+                <View className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border border-[#1d7e4f] bg-[#8CE052]" />
+              )}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open account"
+              onPress={() => router.push("/account")}
+              className="active:opacity-80"
+            >
+              {user?.imageUrl ? (
+                <Image
+                  source={{ uri: user.imageUrl }}
+                  className="h-10 w-10 rounded-full border-2 border-[#8CE052] bg-slate-300"
+                />
               ) : (
+                <View className="h-10 w-10 items-center justify-center rounded-full border-2 border-[#8CE052] bg-green-800">
+                  <Text className="text-sm font-poppins-bold text-slate-100">
+                    {initial}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+          </View>
+        ) : (
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/sign-in")}
@@ -135,7 +147,7 @@ export default function Navbar() {
             </Text>
           </Pressable>
         )}
-  </View>
+      </View>
 
       {/* deliver to */}
       <Pressable
