@@ -34,7 +34,7 @@ export default function Login() {
     setError("");
     try {
       const redirectUrl = AuthSession.makeRedirectUri({
-        scheme: "cartman",
+        // scheme: "cartman",
         path: "sso-callback",
       });
 
