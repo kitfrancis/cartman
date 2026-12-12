@@ -25,7 +25,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
 
 export default function Account() {
@@ -33,7 +32,6 @@ export default function Account() {
   const user = useQuery(api.users.current, isAuthenticated ? {} : "skip");
   const clerk = useClerk();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const { user: clerkUser } = clerk;
@@ -212,7 +210,7 @@ export default function Account() {
           accessibilityRole="button"
           onPress={handleSignOut}
           disabled={signingOut}
-          className="flex-row items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 py-3.5 active:opacity-80"
+          className="flex-row items-center justify-center gap-2 rounded-xl border border-red-300 bg-white py-3.5 active:opacity-80"
         >
           {signingOut ? (
             <ActivityIndicator color="#DC2626" />
@@ -254,11 +252,13 @@ function Row({
   label,
   last,
   onPress,
+  right,
 }: {
   icon: ReactNode;
   label: string;
   last?: boolean;
   onPress?: () => void;
+  right?: ReactNode;
 }) {
   return (
     <Pressable
@@ -269,6 +269,7 @@ function Row({
     >
       {icon}
       <Text className="flex-1 font-poppins-medium text-slate-800">{label}</Text>
+      {right}
       <ChevronRight size={16} color="#94A3B8" />
     </Pressable>
   );
