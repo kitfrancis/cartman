@@ -1,15 +1,20 @@
 import { useClerk } from "@clerk/expo";
+import { Ionicons } from "@expo/vector-icons";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import {
   BadgeCheck,
+  Bike,
   ChevronRight,
   CreditCard,
   Headphones,
+  Link2,
+  Lock,
   LogOut,
   MapPin,
   ReceiptText,
-  ShieldCheck
+  ShieldCheck,
+  Zap,
 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import {
@@ -149,51 +154,50 @@ export default function Account() {
         )}
 
         {/* Quick tiles */}
-        <View className="flex-row gap-3">
-          <Tile
-            icon={<ReceiptText size={22} color="#132A1F" />}
-            label="My Orders"
-          />
-          <Tile
-            icon={<TicketPercent size={22} color="#132A1F" />}
-            label="Vouchers"
-          />
-          <Tile icon={<Heart size={22} color="#132A1F" />} label="Favorites" />
+        <View className="flex-row items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3">
+          <Zap size={22} color="#1E6F3D" />
+          <View className="flex-1">
+            <Text className="font-poppins-semibold text-sm text-slate-900">
+              Account Managed with Clerk
+            </Text>
+            <Text className="font-poppins text-xs text-slate-600">
+              Security Status: Verified
+            </Text>
+          </View>
+          <Lock size={18} color="#64748B" />
         </View>
 
         <Group>
           <Row
-            icon={<MapPin size={18} color="#1E6F3D" />}
-            label="Saved Addresses"
+            icon={<ReceiptText size={18} color="#1E6F3D" />}
+            label="My Orders"
+          />
+          <Row
+            icon={<Bike size={18} color="#1E6F3D" />}
+            label="Hatud & Pabakal Trips"
           />
           <Row
             icon={<CreditCard size={18} color="#1E6F3D" />}
             label="Payment Methods"
-            last
           />
-        </Group>
-
-        <Group>
+          <Row icon={<MapPin size={18} color="#1E6F3D" />} label="Addresses" />
           <Row
-            icon={<Bell size={18} color="#1E6F3D" />}
-            label="Notifications"
+            icon={<ShieldCheck size={18} color="#1E6F3D" />}
+            label="Manage Clerk Security & Devices"
+          />
+          <Row
+            icon={<Link2 size={18} color="#1E6F3D" />}
+            label="Connected Accounts"
+            right={
+              <View className="flex-row items-center gap-2">
+                <Ionicons name="logo-google" size={16} color="#EA4335" />
+                <Ionicons name="call" size={16} color="#1E6F3D" />
+              </View>
+            }
           />
           <Row
             icon={<Headphones size={18} color="#1E6F3D" />}
             label="Help & Support"
-          />
-          <Row
-            icon={<ShieldCheck size={18} color="#1E6F3D" />}
-            label="Privacy & Security"
-            last
-          />
-        </Group>
-
-        <Group>
-          <Row icon={<Gift size={18} color="#1E6F3D" />} label="Refer & Earn" />
-          <Row
-            icon={<Info size={18} color="#1E6F3D" />}
-            label="About Cartman"
             last
           />
         </Group>
