@@ -115,23 +115,24 @@ export default function Account() {
             <View className="flex-1 gap-1">
               <Text
                 numberOfLines={1}
-                className="font-poppins-bold text-base text-slate-900"
+                className="font-poppins-bold text-xl text-slate-900"
               >
-                {!!displayEmail && (
-                  <Text
-                    numberOfLines={1}
-                    className="font-poppins text-xs text-slate-500"
-                  >
-                    {displayEmail}
-                  </Text>
-                )}
+                {displayName}
               </Text>
-              {!!user.email && (
+              {!!phone && (
                 <Text
                   numberOfLines={1}
                   className="font-poppins text-xs text-slate-500"
                 >
-                  {user.email}
+                  {phone}
+                </Text>
+              )}
+              {!!displayEmail && (
+                <Text
+                  numberOfLines={1}
+                  className="font-poppins text-xs text-slate-500"
+                >
+                  {displayEmail}
                 </Text>
               )}
               <View className="mt-1 flex-row flex-wrap gap-2">
