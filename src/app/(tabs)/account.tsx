@@ -151,7 +151,7 @@ export default function Account() {
           </Text>
         )}
 
-        {/* Quick tiles */}
+        {/* Clerk status */}
         <View className="flex-row items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3">
           <Zap size={22} color="#1E6F3D" />
           <View className="flex-1">
