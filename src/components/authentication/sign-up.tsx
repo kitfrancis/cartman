@@ -12,15 +12,11 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-const [phone, setPhone] = useState("");
 
-export default function SignUp() {
-  const { signUp, fetchStatus } = useSignUp();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const otpRef = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");

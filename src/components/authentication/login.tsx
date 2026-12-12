@@ -22,21 +22,21 @@ export default function Login() {
   const insets = useSafeAreaInsets();
   const { startSSOFlow } = useSSO();
 
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
 
   const loading = fetchStatus === "fetching";
+  const canSubmit = phone.length === 10 && !!password && !loading;
 
-  const signInWith = async (strategy: "oauth_google") => {
+  const signInWith = async (strategy: "oauth_google" | "oauth_facebook") => {
     setError("");
     try {
       const redirectUrl = AuthSession.makeRedirectUri({
         scheme: "cartman",
         path: "sso-callback",
       });
-      console.log("REDIRECT:", redirectUrl);
 
       const { createdSessionId, setActive } = await startSSOFlow({
         strategy,
@@ -55,7 +55,7 @@ export default function Login() {
   const handleLogin = async () => {
     setError("");
     const { error } = await signIn.password({
-      emailAddress: email.trim(),
+      phoneNumber: `+63${phone}`,
       password,
     });
     if (error) {
@@ -115,14 +115,14 @@ export default function Login() {
         {/* info */}
         <View className="rounded-2xl border border-green-200 bg-green-50 px-4 py-3">
           <Text className="text-xs font-poppins-medium text-slate-700">
-            Hatud places are saved on this device. Sign in to access your
-            orders and rewards.
+            Hatud places are saved on this device. Sign in to access your orders
+            and rewards.
           </Text>
         </View>
 
         {/* card */}
         <View className="rounded-3xl bg-white p-4 gap-3 border border-slate-200">
-          {/* social (TODO: wire to Clerk OAuth) */}
+          {/* social */}
           <Pressable
             onPress={() => signInWith("oauth_google")}
             className="flex-row items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-3 active:opacity-80"
@@ -133,11 +133,21 @@ export default function Login() {
             </Text>
           </Pressable>
 
+          <Pressable
+            onPress={() => signInWith("oauth_facebook")}
+            className="flex-row items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-3 active:opacity-80"
+          >
+            <Ionicons name="logo-facebook" size={18} color="#1877F2" />
+            <Text className="text-sm font-poppins-semibold text-slate-900">
+              Continue with Facebook
+            </Text>
+          </Pressable>
+
           {/* divider */}
           <View className="flex-row items-center gap-3 py-1">
             <View className="h-px flex-1 bg-slate-200" />
             <Text className="text-[10px] font-poppins-semibold text-slate-500 uppercase">
-              Or use email
+              Or use phone
             </Text>
             <View className="h-px flex-1 bg-slate-200" />
           </View>
@@ -159,22 +169,30 @@ export default function Login() {
             </Pressable>
           </View>
 
-          {/* email */}
+          {/* phone */}
           <View className="gap-1">
             <Text className="text-xs font-poppins-semibold text-slate-800">
-              Email
+              Phone Number
             </Text>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@email.com"
-              placeholderTextColor="#94A3B8"
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoComplete="email"
-              textAlignVertical="center"
-              className="rounded-xl bg-slate-100 px-3 py-3 text-sm font-poppins text-slate-900"
-            />
+            <View className="flex-row items-center gap-2 rounded-xl bg-slate-100 px-3">
+              <Text className="text-sm font-poppins-medium text-slate-700">
+                🇵🇭 +63
+              </Text>
+              <View className="h-5 w-px bg-slate-300" />
+              <TextInput
+                value={phone}
+                onChangeText={(t) =>
+                  setPhone(t.replace(/\D/g, "").slice(0, 10))
+                }
+                placeholder="917 123 4567"
+                placeholderTextColor="#94A3B8"
+                keyboardType="number-pad"
+                autoComplete="tel"
+                maxLength={10}
+                textAlignVertical="center"
+                className="flex-1 py-3 text-sm font-poppins text-slate-900"
+              />
+            </View>
           </View>
 
           {/* password */}
@@ -210,9 +228,9 @@ export default function Login() {
 
           <Pressable
             onPress={handleLogin}
-            disabled={!email || !password || loading}
+            disabled={!canSubmit}
             className={`items-center rounded-xl py-3.5 active:opacity-80 ${
-              email && password && !loading ? "bg-[#1E6F3D]" : "bg-slate-300"
+              canSubmit ? "bg-[#1E6F3D]" : "bg-slate-300"
             }`}
           >
             {loading ? (
