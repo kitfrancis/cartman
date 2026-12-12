@@ -30,7 +30,7 @@ export default function Login() {
   const loading = fetchStatus === "fetching";
   const canSubmit = phone.length === 10 && !!password && !loading;
 
-  const signInWith = async (strategy: "oauth_google" | "oauth_facebook") => {
+  const signInWith = async (strategy: "oauth_google") => {
     setError("");
     try {
       const redirectUrl = AuthSession.makeRedirectUri({
