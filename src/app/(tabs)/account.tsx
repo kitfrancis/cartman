@@ -97,6 +97,7 @@ export default function Account() {
           <ActivityIndicator color="#1E6F3D" />
         ) : user ? (
           <View className="flex-row items-center gap-4 rounded-2xl border border-green-200 bg-green-50 p-4">
+            <View className="flex flex-row gap-1"></View>
             <View>
               <View className="h-16 w-16 items-center justify-center rounded-full bg-[#1E6F3D]">
                 <Text className="font-poppins-bold text-2xl text-white">
