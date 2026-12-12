@@ -36,6 +36,7 @@ export default function Navbar() {
   const insets = useSafeAreaInsets();
   const { isSignedIn, user } = useUser();
   const router = useRouter();
+  
 
   // avatar + display name
   const displayName =
@@ -43,6 +44,7 @@ export default function Navbar() {
     user?.primaryEmailAddress?.emailAddress?.split("@")[0] ??
     "Account";
   const initial = displayName.charAt(0).toUpperCase();
+  const hasUnread = true; // TODO: replace with actual unread notifications check
 
   // barangay picker
   const [visible, setVisible] = useState(false);
