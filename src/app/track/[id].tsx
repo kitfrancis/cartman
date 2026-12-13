@@ -1,7 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -85,6 +92,15 @@ export default function Track() {
             <Text className="text-xs font-poppins text-slate-500">
               From {order.storeName}
             </Text>
+            {order.status === "placed" && (
+              <View className="flex-row items-center gap-2 rounded-xl bg-green-50 p-3">
+                <ActivityIndicator color="#1d7e4f" />
+                <Text className="flex-1 text-xs font-poppins text-slate-600">
+                  Searching for a nearby rider. This usually takes under a
+                  minute.
+                </Text>
+              </View>
+            )}
             {!cancelled && (
               <View className="flex-row justify-between">
                 {STEPS.map((label, i) => {
@@ -130,15 +146,36 @@ export default function Track() {
             <Text className="text-sm font-poppins-bold text-slate-900">
               Order Items • {order.storeName}
             </Text>
-            {order.items.map((it, i) => (
-              <Text key={i} className="text-xs font-poppins text-slate-600">
-                • {it}
-              </Text>
-            ))}
+            {order.lines
+              ? order.lines.map((l, i) => (
+                  <View key={i} className="flex-row justify-between">
+                    <Text className="text-xs font-poppins text-slate-600">
+                      {l.qty}x {l.name}
+                    </Text>
+                    <Text className="text-xs font-poppins text-slate-600">
+                      ₱{l.price * l.qty}
+                    </Text>
+                  </View>
+                ))
+              : order.items.map((it, i) => (
+                  <Text key={i} className="text-xs font-poppins text-slate-600">
+                    • {it}
+                  </Text>
+                ))}
             <View className="mt-1 flex-row justify-between border-t border-slate-100 pt-2">
               <Text className="text-xs font-poppins text-slate-600">
                 Delivery fee
               </Text>
+              {order.total !== undefined && (
+                <View className="flex-row justify-between">
+                  <Text className="text-xs font-poppins-bold text-slate-900">
+                    Estimated total (COD)
+                  </Text>
+                  <Text className="text-sm font-poppins-bold text-green-800">
+                    ₱{order.total}
+                  </Text>
+                </View>
+              )}
               <Text className="text-xs font-poppins-semibold text-slate-900">
                 ₱{order.deliveryFee}
               </Text>
