@@ -24,6 +24,9 @@ export default defineSchema({
     userId: v.string(),
     storeName: v.string(),
     items: v.array(v.string()),
+    riderName: v.optional(v.string()),
+    riderPhone: v.optional(v.string()),
+    riderVehicle: v.optional(v.string()),
     lines: v.optional(
       v.array(
         v.object({
@@ -59,6 +62,7 @@ export default defineSchema({
     price: v.number(),
     unit: v.string(),
     soldByWeight: v.boolean(),
+    discountPercent: v.optional(v.number()),
     inStock: v.boolean(),
     imageUrl: v.optional(v.string()),
   }).index("by_category", ["category"]),

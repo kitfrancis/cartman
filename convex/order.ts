@@ -102,6 +102,31 @@ export const placePabakalOrder = mutation({
   },
 });
 
+// DEV ONLY: moves your own order to the next status. Remove before release.
+export const devAdvance = mutation({
+  args: { id: v.id("orders") },
+  handler: async (ctx, { id }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    const order = await ctx.db.get(id);
+    if (!identity || !order || order.userId !== identity.subject) return;
+    const flow = [
+      "placed",
+      "accepted",
+      "buying",
+      "on_the_way",
+      "delivered",
+    ] as const;
+    const i = flow.indexOf(order.status as (typeof flow)[number]);
+    if (i === -1 || i === flow.length - 1) return;
+    await ctx.db.patch(id, {
+      status: flow[i + 1],
+      riderName: "Pedro Ramos",
+      riderPhone: "09123456789",
+      riderVehicle: "Tricycle #104",
+    });
+  },
+});
+
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
