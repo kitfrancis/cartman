@@ -24,6 +24,20 @@ export default defineSchema({
     userId: v.string(),
     storeName: v.string(),
     items: v.array(v.string()),
+    lines: v.optional(
+      v.array(
+        v.object({
+          productId: v.id("products"),
+          name: v.string(),
+          unit: v.string(),
+          price: v.number(),
+          qty: v.number(),
+        }),
+      ),
+    ),
+    subtotal: v.optional(v.number()),
+    total: v.optional(v.number()),
+    paymentMethod: v.optional(v.string()),
     notes: v.optional(v.string()),
     barangay: v.string(),
     deliveryFee: v.number(),
@@ -38,4 +52,14 @@ export default defineSchema({
     riderId: v.optional(v.string()),
     createdAt: v.number(),
   }).index("by_user", ["userId"]),
+
+  products: defineTable({
+    name: v.string(),
+    category: v.string(),
+    price: v.number(),
+    unit: v.string(),
+    soldByWeight: v.boolean(),
+    inStock: v.boolean(),
+    imageUrl: v.optional(v.string()),
+  }).index("by_category", ["category"]),
 });

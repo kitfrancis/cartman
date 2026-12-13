@@ -45,6 +45,63 @@ export const getById = query({
   },
 });
 
+export const placePabakalOrder = mutation({
+  args: {
+    lines: v.array(v.object({ productId: v.id("products"), qty: v.number() })),
+    notes: v.optional(v.string()),
+    barangay: v.string(),
+    deliveryFee: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not signed in");
+    if (args.lines.length === 0) throw new Error("Your cart is empty");
+
+    const lines = [];
+    let subtotal = 0;
+    for (const l of args.lines) {
+      const p = await ctx.db.get(l.productId);
+      if (!p || !p.inStock) {
+        throw new Error(`${p?.name ?? "An item"} is out of stock`);
+      }
+      const qty = Math.max(1, Math.floor(l.qty));
+      lines.push({
+        productId: p._id,
+        name: p.name,
+        unit: p.unit,
+        price: p.price,
+        qty,
+      });
+      subtotal += p.price * qty;
+    }
+
+    const orderId = await ctx.db.insert("orders", {
+      userId: identity.subject,
+      storeName: "Pabakal",
+      items: lines.map((l) => `${l.qty}x ${l.name}`),
+      lines,
+      subtotal,
+      total: subtotal + args.deliveryFee,
+      paymentMethod: "cod",
+      notes: args.notes,
+      barangay: args.barangay,
+      deliveryFee: args.deliveryFee,
+      status: "placed",
+      createdAt: Date.now(),
+    });
+
+    await ctx.db.insert("notifications", {
+      userId: identity.subject,
+      title: "Order placed 🛒",
+      body: "We're finding a nearby rider to buy your groceries.",
+      read: false,
+      createdAt: Date.now(),
+    });
+
+    return orderId;
+  },
+});
+
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
