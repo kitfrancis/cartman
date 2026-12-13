@@ -10,6 +10,7 @@
 
 import type * as notification from "../notification.js";
 import type * as order from "../order.js";
+import type * as product from "../product.js";
 import type * as users from "../users.js";
 
 import type {
@@ -21,6 +22,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   notification: typeof notification;
   order: typeof order;
+  product: typeof product;
   users: typeof users;
 }>;
 

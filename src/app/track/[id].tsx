@@ -162,10 +162,15 @@ export default function Track() {
                     • {it}
                   </Text>
                 ))}
-            <View className="mt-1 flex-row justify-between border-t border-slate-100 pt-2">
-              <Text className="text-xs font-poppins text-slate-600">
-                Delivery fee
-              </Text>
+            <View className="mt-1 gap-1 border-t border-slate-100 pt-2">
+              <View className="flex-row justify-between">
+                <Text className="text-xs font-poppins text-slate-600">
+                  Delivery fee
+                </Text>
+                <Text className="text-xs font-poppins-semibold text-slate-900">
+                  ₱{order.deliveryFee}
+                </Text>
+              </View>
               {order.total !== undefined && (
                 <View className="flex-row justify-between">
                   <Text className="text-xs font-poppins-bold text-slate-900">
@@ -176,9 +181,6 @@ export default function Track() {
                   </Text>
                 </View>
               )}
-              <Text className="text-xs font-poppins-semibold text-slate-900">
-                ₱{order.deliveryFee}
-              </Text>
             </View>
             <Text className="text-[11px] font-poppins text-slate-400">
               Pay the food cost + fee in cash on delivery.
