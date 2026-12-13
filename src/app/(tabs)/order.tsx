@@ -39,7 +39,7 @@ export default function Orders() {
         renderItem={({ item }) => {
           const s = STATUS[item.status];
           return (
-            <View className="gap-2 rounded-2xl border border-slate-200 bg-white p-4">
+            <Pressable className="gap-2 rounded-2xl border border-slate-200 bg-white p-4">
               <View className="flex-row items-center justify-between">
                 <Text className="flex-1 text-sm font-poppins-bold text-slate-900">
                   {item.storeName}
@@ -69,7 +69,7 @@ export default function Orders() {
                   </Text>
                 </Pressable>
               )}
-            </View>
+            </Pressable>
           );
         }}
       />
