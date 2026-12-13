@@ -1,49 +1,78 @@
-import { useConvexAuth } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, Text, View } from "react-native";
+import { api } from "../../../convex/_generated/api"; // adjust path if needed
+
+const STATUS: Record<string, { label: string; color: string }> = {
+  placed: { label: "Finding rider", color: "#F59E0B" },
+  accepted: { label: "Rider accepted", color: "#3B82F6" },
+  buying: { label: "Buying your order", color: "#8B5CF6" },
+  on_the_way: { label: "On the way", color: "#1d7e4f" },
+  delivered: { label: "Delivered", color: "#16A34A" },
+  cancelled: { label: "Cancelled", color: "#EF4444" },
+};
 
 export default function Orders() {
-  const { isLoading, isAuthenticated } = useConvexAuth();
   const router = useRouter();
+  const orders = useQuery(api.orders.listMine) ?? [];
+  const cancel = useMutation(api.orders.cancel);
 
-  if (isLoading) return null;
-
-  if (isAuthenticated) {
-    return (
-      <View className="flex-1 bg-slate-50 items-center justify-center p-4">
-        <Text className="font-poppins-bold text-lg text-slate-800">
-          No orders yet
-        </Text>
-        <Text className="font-poppins-medium text-sm text-slate-500 text-center mt-1">
-          Your orders will show up here once you place one.
-        </Text>
-      </View>
-    );
-  }
   return (
-    <View className="flex-1 bg-slate-50 ">
-      <View className="p-4 pb-10">
-        <View className="rounded-2xl bg-[#132A1F] py-5 px-7 gap-3 items-start">
-          <View className=" w-full flex flex-col justify-center items-center gap-3">
-            <Text className="font-poppins-bold text-xl text-slate-50 text-center">
-              Sign in to view & track your orders{" "}
-            </Text>
-            <Text className="font-poppins-medium text-sm text-slate-400 text-center">
-              Track your Cartman rider live from Dalipe or Poblacion, contact
-              Kuya rider via VoIP, and reorder your Antoks & Regina's favorites
-              in 1 tap.
-            </Text>
-          </View>
+    <View className="flex-1 bg-slate-50">
+      <FlatList
+        data={orders}
+        keyExtractor={(o) => o._id}
+        contentContainerClassName="gap-3 p-4"
+        ListHeaderComponent={
           <Pressable
-            onPress={() => router.push("/sign-in")}
-            className="bg-[#1E6F3D] rounded-lg py-2 w-full flex justify-center items-center"
+            onPress={() => router.push("/new-order")}
+            className="mb-1 items-center rounded-xl bg-[#1d7e4f] py-3 active:opacity-80"
           >
-            <Text className="font-poppins-bold text-slate-50">
-              Login to Order
-            </Text>
+            <Text className="font-poppins-bold text-white">+ New Order</Text>
           </Pressable>
-        </View>
-      </View>
+        }
+        ListEmptyComponent={
+          <Text className="py-16 text-center text-sm font-poppins text-slate-500">
+            No orders yet
+          </Text>
+        }
+        renderItem={({ item }) => {
+          const s = STATUS[item.status];
+          return (
+            <View className="gap-2 rounded-2xl border border-slate-200 bg-white p-4">
+              <View className="flex-row items-center justify-between">
+                <Text className="flex-1 text-sm font-poppins-bold text-slate-900">
+                  {item.storeName}
+                </Text>
+                <Text
+                  className="text-xs font-poppins-semibold"
+                  style={{ color: s.color }}
+                >
+                  {s.label}
+                </Text>
+              </View>
+              {item.items.map((it, i) => (
+                <Text key={i} className="text-xs font-poppins text-slate-600">
+                  • {it}
+                </Text>
+              ))}
+              <Text className="text-xs font-poppins text-slate-400">
+                {item.barangay} • ₱{item.deliveryFee} fee
+              </Text>
+              {item.status === "placed" && (
+                <Pressable
+                  onPress={() => cancel({ id: item._id })}
+                  className="self-start active:opacity-80"
+                >
+                  <Text className="text-xs font-poppins-semibold text-red-500">
+                    Cancel order
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          );
+        }}
+      />
     </View>
   );
 }
