@@ -17,10 +17,10 @@ function timeAgo(ts: number) {
 export default function Notifications() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const items = useQuery(api.notifications.list) ?? [];
-  const markRead = useMutation(api.notifications.markRead);
-  const markAllRead = useMutation(api.notifications.markAllRead);
-  const seed = useMutation(api.notifications.seed);
+  const items = useQuery(api.notification.list) ?? [];
+  const markRead = useMutation(api.notification.markRead);
+  const markAllRead = useMutation(api.notification.markAllRead);
+  const seed = useMutation(api.notification.seed);
 
   return (
     <View className="flex-1 bg-slate-50" style={{ paddingTop: insets.top }}>
