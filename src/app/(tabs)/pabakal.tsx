@@ -1,10 +1,12 @@
 import { useCart } from "@/store/cart";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
-import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useNavigation, useRouter } from "expo-router";
+import { useLayoutEffect, useMemo, useState } from "react";
+
 import {
   FlatList,
+  Image,
   Pressable,
   ScrollView,
   Text,
@@ -27,6 +29,11 @@ export default function Pabakal() {
 
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
+  const navigation = useNavigation();
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerShown: false });
+  }, [navigation]);
 
   const categories = useMemo(
     () => [
@@ -53,21 +60,30 @@ export default function Pabakal() {
   return (
     <View className="flex-1 bg-slate-50">
       {/* header */}
-      <View className="gap-3 px-4 pt-4">
-        <View>
-          <Text className="text-lg font-poppins-bold text-slate-900">
-            Pabakal • San Jose Market
-          </Text>
-          <Text className="text-xs font-poppins text-green-800">
-            Deliver to {barangay.name}
-          </Text>
+      <View
+        className="gap-3 bg-[#1d7e4f] px-4 pb-4"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <View className="flex-row items-center gap-3">
+          <Image
+            source={require("@/assets/images/cartman.jpg")}
+            className="h-10 w-10 rounded-full"
+          />
+          <View className="flex-1">
+            <Text className="text-base font-poppins-bold text-white">
+              Pabakal • San Jose Market
+            </Text>
+            <Text className="text-xs font-poppins text-[#8CE052]">
+              Deliver to {barangay.name}
+            </Text>
+          </View>
         </View>
-        <View className="flex-row items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
+        <View className="flex-row items-center gap-2 rounded-xl bg-white px-3 py-2.5">
           <Ionicons name="search" size={18} color="#64748B" />
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Search groceries..."
+            placeholder="Search items to buy (food, groceries...)"
             placeholderTextColor="#94A3B8"
             className="flex-1 font-poppins text-sm text-slate-900"
           />
@@ -111,6 +127,11 @@ export default function Pabakal() {
         keyExtractor={(p) => p._id}
         contentContainerClassName="gap-3 px-4"
         contentContainerStyle={{ paddingBottom: count > 0 ? 110 : 24 }}
+        ListHeaderComponent={
+          <Text className="pb-1 text-base font-poppins-bold text-slate-900">
+            San Jose Flash Deals & Essentials
+          </Text>
+        }
         ListEmptyComponent={
           products === undefined ? (
             <Text className="py-16 text-center font-poppins text-slate-500">
@@ -145,20 +166,32 @@ export default function Pabakal() {
           };
           return (
             <View className="flex-row items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
-              <View className="h-16 w-16 items-center justify-center rounded-xl bg-green-50">
-                <Ionicons name="basket-outline" size={28} color="#1d7e4f" />
-              </View>
+              {item.imageUrl ? (
+                <Image
+                  source={{ uri: item.imageUrl }}
+                  className="h-16 w-16 rounded-xl bg-slate-100"
+                />
+              ) : (
+                <View className="h-16 w-16 items-center justify-center rounded-xl bg-green-50">
+                  <Ionicons name="basket-outline" size={28} color="#1d7e4f" />
+                </View>
+              )}
               <View className="flex-1">
                 <Text className="text-sm font-poppins-semibold text-slate-900">
                   {item.name}
                 </Text>
                 <Text className="text-sm font-poppins-bold text-green-800">
-                  {item.soldByWeight ? "~" : ""}₱{item.price}
+                  {item.soldByWeight ? "~" : ""}₱{item.price.toFixed(2)}
                   <Text className="text-xs font-poppins text-slate-500">
                     {" "}
                     / {item.unit}
                   </Text>
                 </Text>
+                {!!item.discountPercent && (
+                  <Text className="self-start rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-poppins-semibold text-orange-500">
+                    -{item.discountPercent}% off
+                  </Text>
+                )}
                 {item.soldByWeight && (
                   <Text className="text-[10px] font-poppins text-slate-400">
                     Estimate, final price per receipt

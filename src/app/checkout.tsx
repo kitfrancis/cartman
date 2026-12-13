@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 
+const peso = (n: number) => `₱${n.toFixed(2)}`;
 export default function Checkout() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -28,6 +29,7 @@ export default function Checkout() {
 
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   const list = Object.values(lines);
   const subtotal = list.reduce((n, l) => n + l.qty * l.price, 0);
