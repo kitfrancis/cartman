@@ -1,4 +1,5 @@
 import { BARANGAYS } from "@/constants/barangay";
+import { useCart } from "@/store/cart";
 import { useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
@@ -45,7 +46,8 @@ export default function Navbar() {
 
   // barangay picker
   const [visible, setVisible] = useState(false);
-  const [selected, setSelected] = useState(BARANGAYS[0]);
+  const selected = useCart((s) => s.barangay);
+  const setSelected = useCart((s) => s.setBarangay);
 
   // 0 = closed, 1 = open
   const progress = useSharedValue(0);
