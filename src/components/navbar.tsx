@@ -1,5 +1,6 @@
 import { useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -20,6 +21,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { api } from "../../convex/_generated/api";
 
 const BARANGAYS = [
   { name: "Brgy. Funda-Dalipe", fee: 35, eta: "15-20" },
@@ -43,7 +45,12 @@ export default function Navbar() {
     user?.primaryEmailAddress?.emailAddress?.split("@")[0] ??
     "Account";
   const initial = displayName.charAt(0).toUpperCase();
-  const hasUnread = true; // TODO: replace with actual unread notifications check
+
+  const unreadCount = useQuery(
+    api.notifications.unreadCount,
+    isSignedIn ? {} : "skip",
+  );
+  const hasUnread = (unreadCount ?? 0) > 0;
 
   // barangay picker
   const [visible, setVisible] = useState(false);
