@@ -1,3 +1,4 @@
+import { BARANGAYS } from "@/constants/barangays";
 import { useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
