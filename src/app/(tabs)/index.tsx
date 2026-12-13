@@ -14,12 +14,12 @@ import {
 import { useState } from "react";
 const CATEGORIES = [
   "All",
-  "Ice",
-  "Uring",
-  "Hallow blocks",
-  "Brief",
-  "Gin",
-  "Groceries",
+  "Meat & seafood",
+  "Rice & pantry",
+  "Snacks",
+  "Drinks",
+  "Household",
+  "FastFood",
 ];
 
 const SpotsCategories = [
