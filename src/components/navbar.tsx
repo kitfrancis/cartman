@@ -110,7 +110,7 @@ export default function Navbar() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Notifications"
-              onPress={() => router.push("/notifications")}
+              onPress={() => router.push("/notification")}
               className="h-10 w-10 items-center justify-center rounded-full bg-white/10 active:opacity-80"
             >
               <Ionicons
