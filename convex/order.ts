@@ -35,6 +35,16 @@ export const placeOrder = mutation({
   },
 });
 
+export const getById = query({
+  args: { id: v.id("orders") },
+  handler: async (ctx, { id }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    const order = await ctx.db.get(id);
+    if (!identity || !order || order.userId !== identity.subject) return null;
+    return order;
+  },
+});
+
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
