@@ -47,7 +47,7 @@ export default function Navbar() {
   const initial = displayName.charAt(0).toUpperCase();
 
   const unreadCount = useQuery(
-    api.notifications.unreadCount,
+    api.notification.unreadCount,
     isSignedIn ? {} : "skip",
   );
   const hasUnread = (unreadCount ?? 0) > 0;
