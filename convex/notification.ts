@@ -54,7 +54,6 @@ export const markAllRead = mutation({
   },
 });
 
-// DEV ONLY: creates a test notification for yourself. Remove before release.
 export const seed = mutation({
   args: {},
   handler: async (ctx) => {
