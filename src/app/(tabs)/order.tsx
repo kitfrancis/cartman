@@ -14,8 +14,8 @@ const STATUS: Record<string, { label: string; color: string }> = {
 
 export default function Orders() {
   const router = useRouter();
-  const orders = useQuery(api.orders.listMine) ?? [];
-  const cancel = useMutation(api.orders.cancel);
+  const orders = useQuery(api.order.listMine) ?? [];
+  const cancel = useMutation(api.order.cancel);
 
   return (
     <View className="flex-1 bg-slate-50">
