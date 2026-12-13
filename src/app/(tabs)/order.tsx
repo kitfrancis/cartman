@@ -40,7 +40,12 @@ export default function Orders() {
           const s = STATUS[item.status];
           return (
             <Pressable
-              onPress={() => router.push(`/track/${item._id}`)}
+              onPress={() =>
+                router.push({
+                  pathname: "/track/[id]",
+                  params: { id: item._id },
+                })
+              }
               className="gap-2 rounded-2xl border border-slate-200 bg-white p-4"
             >
               <View className="flex-row items-center justify-between">
