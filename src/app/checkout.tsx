@@ -55,8 +55,11 @@ export default function Checkout() {
   };
 
   return (
-    <View className="flex-1 bg-slate-50" style={{ paddingTop: insets.top }}>
-      <View className="flex-row items-center gap-2 bg-[#1d7e4f] px-4 py-3">
+    <View className="flex-1 bg-slate-50">
+      <View
+        className="flex-row items-center gap-2 bg-[#1d7e4f] px-4 pb-3"
+        style={{ paddingTop: insets.top + 12 }}
+      >
         <Pressable
           onPress={() => router.back()}
           className="h-10 w-10 items-center justify-center"
@@ -115,7 +118,8 @@ export default function Checkout() {
               value={notes}
               onChangeText={setNotes}
               placeholder="House near Brgy. Hall, green gate"
-              className="rounded-xl border border-slate-200 px-3 py-2 font-poppins text-sm"
+              placeholderTextColor="#94A3B8"
+              className="rounded-xl border border-slate-200 px-3 py-2 font-poppins text-sm text-slate-900"
             />
           </View>
 

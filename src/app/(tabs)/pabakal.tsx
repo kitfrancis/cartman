@@ -53,25 +53,23 @@ export default function Pabakal() {
   return (
     <View className="flex-1 bg-slate-50">
       {/* header */}
-      <View
-        className="gap-3 bg-[#1d7e4f] px-4 pb-4"
-        style={{ paddingTop: insets.top + 12 }}
-      >
+      <View className="gap-3 px-4 pt-4">
         <View>
-          <Text className="text-lg font-poppins-bold text-slate-100">
+          <Text className="text-lg font-poppins-bold text-slate-900">
             Pabakal • San Jose Market
           </Text>
-          <Text className="text-xs font-poppins text-[#8CE052]">
+          <Text className="text-xs font-poppins text-green-800">
             Deliver to {barangay.name}
           </Text>
         </View>
-        <View className="flex-row items-center gap-2 rounded-xl bg-white px-3 py-2">
+        <View className="flex-row items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
           <Ionicons name="search" size={18} color="#64748B" />
           <TextInput
             value={search}
             onChangeText={setSearch}
             placeholder="Search groceries..."
-            className="flex-1 font-poppins text-sm"
+            placeholderTextColor="#94A3B8"
+            className="flex-1 font-poppins text-sm text-slate-900"
           />
         </View>
       </View>
