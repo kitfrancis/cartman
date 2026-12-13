@@ -1,9 +1,226 @@
-import { Text, View } from "react-native";
+import { useCart } from "@/store/cart";
+import { Ionicons } from "@expo/vector-icons";
+import { useMutation, useQuery } from "convex/react";
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { api } from "../../../convex/_generated/api";
 
 export default function Pabakal() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const products = useQuery(api.product.list, {});
+  const seed = useMutation(api.product.seed);
+
+  const lines = useCart((s) => s.lines);
+  const barangay = useCart((s) => s.barangay);
+  const add = useCart((s) => s.add);
+  const remove = useCart((s) => s.remove);
+
+  const [category, setCategory] = useState("All");
+  const [search, setSearch] = useState("");
+
+  const categories = useMemo(
+    () => [
+      "All",
+      ...Array.from(new Set((products ?? []).map((p) => p.category))),
+    ],
+    [products],
+  );
+
+  const visible = useMemo(
+    () =>
+      (products ?? []).filter(
+        (p) =>
+          (category === "All" || p.category === category) &&
+          p.name.toLowerCase().includes(search.trim().toLowerCase()),
+      ),
+    [products, category, search],
+  );
+
+  const cartLines = Object.values(lines);
+  const count = cartLines.reduce((n, l) => n + l.qty, 0);
+  const subtotal = cartLines.reduce((n, l) => n + l.qty * l.price, 0);
+
   return (
-    <View className="flex-1 items-center justify-center bg-slate-50">
-      <Text className="font-poppins-bold text-lg">Pabakal</Text>
+    <View className="flex-1 bg-slate-50">
+      {/* header */}
+      <View
+        className="gap-3 bg-[#1d7e4f] px-4 pb-4"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <View>
+          <Text className="text-lg font-poppins-bold text-slate-100">
+            Pabakal • San Jose Market
+          </Text>
+          <Text className="text-xs font-poppins text-[#8CE052]">
+            Deliver to {barangay.name}
+          </Text>
+        </View>
+        <View className="flex-row items-center gap-2 rounded-xl bg-white px-3 py-2">
+          <Ionicons name="search" size={18} color="#64748B" />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search groceries..."
+            className="flex-1 font-poppins text-sm"
+          />
+        </View>
+      </View>
+
+      {/* categories */}
+      <View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="gap-2 px-4 py-3"
+        >
+          {categories.map((c) => {
+            const active = c === category;
+            return (
+              <Pressable
+                key={c}
+                onPress={() => setCategory(c)}
+                className={`rounded-full border px-4 py-1.5 ${
+                  active
+                    ? "border-green-800 bg-green-800"
+                    : "border-slate-200 bg-white"
+                }`}
+              >
+                <Text
+                  className={`text-xs font-poppins-semibold ${
+                    active ? "text-white" : "text-slate-600"
+                  }`}
+                >
+                  {c}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      <FlatList
+        data={visible}
+        keyExtractor={(p) => p._id}
+        contentContainerClassName="gap-3 px-4"
+        contentContainerStyle={{ paddingBottom: count > 0 ? 110 : 24 }}
+        ListEmptyComponent={
+          products === undefined ? (
+            <Text className="py-16 text-center font-poppins text-slate-500">
+              Loading...
+            </Text>
+          ) : (
+            <View className="items-center gap-3 py-16">
+              <Text className="font-poppins text-slate-500">
+                No items found
+              </Text>
+              {products.length === 0 && (
+                // DEV ONLY
+                <Pressable
+                  onPress={() => seed()}
+                  className="rounded-lg bg-green-800 px-4 py-2"
+                >
+                  <Text className="text-xs font-poppins-semibold text-white">
+                    Add sample products
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          )
+        }
+        renderItem={({ item }) => {
+          const qty = lines[item._id]?.qty ?? 0;
+          const line = {
+            productId: item._id,
+            name: item.name,
+            price: item.price,
+            unit: item.unit,
+          };
+          return (
+            <View className="flex-row items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+              <View className="h-16 w-16 items-center justify-center rounded-xl bg-green-50">
+                <Ionicons name="basket-outline" size={28} color="#1d7e4f" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-sm font-poppins-semibold text-slate-900">
+                  {item.name}
+                </Text>
+                <Text className="text-sm font-poppins-bold text-green-800">
+                  {item.soldByWeight ? "~" : ""}₱{item.price}
+                  <Text className="text-xs font-poppins text-slate-500">
+                    {" "}
+                    / {item.unit}
+                  </Text>
+                </Text>
+                {item.soldByWeight && (
+                  <Text className="text-[10px] font-poppins text-slate-400">
+                    Estimate, final price per receipt
+                  </Text>
+                )}
+              </View>
+
+              {!item.inStock ? (
+                <Text className="text-xs font-poppins text-red-500">
+                  Out of stock
+                </Text>
+              ) : qty === 0 ? (
+                <Pressable
+                  onPress={() => add(line)}
+                  className="rounded-lg border border-green-800 px-3 py-1.5 active:opacity-80"
+                >
+                  <Text className="text-xs font-poppins-semibold text-green-800">
+                    + Add
+                  </Text>
+                </Pressable>
+              ) : (
+                <View className="flex-row items-center gap-3">
+                  <Pressable
+                    onPress={() => remove(item._id)}
+                    className="h-7 w-7 items-center justify-center rounded-md bg-slate-100"
+                  >
+                    <Ionicons name="remove" size={16} color="#334155" />
+                  </Pressable>
+                  <Text className="w-4 text-center text-sm font-poppins-semibold">
+                    {qty}
+                  </Text>
+                  <Pressable
+                    onPress={() => add(line)}
+                    className="h-7 w-7 items-center justify-center rounded-md bg-green-800"
+                  >
+                    <Ionicons name="add" size={16} color="white" />
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          );
+        }}
+      />
+
+      {/* cart bar */}
+      {count > 0 && (
+        <View className="absolute bottom-3 left-4 right-4 flex-row items-center justify-between rounded-2xl bg-[#14633c] px-4 py-3">
+          <Text className="text-sm font-poppins-semibold text-white">
+            {count} item{count > 1 ? "s" : ""} added • ₱{subtotal}
+          </Text>
+          <Pressable
+            onPress={() => router.push("/checkout")}
+            className="rounded-lg bg-[#8CE052] px-3 py-1.5 active:opacity-80"
+          >
+            <Text className="text-xs font-poppins-bold text-green-900">
+              View Cart →
+            </Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
