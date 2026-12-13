@@ -19,4 +19,23 @@ export default defineSchema({
     read: v.boolean(),
     createdAt: v.number(),
   }).index("by_user", ["userId"]),
+
+  orders: defineTable({
+    userId: v.string(),
+    storeName: v.string(),
+    items: v.array(v.string()),
+    notes: v.optional(v.string()),
+    barangay: v.string(),
+    deliveryFee: v.number(),
+    status: v.union(
+      v.literal("placed"),
+      v.literal("accepted"),
+      v.literal("buying"),
+      v.literal("on_the_way"),
+      v.literal("delivered"),
+      v.literal("cancelled"),
+    ),
+    riderId: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_user", ["userId"]),
 });
