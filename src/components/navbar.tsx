@@ -1,4 +1,4 @@
-import { BARANGAYS } from "@/constants/barangays";
+import { BARANGAYS } from "@/constants/barangay";
 import { useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
@@ -23,14 +23,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../convex/_generated/api";
-
-const BARANGAYS = [
-  { name: "Brgy. 8 Poblacion", fee: 30, eta: "10-15" },
-  { name: "Brgy. San Pedro", fee: 45, eta: "20-30" },
-  { name: "Maybato Norte", fee: 40, eta: "18-25" },
-  { name: "San Angel", fee: 35, eta: "15-20" },
-  { name: "Atabay", fee: 35, eta: "15-22" },
-];
 
 export default function Navbar() {
   const { height } = useWindowDimensions();
