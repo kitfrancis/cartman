@@ -88,7 +88,8 @@ export default function Account() {
   return (
     <View className="flex-1 bg-slate-50">
       <ScrollView
-        contentContainerClassName="gap-3 p-4 pb-8"
+        contentContainerClassName="gap-3 p-4"
+        contentContainerStyle={{ paddingBottom: tabPadding }}
         showsVerticalScrollIndicator={false}
       >
         {/* Profile card */}
