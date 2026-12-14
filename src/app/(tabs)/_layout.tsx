@@ -1,13 +1,6 @@
 import Navbar from "@/components/navbar";
 import { Tabs } from "expo-router";
-import {
-  Car,
-  Home,
-  Receipt,
-  ShoppingBasket,
-  User,
-} from "lucide-react-native";
-import { Platform } from "react-native";
+import { Car, Home, Receipt, ShoppingBasket, User } from "lucide-react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -24,14 +17,31 @@ export default function TabLayout() {
             <Navbar />
           </SafeAreaView>
         ),
-        tabBarActiveTintColor: "#8CE052",
+        tabBarActiveTintColor: "#0F9D6B",
         tabBarInactiveTintColor: "#94A3B8",
+        tabBarActiveBackgroundColor: "#D9F2E4",
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          backgroundColor: "#132A1F",
+          position: "absolute",
+          left: 16,
+          right: 16,
+          bottom: insets.bottom + 8,
+          height: 72,
+          borderRadius: 28,
+          backgroundColor: "#FFFFFF",
           borderTopWidth: 0,
-          height: 62 + insets.bottom,
-          paddingBottom: insets.bottom + (Platform.OS === "android" ? 6 : 0),
-          paddingTop: 6,
+          paddingTop: 0,
+          paddingBottom: 0,
+          elevation: 12,
+          shadowColor: "#0F2A24",
+          shadowOpacity: 0.12,
+          shadowRadius: 16,
+          shadowOffset: { width: 0, height: 6 },
+        },
+        tabBarItemStyle: {
+          marginVertical: 8,
+          marginHorizontal: 4,
+          borderRadius: 20,
         },
         tabBarLabelStyle: { fontFamily: "Poppins-Medium", fontSize: 11 },
       }}
@@ -41,7 +51,11 @@ export default function TabLayout() {
         options={{
           title: "Home",
           tabBarIcon: ({ color, size, focused }) => (
-            <Home size={size} color={color} strokeWidth={focused ? 2.5 : 1.75} />
+            <Home
+              size={size}
+              color={color}
+              strokeWidth={focused ? 2.5 : 1.75}
+            />
           ),
         }}
       />
@@ -85,7 +99,11 @@ export default function TabLayout() {
         options={{
           title: "Account",
           tabBarIcon: ({ color, size, focused }) => (
-            <User size={size} color={color} strokeWidth={focused ? 2.5 : 1.75} />
+            <User
+              size={size}
+              color={color}
+              strokeWidth={focused ? 2.5 : 1.75}
+            />
           ),
         }}
       />
