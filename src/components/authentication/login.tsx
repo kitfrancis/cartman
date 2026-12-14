@@ -1,6 +1,5 @@
 import { useSignIn, useSSO } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
-import * as AuthSession from "expo-auth-session";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
@@ -33,16 +32,8 @@ export default function Login() {
   const signInWith = async (strategy: "oauth_google") => {
     setError("");
     try {
-      const redirectUrl = AuthSession.makeRedirectUri({
-        // scheme: "cartman",
-        path: "sso-callback",
-      });
-      console.log("Redirect URL:", redirectUrl);
-
-      const { createdSessionId, setActive } = await startSSOFlow({
-        strategy,
-        redirectUrl,
-      });
+      const { createdSessionId, setActive } = await startSSOFlow({ strategy });
+      console.log("sso result:", createdSessionId);
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
         router.replace("/(tabs)");
