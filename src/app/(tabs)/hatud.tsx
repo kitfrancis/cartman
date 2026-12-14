@@ -115,7 +115,6 @@ async function labelFor(c: LngLat): Promise<string | null> {
 }
 
 async function nominatimLabel(c: LngLat): Promise<string | null> {
-  const tabPadding = useTabBarPadding();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 6000);
   try {
@@ -260,6 +259,7 @@ export default function Hatud() {
   const { isLoaded, isSignedIn } = useAuth();
   const router = useRouter();
   const { height } = useWindowDimensions();
+  const tabPadding = useTabBarPadding();
   const [pickup, setPickup] = useState<LngLat | null>(null);
   const [destination, setDestination] = useState<LngLat | null>(null);
   const [pendingDestination, setPendingDestination] = useState<LngLat | null>(
@@ -759,7 +759,8 @@ export default function Hatud() {
 
       <Animated.View
         layout={LinearTransition.duration(250)}
-        className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl px-5 pt-3 pb-5"
+        className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl px-5 pt-3"
+        style={{ paddingBottom: tabPadding }}
       >
         <Pressable
           accessibilityLabel={collapsed ? "Expand panel" : "Collapse panel"}
