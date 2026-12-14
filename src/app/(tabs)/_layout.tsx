@@ -4,6 +4,7 @@ import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Car, Home, Receipt, ShoppingBasket, User } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
+
 import {
   Keyboard,
   LayoutChangeEvent,
