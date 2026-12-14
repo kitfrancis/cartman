@@ -124,10 +124,10 @@ export default function Navbar() {
               {user?.imageUrl ? (
                 <Image
                   source={{ uri: user.imageUrl }}
-                  className="h-10 w-10 rounded-full border-2 border-[#8CE052] bg-slate-300"
+                  className="h-10 w-10 rounded-full border-2 border-[#0F9D6B] bg-slate-300"
                 />
               ) : (
-                <View className="h-10 w-10 items-center justify-center rounded-full border-2 border-[#8CE052] bg-green-800">
+                <View className="h-10 w-10 items-center justify-center rounded-full border-2 border-[#0F9D6B] bg-[#0F9D6B]">
                   <Text className="text-sm font-poppins-bold text-slate-100">
                     {initial}
                   </Text>
@@ -141,8 +141,8 @@ export default function Navbar() {
             onPress={() => router.push("/sign-in")}
             className="flex-row items-center gap-1 px-4 py-2 rounded-lg active:opacity-80"
           >
-            <Ionicons name="log-in-outline" size={22} color="#E2E8F0" />
-            <Text className="text-sm font-poppins-semibold text-slate-200">
+            <Ionicons name="log-in-outline" size={22} color="#0B875B" />
+            <Text className="text-sm font-poppins-semibold text-[#0B875B]">
               Login/Sign up
             </Text>
           </Pressable>
