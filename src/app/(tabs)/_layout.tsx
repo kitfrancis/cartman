@@ -1,26 +1,52 @@
 import Navbar from "@/components/navbar";
 import { Tabs } from "expo-router";
-import type { BottomTabBarProps } from "expo-router/js-tabs";
+import { StatusBar } from "expo-status-bar";
 import { Car, Home, Receipt, ShoppingBasket, User } from "lucide-react-native";
-import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import {
+  Keyboard,
+  LayoutChangeEvent,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Animated, {
   interpolate,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const ACTIVE_TINT = "#0F9D6B";
-const INACTIVE_TINT = "#94A3B8";
+type TabBarProps = Parameters<
+  NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>
+>[0];
+
+const PALETTE = {
+  headerBg: "#167947",
+  active: "#0B875B",
+  activePill: "#E3F6ED",
+  activePillBorder: "#BCE8D3",
+  inactive: "#64748B",
+  surface: "#FFFFFF",
+  border: "#DCEAE3",
+  badgeBg: "#EF4444",
+};
+
+const SPRING_CONFIG = {
+  damping: 20,
+  stiffness: 250,
+  mass: 0.85,
+};
 
 type FloatingTabButtonProps = {
   label: string;
   focused: boolean;
+  width?: number;
+  badge?: string | number;
   icon?: React.ReactNode;
   accessibilityLabel?: string;
   testID?: string;
@@ -30,31 +56,30 @@ type FloatingTabButtonProps = {
 function FloatingTabButton({
   label,
   focused,
+  width,
+  badge,
   icon,
   accessibilityLabel,
   testID,
   onPress,
 }: FloatingTabButtonProps) {
-  const progress = useSharedValue(focused ? 1 : 0);
+  const focusProgress = useSharedValue(focused ? 1 : 0);
 
   useEffect(() => {
-    progress.value = withTiming(focused ? 1 : 0, { duration: 180 });
-  }, [focused, progress]);
+    focusProgress.value = withSpring(focused ? 1 : 0, SPRING_CONFIG);
+  }, [focused, focusProgress]);
 
-  const activeBackgroundStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
+  const iconAnimatedStyle = useAnimatedStyle(() => ({
     transform: [
-      {
-        scale: interpolate(progress.value, [0, 1], [0.82, 1]),
-      },
+      { translateY: interpolate(focusProgress.value, [0, 1], [0, -1.5]) },
+      { scale: interpolate(focusProgress.value, [0, 1], [0.95, 1.06]) },
     ],
   }));
 
-  const contentStyle = useAnimatedStyle(() => ({
+  const labelAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(focusProgress.value, [0, 1], [0.85, 1]),
     transform: [
-      {
-        scale: interpolate(progress.value, [0, 1], [0.96, 1]),
-      },
+      { translateY: interpolate(focusProgress.value, [0, 1], [0, -0.5]) },
     ],
   }));
 
@@ -63,73 +88,165 @@ function FloatingTabButton({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
-      android_ripple={{ color: "#0F9D6B20", borderless: false }}
+      android_ripple={{ color: "rgba(11, 135, 91, 0.12)", borderless: true }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.tabButton,
+        width && width > 0 ? { width } : styles.tabButtonFlex,
         pressed && styles.tabButtonPressed,
       ]}
       testID={testID}
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.activeBackground, activeBackgroundStyle]}
-      />
-      <Animated.View style={[styles.tabContent, contentStyle]}>
+      <Animated.View style={[styles.iconWrap, iconAnimatedStyle]}>
         {icon}
-        <Text
-          maxFontSizeMultiplier={1.15}
-          style={[
-            styles.tabLabel,
-            { color: focused ? ACTIVE_TINT : INACTIVE_TINT },
-          ]}
-        >
-          {label}
-        </Text>
+        {badge !== undefined && badge !== null && badge !== "" && (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>
+              {typeof badge === "number" && badge > 99 ? "99+" : badge}
+            </Text>
+          </View>
+        )}
       </Animated.View>
+
+      <Animated.Text
+        maxFontSizeMultiplier={1.1}
+        numberOfLines={1}
+        style={[
+          styles.tabLabel,
+          {
+            color: focused ? PALETTE.active : PALETTE.inactive,
+            fontFamily: focused ? "Poppins-SemiBold" : "Poppins-Medium",
+          },
+          labelAnimatedStyle,
+        ]}
+      >
+        {label}
+      </Animated.Text>
     </Pressable>
   );
 }
 
-function FloatingTabBar({
-  state,
-  descriptors,
-  navigateToTab,
-}: BottomTabBarProps) {
+function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const [barWidth, setBarWidth] = useState(0);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  const tabCount = state.routes.length;
+  const horizontalPadding = 6;
+  const innerWidth = Math.max(barWidth - horizontalPadding * 2, 0);
+  const tabWidth = tabCount > 0 ? innerWidth / tabCount : 0;
+
+  const activeIndex = useSharedValue(state.index);
+  const keyboardOffset = useSharedValue(0);
+
+  useEffect(() => {
+    activeIndex.value = withSpring(state.index, SPRING_CONFIG);
+  }, [state.index, activeIndex]);
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const showSub = Keyboard.addListener(showEvent, () => {
+      setKeyboardVisible(true);
+      keyboardOffset.value = withTiming(120, { duration: 180 });
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardVisible(false);
+      keyboardOffset.value = withTiming(0, { duration: 220 });
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [keyboardOffset]);
+
+  const handleLayout = (e: LayoutChangeEvent) => {
+    const measuredWidth = e.nativeEvent.layout.width;
+    if (measuredWidth > 0 && measuredWidth !== barWidth) {
+      setBarWidth(measuredWidth);
+    }
+  };
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    width: Math.max(tabWidth - 6, 0),
+    transform: [
+      {
+        translateX: activeIndex.value * tabWidth + 3,
+      },
+    ],
+  }));
+
+  const containerAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: keyboardOffset.value }],
+    opacity: interpolate(keyboardOffset.value, [0, 120], [1, 0]),
+  }));
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.tabBarContainer, { bottom: insets.bottom + 8 }]}
+    <Animated.View
+      pointerEvents={keyboardVisible ? "none" : "box-none"}
+      style={[
+        styles.tabBarContainer,
+        { bottom: Math.max(insets.bottom + 6, 14) },
+        containerAnimatedStyle,
+      ]}
     >
-      <View style={styles.tabBar}>
+      <View onLayout={handleLayout} style={styles.tabBar}>
+        {tabWidth > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.glidingPill, indicatorStyle]}
+          />
+        )}
+
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const { options } = descriptors[route.key];
+
           const label =
             typeof options.tabBarLabel === "string"
               ? options.tabBarLabel
-              : options.title ?? route.name;
+              : (options.title ?? route.name);
+
           const icon = options.tabBarIcon?.({
             focused,
-            color: focused ? ACTIVE_TINT : INACTIVE_TINT,
-            size: 22,
+            color: focused ? PALETTE.active : PALETTE.inactive,
+            size: 21,
           });
+
+          const badge =
+            "tabBarBadge" in options
+              ? (options.tabBarBadge as string | number | undefined)
+              : undefined;
 
           return (
             <FloatingTabButton
               accessibilityLabel={options.tabBarAccessibilityLabel}
+              badge={badge}
               focused={focused}
               icon={icon}
               key={route.key}
               label={label}
               onPress={() => navigateToTab(route.key)}
               testID={options.tabBarButtonTestID}
+              width={tabWidth}
             />
           );
         })}
       </View>
+    </Animated.View>
+  );
+}
+
+function HeaderWrapper() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ paddingTop: insets.top, backgroundColor: PALETTE.headerBg }}>
+      <StatusBar style="light" />
+      <Navbar />
     </View>
   );
 }
@@ -139,14 +256,9 @@ export default function TabLayout() {
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
-        header: () => (
-          <SafeAreaView edges={["top"]} className="bg-[#0F2A24]">
-            <Navbar />
-          </SafeAreaView>
-        ),
-        tabBarActiveTintColor: ACTIVE_TINT,
-        tabBarInactiveTintColor: INACTIVE_TINT,
-        tabBarHideOnKeyboard: true,
+        header: () => <HeaderWrapper />,
+        tabBarActiveTintColor: PALETTE.active,
+        tabBarInactiveTintColor: PALETTE.inactive,
       }}
     >
       <Tabs.Screen
@@ -154,11 +266,7 @@ export default function TabLayout() {
         options={{
           title: "Home",
           tabBarIcon: ({ color, size, focused }) => (
-            <Home
-              size={size}
-              color={color}
-              strokeWidth={focused ? 2.5 : 1.75}
-            />
+            <Home color={color} size={size} strokeWidth={focused ? 2.4 : 1.8} />
           ),
         }}
       />
@@ -167,7 +275,7 @@ export default function TabLayout() {
         options={{
           title: "Hatud",
           tabBarIcon: ({ color, size, focused }) => (
-            <Car size={size} color={color} strokeWidth={focused ? 2.5 : 1.75} />
+            <Car color={color} size={size} strokeWidth={focused ? 2.4 : 1.8} />
           ),
         }}
       />
@@ -177,9 +285,9 @@ export default function TabLayout() {
           title: "Orders",
           tabBarIcon: ({ color, size, focused }) => (
             <Receipt
-              size={size}
               color={color}
-              strokeWidth={focused ? 2.5 : 1.75}
+              size={size}
+              strokeWidth={focused ? 2.4 : 1.8}
             />
           ),
         }}
@@ -190,9 +298,9 @@ export default function TabLayout() {
           title: "Pabakal",
           tabBarIcon: ({ color, size, focused }) => (
             <ShoppingBasket
-              size={size}
               color={color}
-              strokeWidth={focused ? 2.5 : 1.75}
+              size={size}
+              strokeWidth={focused ? 2.4 : 1.8}
             />
           ),
         }}
@@ -202,11 +310,7 @@ export default function TabLayout() {
         options={{
           title: "Account",
           tabBarIcon: ({ color, size, focused }) => (
-            <User
-              size={size}
-              color={color}
-              strokeWidth={focused ? 2.5 : 1.75}
-            />
+            <User color={color} size={size} strokeWidth={focused ? 2.4 : 1.8} />
           ),
         }}
       />
@@ -217,53 +321,78 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   tabBarContainer: {
     position: "absolute",
-    left: 16,
-    right: 16,
+    left: 14,
+    right: 14,
+    zIndex: 50,
   },
   tabBar: {
-    height: 72,
+    width: "100%",
+    height: 68,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    borderRadius: 28,
-    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 6,
+    borderRadius: 34,
+    backgroundColor: PALETTE.surface,
     borderWidth: 1,
-    borderColor: "#E8F1ED",
-    elevation: 12,
-    shadowColor: "#0F2A24",
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
+    borderColor: PALETTE.border,
+    elevation: 16,
+    shadowColor: "#091E18",
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  glidingPill: {
+    position: "absolute",
+    left: 6,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: PALETTE.activePill,
+    borderWidth: 1,
+    borderColor: PALETTE.activePillBorder,
   },
   tabButton: {
-    flex: 1,
     height: 56,
-    marginHorizontal: 2,
-    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
+    borderRadius: 28,
+  },
+  tabButtonFlex: {
+    flex: 1,
+    flexBasis: 0,
   },
   tabButtonPressed: {
-    opacity: 0.72,
+    opacity: 0.78,
+    transform: [{ scale: 0.96 }],
   },
-  activeBackground: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: 20,
-    backgroundColor: "#D9F2E4",
-  },
-  tabContent: {
+  iconWrap: {
+    position: "relative",
     alignItems: "center",
     justifyContent: "center",
+    height: 24,
   },
   tabLabel: {
     marginTop: 2,
-    fontFamily: "Poppins-Medium",
-    fontSize: 10,
+    fontSize: 10.5,
+    letterSpacing: 0.1,
+  },
+  badge: {
+    position: "absolute",
+    top: -4,
+    right: -10,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    backgroundColor: PALETTE.badgeBg,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: "#FFFFFF",
+  },
+  badgeText: {
+    color: "#FFFFFF",
+    fontSize: 9,
+    fontFamily: "Poppins-SemiBold",
+    lineHeight: 11,
   },
 });
