@@ -80,7 +80,7 @@ export default function Navbar() {
   }));
 
   return (
-    <View className="w-full bg-[#1d7e4f] px-4 pt-3 pb-4 gap-3">
+    <View className="w-full bg-white px-4 pt-3 pb-4 gap-3">
       {/* header row */}
       <View className="flex-row items-center justify-between">
         <View className="flex-row gap-2 items-center">
@@ -89,10 +89,10 @@ export default function Navbar() {
             className="w-10 h-10 rounded-full"
           />
           <View>
-            <Text className="text-xl text-slate-200 font-poppins-bold">
+            <Text className="text-xl text-slate-900 font-poppins-bold">
               Cartman
             </Text>
-            <Text className="text-xs font-poppins-medium text-[#8CE052]">
+            <Text className="text-xs font-poppins-medium text-[#0B875B]">
               San Jose, Antique
             </Text>
           </View>
@@ -104,15 +104,15 @@ export default function Navbar() {
               accessibilityRole="button"
               accessibilityLabel="Notifications"
               onPress={() => router.push("/notification")}
-              className="h-10 w-10 items-center justify-center rounded-full bg-white/10 active:opacity-80"
+              className="h-10 w-10 items-center justify-center rounded-full bg-slate-100 active:opacity-80"
             >
               <Ionicons
                 name="notifications-outline"
                 size={22}
-                color="#E2E8F0"
+                color="#334155"
               />
               {hasUnread && (
-                <View className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border border-[#1d7e4f] bg-[#8CE052]" />
+                <View className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border border-white bg-[#0F9D6B]" />
               )}
             </Pressable>
             <Pressable
