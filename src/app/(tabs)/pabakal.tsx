@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useNavigation, useRouter } from "expo-router";
 import { useLayoutEffect, useMemo, useState } from "react";
 
+import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
 import {
   FlatList,
   Image,
@@ -30,6 +31,7 @@ export default function Pabakal() {
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
   const navigation = useNavigation();
+  const tabPadding = useTabBarPadding();
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false });
@@ -126,7 +128,9 @@ export default function Pabakal() {
         data={visible}
         keyExtractor={(p) => p._id}
         contentContainerClassName="gap-3 px-4"
-        contentContainerStyle={{ paddingBottom: count > 0 ? 110 : 24 }}
+        contentContainerStyle={{
+          paddingBottom: tabPadding + (count > 0 ? 64 : 0),
+        }}
         ListHeaderComponent={
           <Text className="pb-1 text-base font-poppins-bold text-slate-900">
             San Jose Flash Deals & Essentials
@@ -238,7 +242,10 @@ export default function Pabakal() {
 
       {/* cart bar */}
       {count > 0 && (
-        <View className="absolute bottom-3 left-4 right-4 flex-row items-center justify-between rounded-2xl bg-[#14633c] px-4 py-3">
+        <View
+          className="absolute left-4 right-4 flex-row items-center justify-between rounded-2xl bg-[#14633c] px-4 py-3"
+          style={{ bottom: tabPadding - 4 }}
+        >
           <Text className="text-sm font-poppins-semibold text-white">
             {count} item{count > 1 ? "s" : ""} added • ₱{subtotal}
           </Text>
