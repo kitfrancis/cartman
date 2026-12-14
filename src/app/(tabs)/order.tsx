@@ -1,7 +1,8 @@
+import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import { FlatList, Pressable, Text, View } from "react-native";
-import { api } from "../../../convex/_generated/api"; // adjust path if needed
+import { api } from "../../../convex/_generated/api";
 
 const STATUS: Record<string, { label: string; color: string }> = {
   placed: { label: "Finding rider", color: "#F59E0B" },
@@ -16,13 +17,15 @@ export default function Orders() {
   const router = useRouter();
   const orders = useQuery(api.order.listMine) ?? [];
   const cancel = useMutation(api.order.cancel);
+  const tabPadding = useTabBarPadding();
 
   return (
     <View className="flex-1 bg-slate-50">
       <FlatList
         data={orders}
         keyExtractor={(o) => o._id}
-        contentContainerClassName="gap-3 p-4"
+        contentContainerClassName="gap-3 px-4 pt-4"
+        contentContainerStyle={{ paddingBottom: tabPadding }}
         ListHeaderComponent={
           <Pressable
             onPress={() => router.push("/new-order")}
