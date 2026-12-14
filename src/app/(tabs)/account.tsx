@@ -1,3 +1,4 @@
+import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
 import { useClerk } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useConvexAuth, useQuery } from "convex/react";
@@ -43,6 +44,7 @@ export default function Account() {
   const displayEmail =
     user?.email ?? clerkUser?.primaryEmailAddress?.emailAddress;
   const phone = clerkUser?.primaryPhoneNumber?.phoneNumber;
+  const tabPadding = useTabBarPadding();
 
   const handleSignOut = async () => {
     setLogoutError("");
