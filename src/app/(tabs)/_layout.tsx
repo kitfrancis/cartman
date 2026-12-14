@@ -195,16 +195,16 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
           >
             {/* glow */}
             <View
-              className="absolute rounded-[32px] bg-[#34D399]/30"
+              className="absolute rounded-[30px] bg-[#34D399]/30"
               style={{
-                top: -4,
-                left: -4,
-                right: -4,
-                bottom: -4,
+                top: -2,
+                left: -2,
+                right: -2,
+                bottom: -2,
                 shadowColor: "#0B875B",
-                shadowOpacity: 0.5,
-                shadowRadius: 14,
-                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.4,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 2 },
               }}
             />
             {/* gradient pill */}
@@ -263,8 +263,8 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
 function HeaderWrapper() {
   const insets = useSafeAreaInsets();
   return (
-    <View className="bg-[#167947]" style={{ paddingTop: insets.top }}>
-      <StatusBar style="light" />
+    <View className="bg-white" style={{ paddingTop: insets.top }}>
+      <StatusBar style="dark" />
       <Navbar />
     </View>
   );
