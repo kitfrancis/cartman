@@ -1,4 +1,5 @@
 import HatudMap from "@/components/HatudMap";
+import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
 import {
   loadHatudPlaces,
   storeHatudPlaces,
@@ -114,6 +115,7 @@ async function labelFor(c: LngLat): Promise<string | null> {
 }
 
 async function nominatimLabel(c: LngLat): Promise<string | null> {
+  const tabPadding = useTabBarPadding();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 6000);
   try {
