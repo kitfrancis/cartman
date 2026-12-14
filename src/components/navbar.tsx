@@ -154,26 +154,26 @@ export default function Navbar() {
         accessibilityRole="button"
         accessibilityLabel="Select delivery barangay"
         onPress={openSheet}
-        className="flex-row items-center gap-3 rounded-xl border border-white/10 bg-white/10 px-3 py-2 active:opacity-80"
+        className="flex-row items-center gap-3 rounded-xl border border-[#BCE8D3] bg-[#E8F7EF] px-3 py-2 active:opacity-80"
       >
-        <View className="h-7 w-7 items-center justify-center rounded-full bg-green-800">
-          <Ionicons name="location-sharp" size={16} color="#8CE052" />
+        <View className="h-7 w-7 items-center justify-center rounded-full bg-[#0F9D6B]">
+          <Ionicons name="location-sharp" size={16} color="#FFFFFF" />
         </View>
 
         <View className="flex-1">
-          <Text className="text-xs font-poppins text-slate-300">
+          <Text className="text-xs font-poppins text-slate-500">
             Deliver to San Jose de Buenavista
           </Text>
           <Text
             numberOfLines={1}
-            className="text-sm font-poppins-semibold text-slate-100"
+            className="text-sm font-poppins-semibold text-slate-900"
           >
             {selected.name} • ₱{selected.fee} fee • {selected.eta} min
           </Text>
         </View>
 
         <Animated.View style={chevronStyle}>
-          <Ionicons name="chevron-down" size={18} color="#8CE052" />
+          <Ionicons name="chevron-down" size={18} color="#0F9D6B" />
         </Animated.View>
       </Pressable>
 
