@@ -8,7 +8,6 @@ import {
   LayoutChangeEvent,
   Platform,
   Pressable,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -25,15 +24,10 @@ type TabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>
 >[0];
 
+// Only values that must be passed as props (icon colors, tab options)
 const PALETTE = {
-  headerBg: "#167947",
   active: "#0B875B",
-  activePill: "#E3F6ED",
-  activePillBorder: "#BCE8D3",
   inactive: "#64748B",
-  surface: "#FFFFFF",
-  border: "#DCEAE3",
-  badgeBg: "#EF4444",
 };
 
 const SPRING_CONFIG = {
@@ -42,10 +36,11 @@ const SPRING_CONFIG = {
   mass: 0.85,
 };
 
+const BAR_PADDING = 6;
+
 type FloatingTabButtonProps = {
   label: string;
   focused: boolean;
-  width?: number;
   badge?: string | number;
   icon?: React.ReactNode;
   accessibilityLabel?: string;
@@ -56,7 +51,6 @@ type FloatingTabButtonProps = {
 function FloatingTabButton({
   label,
   focused,
-  width,
   badge,
   icon,
   accessibilityLabel,
@@ -83,6 +77,8 @@ function FloatingTabButton({
     ],
   }));
 
+  const hasBadge = badge !== undefined && badge !== null && badge !== "";
+
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
@@ -90,18 +86,17 @@ function FloatingTabButton({
       accessibilityState={{ selected: focused }}
       android_ripple={{ color: "rgba(11, 135, 91, 0.12)", borderless: true }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.tabButton,
-        width && width > 0 ? { width } : styles.tabButtonFlex,
-        pressed && styles.tabButtonPressed,
-      ]}
       testID={testID}
+      className="h-14 flex-1 items-center justify-center rounded-[28px] active:scale-95 active:opacity-80"
     >
-      <Animated.View style={[styles.iconWrap, iconAnimatedStyle]}>
+      <Animated.View
+        style={iconAnimatedStyle}
+        className="relative h-6 items-center justify-center"
+      >
         {icon}
-        {badge !== undefined && badge !== null && badge !== "" && (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>
+        {hasBadge && (
+          <View className="absolute -right-[10px] -top-1 h-4 min-w-4 items-center justify-center rounded-full border-[1.5px] border-white bg-[#EF4444] px-1">
+            <Text className="text-[9px] leading-[11px] font-poppins-semibold text-white">
               {typeof badge === "number" && badge > 99 ? "99+" : badge}
             </Text>
           </View>
@@ -111,14 +106,12 @@ function FloatingTabButton({
       <Animated.Text
         maxFontSizeMultiplier={1.1}
         numberOfLines={1}
-        style={[
-          styles.tabLabel,
-          {
-            color: focused ? PALETTE.active : PALETTE.inactive,
-            fontFamily: focused ? "Poppins-SemiBold" : "Poppins-Medium",
-          },
-          labelAnimatedStyle,
-        ]}
+        style={labelAnimatedStyle}
+        className={`mt-0.5 text-[10.5px] tracking-[0.1px] ${
+          focused
+            ? "font-poppins-semibold text-[#0B875B]"
+            : "font-poppins-medium text-[#64748B]"
+        }`}
       >
         {label}
       </Animated.Text>
@@ -132,8 +125,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
   const tabCount = state.routes.length;
-  const horizontalPadding = 6;
-  const innerWidth = Math.max(barWidth - horizontalPadding * 2, 0);
+  const innerWidth = Math.max(barWidth - BAR_PADDING * 2, 0);
   const tabWidth = tabCount > 0 ? innerWidth / tabCount : 0;
 
   const activeIndex = useSharedValue(state.index);
@@ -173,11 +165,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
 
   const indicatorStyle = useAnimatedStyle(() => ({
     width: Math.max(tabWidth - 6, 0),
-    transform: [
-      {
-        translateX: activeIndex.value * tabWidth + 3,
-      },
-    ],
+    transform: [{ translateX: activeIndex.value * tabWidth + 3 }],
   }));
 
   const containerAnimatedStyle = useAnimatedStyle(() => ({
@@ -188,17 +176,21 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
   return (
     <Animated.View
       pointerEvents={keyboardVisible ? "none" : "box-none"}
+      className="absolute left-[14px] right-[14px] z-50"
       style={[
-        styles.tabBarContainer,
         { bottom: Math.max(insets.bottom + 6, 14) },
         containerAnimatedStyle,
       ]}
     >
-      <View onLayout={handleLayout} style={styles.tabBar}>
+      <View
+        onLayout={handleLayout}
+        className="h-[68px] w-full flex-row items-center rounded-[34px] border border-[#DCEAE3] bg-white px-[6px] shadow-xl shadow-[#091E18]/20"
+      >
         {tabWidth > 0 && (
           <Animated.View
             pointerEvents="none"
-            style={[styles.glidingPill, indicatorStyle]}
+            style={indicatorStyle}
+            className="absolute left-[6px] h-[54px] rounded-[27px] border border-[#BCE8D3] bg-[#E3F6ED]"
           />
         )}
 
@@ -232,7 +224,6 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
               label={label}
               onPress={() => navigateToTab(route.key)}
               testID={options.tabBarButtonTestID}
-              width={tabWidth}
             />
           );
         })}
@@ -244,7 +235,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
 function HeaderWrapper() {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: insets.top, backgroundColor: PALETTE.headerBg }}>
+    <View className="bg-[#167947]" style={{ paddingTop: insets.top }}>
       <StatusBar style="light" />
       <Navbar />
     </View>
@@ -283,6 +274,7 @@ export default function TabLayout() {
         name="order"
         options={{
           title: "Orders",
+          tabBarBadge: 2, // replace with your active order count, undefined hides it
           tabBarIcon: ({ color, size, focused }) => (
             <Receipt
               color={color}
@@ -317,82 +309,3 @@ export default function TabLayout() {
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  tabBarContainer: {
-    position: "absolute",
-    left: 14,
-    right: 14,
-    zIndex: 50,
-  },
-  tabBar: {
-    width: "100%",
-    height: 68,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 6,
-    borderRadius: 34,
-    backgroundColor: PALETTE.surface,
-    borderWidth: 1,
-    borderColor: PALETTE.border,
-    elevation: 16,
-    shadowColor: "#091E18",
-    shadowOpacity: 0.14,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-  },
-  glidingPill: {
-    position: "absolute",
-    left: 6,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: PALETTE.activePill,
-    borderWidth: 1,
-    borderColor: PALETTE.activePillBorder,
-  },
-  tabButton: {
-    height: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 28,
-  },
-  tabButtonFlex: {
-    flex: 1,
-    flexBasis: 0,
-  },
-  tabButtonPressed: {
-    opacity: 0.78,
-    transform: [{ scale: 0.96 }],
-  },
-  iconWrap: {
-    position: "relative",
-    alignItems: "center",
-    justifyContent: "center",
-    height: 24,
-  },
-  tabLabel: {
-    marginTop: 2,
-    fontSize: 10.5,
-    letterSpacing: 0.1,
-  },
-  badge: {
-    position: "absolute",
-    top: -4,
-    right: -10,
-    minWidth: 16,
-    height: 16,
-    paddingHorizontal: 4,
-    borderRadius: 8,
-    backgroundColor: PALETTE.badgeBg,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1.5,
-    borderColor: "#FFFFFF",
-  },
-  badgeText: {
-    color: "#FFFFFF",
-    fontSize: 9,
-    fontFamily: "Poppins-SemiBold",
-    lineHeight: 11,
-  },
-});
