@@ -1,3 +1,4 @@
+import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -72,6 +73,7 @@ export default function Home() {
   const [slide, setSlide] = useState(0);
 
   const [refreshing, setRefreshing] = useState(false);
+  const tabPadding = useTabBarPadding();
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -86,10 +88,12 @@ export default function Home() {
     <View className="flex-1 bg-slate-50">
       <ScrollView
         className="flex-1 bg-slate-50"
-        contentContainerClassName="p-4 pb-10"
+        contentContainerClassName="p-4"
+        contentContainerStyle={{ paddingBottom: tabPadding }}
         showsVerticalScrollIndicator={false}
         decelerationRate="normal"
         overScrollMode="never"
+
         scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
