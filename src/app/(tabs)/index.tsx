@@ -31,6 +31,51 @@ const SpotsCategories = [
   "Dimsum",
 ];
 
+const QUICK = [
+  { label: "Combo-Route Bundle", icon: "flash", color: "#F97316" },
+  { label: "Tricycle to Gaisano", icon: "car-outline", color: "#0B875B" },
+  { label: "50% Off", icon: "flame", color: "#EF4444" },
+] as const;
+
+const SERVICES = [
+  {
+    title: "Hatud Ride",
+    sub: "Tricycle • Jeep • Van",
+    tag: "FROM ₱15",
+    icon: "car-outline",
+    color: "#0B875B",
+    bg: "bg-emerald-50",
+    href: "/hatud",
+  },
+  {
+    title: "Pabakal Market",
+    sub: "Tinda & Sari-Sari",
+    tag: "LIVE SCALE",
+    icon: "basket-outline",
+    color: "#B45309",
+    bg: "bg-amber-50",
+    href: "/pabakal",
+  },
+  {
+    title: "Food & Cafés",
+    sub: "Local San Jose Dining",
+    tag: "OPEN NOW",
+    icon: "restaurant-outline",
+    color: "#EA580C",
+    bg: "bg-orange-50",
+    href: "/",
+  },
+  {
+    title: "Custom Errand",
+    sub: "Padala / Pasabuy",
+    tag: "ANY STALL",
+    icon: "cube-outline",
+    color: "#2563EB",
+    bg: "bg-blue-50",
+    href: "/pabakal",
+  },
+] as const;
+
 type Deal = {
   id: string;
   store: string;
