@@ -190,7 +190,7 @@ const SERVICES = [
     icon: "calendar-outline",
     color: "#2563EB",
     bg: "bg-blue-50",
-    href: "/hatud-later",
+    href: "/hatud?mode=later",
   },
 ] as const;
 
