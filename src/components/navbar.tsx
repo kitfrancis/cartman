@@ -169,14 +169,11 @@ export default function Navbar() {
         </View>
 
         <View className="flex-1">
-          <Text className="text-xs font-poppins text-slate-500">
-            Deliver to San Jose de Buenavista
-          </Text>
           <Text
             numberOfLines={1}
             className="text-sm font-poppins-semibold text-slate-900"
           >
-            {selected.name} • ₱{selected.fee} fee • {selected.eta} min
+            {selected.name} • ₱{selected.fee} • {selected.eta}m
           </Text>
         </View>
 
