@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import {
   Image,
   ImageSourcePropType,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
