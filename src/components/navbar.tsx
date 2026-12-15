@@ -116,7 +116,7 @@ export default function Navbar() {
                 color="#334155"
               />
               {hasUnread && (
-                <View className="absolute -right-1 -top-1 h-4 min-w-4 items-center justify-center rounded-full bg-[#0B875B] px-1">
+                <View className="absolute right-1 top-1 h-4 min-w-4 items-center justify-center rounded-full bg-[#0B875B] px-1">
                   <Text className="text-[9px] leading-[11px] font-poppins-semibold text-white">
                     {(unreadCount ?? 0) > 9 ? "9+" : unreadCount}
                   </Text>
