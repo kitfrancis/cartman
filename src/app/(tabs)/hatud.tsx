@@ -837,7 +837,7 @@ export default function Hatud() {
                       <View className="h-3 w-3 rounded-full bg-green-500" />
                       <Text
                         numberOfLines={1}
-                        className={`flex-1 font-poppins ${
+                        className={`flex-1 font-poppins-bold ${
                           pickup ? "text-slate-800" : "text-slate-400"
                         } ${active === "pickup" ? "font-poppins-medium" : ""}`}
                       >
