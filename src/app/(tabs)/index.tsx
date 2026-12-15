@@ -9,7 +9,7 @@ import {
   RefreshControl,
   ScrollView,
   Text,
-  View
+  View,
 } from "react-native";
 
 import { useState } from "react";
@@ -30,6 +30,20 @@ const SpotsCategories = [
   "Restobar",
   "Dimsum",
 ];
+
+type MenuItem = { id: string; name: string; desc: string; price: number };
+type Spot = {
+  id: string;
+  name: string;
+  category: string;
+  cuisine: string;
+  addr: string;
+  rating: number;
+  fee: number;
+  eta: string;
+  best: string;
+  menu: MenuItem[];
+};
 
 const QUICK = [
   { label: "Combo-Route Bundle", icon: "flash", color: "#F97316" },
