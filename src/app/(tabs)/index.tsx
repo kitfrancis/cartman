@@ -621,40 +621,6 @@ export default function Home() {
             </View>
           ))}
 
-          {itemCount > 0 && (
-            <View
-              className="absolute left-4 right-4 flex-row items-center gap-3 rounded-2xl bg-[#0F2A1E] px-3 py-3"
-              style={{ bottom: tabPadding }}
-            >
-              <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#0B875B]">
-                <Ionicons name="bag-handle-outline" size={20} color="#fff" />
-              </View>
-              <View className="flex-1">
-                <Text
-                  className="font-poppins-bold text-sm text-white"
-                  numberOfLines={1}
-                >
-                  Combo-Route • {itemCount} {itemCount === 1 ? "item" : "items"}{" "}
-                  • ₱{total}
-                </Text>
-                <Text
-                  className="font-poppins-medium text-[11px] text-emerald-400"
-                  numberOfLines={1}
-                >
-                  ₱20 Combo-Route delivery discount
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => router.push("/order")}
-                className="rounded-xl bg-[#0B875B] px-4 py-2.5 active:opacity-80"
-              >
-                <Text className="font-poppins-bold text-xs text-white">
-                  Checkout →
-                </Text>
-              </Pressable>
-            </View>
-          )}
-
           <Modal
             visible={!!menuSpot}
             transparent
@@ -758,6 +724,39 @@ export default function Home() {
           </Modal>
         </View>
       </ScrollView>
+      {itemCount > 0 && (
+        <View
+          className="absolute left-4 right-4 flex-row items-center gap-3 rounded-2xl bg-[#0F2A1E] px-3 py-3"
+          style={{ bottom: tabPadding }}
+        >
+          <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#0B875B]">
+            <Ionicons name="bag-handle-outline" size={20} color="#fff" />
+          </View>
+          <View className="flex-1">
+            <Text
+              className="font-poppins-bold text-sm text-white"
+              numberOfLines={1}
+            >
+              Combo-Route • {itemCount} {itemCount === 1 ? "item" : "items"} • ₱
+              {total}
+            </Text>
+            <Text
+              className="font-poppins-medium text-[11px] text-emerald-400"
+              numberOfLines={1}
+            >
+              ₱20 Combo-Route delivery discount
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => router.push("/order")}
+            className="rounded-xl bg-[#0B875B] px-4 py-2.5 active:opacity-80"
+          >
+            <Text className="font-poppins-bold text-xs text-white">
+              Checkout →
+            </Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
