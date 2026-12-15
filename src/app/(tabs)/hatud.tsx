@@ -9,6 +9,7 @@ import {
 import { useAuth } from "@clerk/expo";
 import type { LngLat } from "@maplibre/maplibre-react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
+import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -26,11 +27,13 @@ import {
   Clock,
   CreditCard,
   LocateFixed,
+  MapPin,
   MapPinOff,
   MessageCircle,
   Navigation,
   Phone,
   Plus,
+  Search,
   ShieldCheck,
   Star,
   UserRound,
@@ -47,7 +50,10 @@ import {
   type ReactNode,
 } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   AppState,
+  KeyboardAvoidingView,
   Linking,
   Modal,
   Platform,
@@ -113,6 +119,14 @@ function distanceKm(a: LngLat, b: LngLat) {
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
 
+// Light tap feedback (no-op on platforms without haptics)
+const tap = () => {
+  if (Platform.OS !== "web") void Haptics.selectionAsync();
+};
+const notify = (type: Haptics.NotificationFeedbackType) => {
+  if (Platform.OS !== "web") void Haptics.notificationAsync(type);
+};
+
 /* ---------- Hatud Later scheduling (Asia/Manila = UTC+8, no DST) ---------- */
 
 type Mode = "now" | "later";
@@ -120,6 +134,7 @@ type SafetyStep = "overview" | "selfie" | "camera";
 
 const MANILA_MS = 8 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
 const MIN_LEAD_MS = 2 * 60 * 60 * 1000; // book at least 2 hours ahead
 const CANCEL_BEFORE_MS = 60 * 60 * 1000; // free cancel until 1 hour before pickup
 const STEP_MS = 30 * 60 * 1000; // pickup slots every 30 minutes
@@ -280,6 +295,37 @@ type PressableScaleProps = Omit<PressableProps, "children"> & {
   children?: ReactNode;
 };
 
+type SearchResult = HatudPlace & { sub: string };
+
+async function searchPlaces(
+  q: string,
+  signal: AbortSignal,
+): Promise<SearchResult[]> {
+  const [lng, lat] = [121.9415, 10.7467];
+  const d = 0.25; // ~25 km box around San Jose
+  const url =
+    `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=ph` +
+    `&accept-language=en&bounded=1&viewbox=${lng - d},${lat + d},${lng + d},${lat - d}` +
+    `&q=${encodeURIComponent(q)}`;
+  const res = await fetch(url, {
+    signal,
+    headers: { "User-Agent": "CartmanApp/1.0 (student project)" },
+  });
+  if (!res.ok) throw new Error(`Search failed: ${res.status}`);
+  const rows: any[] = await res.json();
+  return rows.map((r) => {
+    const parts = String(r.display_name)
+      .split(",")
+      .map((s) => s.trim());
+    return {
+      id: String(r.place_id),
+      name: r.name || parts[0],
+      sub: parts.slice(1, 3).join(", "),
+      coordinate: [parseFloat(r.lon), parseFloat(r.lat)] as LngLat,
+    };
+  });
+}
+
 // Pressable that springs down slightly while pressed.
 function PressableScale({
   containerClassName,
@@ -399,7 +445,12 @@ export default function Hatud() {
     minutes: number;
   } | null>(null);
 
-  // Hatud Now / Hatud Later
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const searchActive = query.trim().length >= 3;
+
   const [mode, setMode] = useState<Mode>(
     modeParam === "later" ? "later" : "now",
   );
@@ -413,26 +464,21 @@ export default function Hatud() {
   const [safetyAgreed, setSafetyAgreed] = useState(false);
   const [safetyError, setSafetyError] = useState<string | null>(null);
   const [capturingSelfie, setCapturingSelfie] = useState(false);
-  // Advance Booking intro (shown the first time Later is opened this session)
   const [introVisible, setIntroVisible] = useState(false);
   const introSeen = useRef(false);
-  // Confirmed schedule
   const [scheduleDay, setScheduleDay] = useState<number | null>(null);
   const [scheduleTime, setScheduleTime] = useState<number | null>(null);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
-  // "Choose date and time" sheet (draft values until Confirm time)
   const [scheduleSheetVisible, setScheduleSheetVisible] = useState(false);
   const [draftDay, setDraftDay] = useState<number | null>(null);
   const [draftTime, setDraftTime] = useState<number | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [openField, setOpenField] = useState<"date" | "time" | null>(null);
   const schedulePrompted = useRef(false);
-  // Fare and pickup time frozen at the moment the ride was scheduled (Price-Lock)
   const [lock, setLock] = useState<{ fare: number; pickupAt: number } | null>(
     null,
   );
 
-  // Home screen card opens this screen with ?mode=later
   useEffect(() => {
     if (modeParam === "later") {
       setMode("later");
@@ -473,13 +519,42 @@ export default function Hatud() {
     };
   }, [isLoaded, isSignedIn, userId]);
 
-  // Keep the clock fresh while Later is open so expired slots disappear
   useEffect(() => {
     if (mode !== "later") return;
     setClock(Date.now());
     const id = setInterval(() => setClock(Date.now()), 30_000);
     return () => clearInterval(id);
   }, [mode]);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3) {
+      setResults([]);
+      setSearching(false);
+      setSearchError(null);
+      return;
+    }
+    const controller = new AbortController();
+    setSearching(true);
+    const t = setTimeout(() => {
+      searchPlaces(q, controller.signal)
+        .then((r) => {
+          setResults(r);
+          setSearchError(null);
+        })
+        .catch((e: unknown) => {
+          if ((e as Error)?.name === "AbortError") return;
+          setSearchError("Couldn't search. Check your connection.");
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setSearching(false);
+        });
+    }, 600);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
+  }, [query]);
 
   const later = mode === "later";
   const todayStart = manilaDayStart(clock);
@@ -492,7 +567,24 @@ export default function Hatud() {
     [todayStart, clock],
   );
 
-  // Confirmed selection (resets automatically if it falls under the 2h rule)
+  const presets = useMemo(() => {
+    const soonest = earliestPickup(clock);
+    const at = (dayOffset: number, hour: number) =>
+      todayStart + dayOffset * DAY_MS + hour * HOUR_MS;
+    const list = [
+      { label: "In 2 hours", ts: soonest },
+      { label: "Tonight 7 PM", ts: at(0, 19) },
+      { label: "Tomorrow 7 AM", ts: at(1, 7) },
+      { label: "Tomorrow 5 PM", ts: at(1, 17) },
+    ];
+    const seen = new Set<number>();
+    return list.filter((p) => {
+      if (p.ts < soonest || seen.has(p.ts)) return false;
+      seen.add(p.ts);
+      return true;
+    });
+  }, [clock, todayStart]);
+
   const activeDay =
     scheduleDay !== null && dayOptions.includes(scheduleDay)
       ? scheduleDay
@@ -503,7 +595,6 @@ export default function Hatud() {
       ? scheduleTime
       : null;
 
-  // Draft selection inside the sheet
   const draftActiveDay =
     draftDay !== null && dayOptions.includes(draftDay)
       ? draftDay
@@ -519,7 +610,6 @@ export default function Hatud() {
       ? `${dayName(manilaDayStart(shownPickupAt), todayStart)}, ${fmtDate(shownPickupAt)} • ${fmtTime(shownPickupAt)}`
       : null;
 
-  // Opens the sheet with the earliest slot (now + 2h) already selected
   const openScheduleSheet = useCallback(() => {
     if (booked) return;
     const now = Date.now();
@@ -533,7 +623,7 @@ export default function Hatud() {
   }, [booked, pickupAt]);
 
   const pickDraftDay = (d: number) => {
-    // keep the same time of day if it's still allowed on the new date
+    tap();
     const offset =
       draftPickupAt !== null
         ? draftPickupAt - manilaDayStart(draftPickupAt)
@@ -549,18 +639,28 @@ export default function Hatud() {
   };
 
   const pickDraftTime = (t: number) => {
+    tap();
     setDraftTime(t);
+    setDraftError(null);
+    setOpenField(null);
+  };
+
+  const pickPreset = (ts: number) => {
+    tap();
+    setDraftDay(manilaDayStart(ts));
+    setDraftTime(ts);
     setDraftError(null);
     setOpenField(null);
   };
 
   const confirmSchedule = () => {
     if (draftPickupAt === null) {
+      notify(Haptics.NotificationFeedbackType.Error);
       setDraftError("Select a date and time.");
       return;
     }
-    // Re-check at tap time: the sheet may have been open for a while
     if (draftPickupAt < earliestPickup(Date.now())) {
+      notify(Haptics.NotificationFeedbackType.Error);
       setClock(Date.now());
       setDraftTime(null);
       setDraftError(
@@ -568,6 +668,7 @@ export default function Hatud() {
       );
       return;
     }
+    tap();
     setScheduleDay(manilaDayStart(draftPickupAt));
     setScheduleTime(draftPickupAt);
     setScheduleError(null);
@@ -596,7 +697,6 @@ export default function Hatud() {
     };
   }, [destination]);
 
-  // Drop stale route data so the fare never uses the previous route's distance
   useEffect(() => {
     setRouteInfo(null);
     if (!pickup || !destination) {
@@ -605,7 +705,6 @@ export default function Hatud() {
     }
   }, [pickup, destination]);
 
-  // straight-line distance x1.3 to approximate road distance
   const km =
     pickup && destination
       ? (routeInfo?.km ?? distanceKm(pickup, destination) * 1.3)
@@ -619,8 +718,8 @@ export default function Hatud() {
         ? Math.max(2, Math.round(routeInfo.minutes))
         : Math.max(2, Math.round((km / 25) * 60));
   const routeMode = km !== null && fare !== null && etaMin !== null;
+  const fareIsEstimate = routeMode && !routeInfo && !booked;
 
-  // Once pickup + destination are set in Later mode, ask for the date and time
   useEffect(() => {
     if (!routeMode || !later) {
       schedulePrompted.current = false;
@@ -770,6 +869,7 @@ export default function Hatud() {
         ...places.recent.filter((recent) => recent.id !== recentId),
       ].slice(0, 5),
     }));
+    notify(Haptics.NotificationFeedbackType.Success);
     setSavePlaceVisible(false);
     setNewPlaceName("");
     setSavePlaceError(null);
@@ -790,6 +890,8 @@ export default function Hatud() {
   };
 
   const selectPlace = (place: HatudPlace) => {
+    tap();
+    setQuery("");
     setPendingDestination(null);
     setConfirmDestinationVisible(false);
     setDestination(place.coordinate);
@@ -805,7 +907,26 @@ export default function Hatud() {
     }));
   };
 
+  // A search result sets whichever field is currently active
+  const pickSearchResult = (r: SearchResult) => {
+    if (active === "pickup") {
+      tap();
+      setQuery("");
+      setResults([]);
+      pickupChosen.current = true;
+      locationErrorShown.current = false;
+      setLocationError(null);
+      setPickup(r.coordinate);
+      setFocus(r.coordinate);
+      setActive("destination");
+    } else {
+      setResults([]);
+      selectPlace({ id: r.id, name: r.name, coordinate: r.coordinate });
+    }
+  };
+
   const swapPoints = () => {
+    tap();
     pickupChosen.current = true;
     setPickup(destination);
     setDestination(pickup);
@@ -985,6 +1106,7 @@ export default function Hatud() {
     const from: LngLat = pickup ?? [121.9415, 10.7467];
     const to: LngLat = destination ?? [121.949, 10.753];
     pickupChosen.current = true;
+    setQuery("");
     setPickup(from);
     setDestination(to);
     setFocus(from);
@@ -1030,6 +1152,7 @@ export default function Hatud() {
         : "Driver arrived";
 
   const onMapPress = (p: LngLat) => {
+    setQuery("");
     if (active === "pickup") {
       pickupChosen.current = true;
       locationErrorShown.current = false;
@@ -1046,6 +1169,7 @@ export default function Hatud() {
   const confirmMapDestination = () => {
     if (!pendingDestination) return;
 
+    tap();
     setDestination(pendingDestination);
     setFocus(pendingDestination);
     setPendingDestination(null);
@@ -1059,18 +1183,39 @@ export default function Hatud() {
     setActive("destination");
   };
 
+  const cancelBooking = () => {
+    setScheduleError(null);
+    setBooked(false);
+    setLock(null);
+  };
+
+  const askToCancel = () => {
+    const title = later ? "Cancel scheduled ride?" : "Cancel this request?";
+    const message = later
+      ? "No charge, since it's more than 1 hour before pickup."
+      : "We'll stop looking for a driver.";
+
+    if (Platform.OS === "web") {
+      if (globalThis.confirm?.(`${title}\n${message}`)) cancelBooking();
+      return;
+    }
+    Alert.alert(title, message, [
+      { text: "Keep ride", style: "cancel" },
+      { text: "Cancel ride", style: "destructive", onPress: cancelBooking },
+    ]);
+  };
+
   const onBookPress = () => {
     if (booked) {
       // Free cancellation ends 1 hour before a scheduled pickup
       if (later && lock && lock.pickupAt - Date.now() < CANCEL_BEFORE_MS) {
+        notify(Haptics.NotificationFeedbackType.Error);
         setScheduleError(
           "Free cancellation ended 1 hour before pickup. Please contact your driver.",
         );
         return;
       }
-      setScheduleError(null);
-      setBooked(false);
-      setLock(null);
+      askToCancel();
       return;
     }
     if (!isLoaded) return;
@@ -1115,6 +1260,7 @@ export default function Hatud() {
     if (later && fare !== null && pickupAt !== null) {
       setLock({ fare, pickupAt });
     }
+    notify(Haptics.NotificationFeedbackType.Success);
     setBooked(true);
   };
 
@@ -1187,6 +1333,16 @@ export default function Hatud() {
     setIntroVisible(false);
   };
 
+  const bookLabel = booked
+    ? "Cancel ride"
+    : isLoaded && !isSignedIn
+      ? "Sign in to book"
+      : later
+        ? pickupAt === null
+          ? "Choose pickup time"
+          : `Schedule ${RATES[vehicle].label} • ${fmtDate(pickupAt)}, ${fmtTime(pickupAt)} • ₱${fare}`
+        : `Book ${RATES[vehicle].label} • ₱${fare}`;
+
   return (
     <View className="flex-1">
       <HatudMap
@@ -1202,23 +1358,50 @@ export default function Hatud() {
         <Animated.View
           entering={FadeInDown.duration(250)}
           exiting={FadeOutUp.duration(150)}
-          className="absolute left-4 right-4 z-10 flex-row items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-3"
+          className="absolute left-4 right-4 z-10 gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-3"
           style={{ top: insets.top + 8 }}
         >
-          <View className="h-8 w-8 items-center justify-center rounded-full bg-rose-100">
-            <MapPinOff size={16} color="#E11D48" />
+          <View className="flex-row items-center gap-3">
+            <View className="h-8 w-8 items-center justify-center rounded-full bg-rose-100">
+              <MapPinOff size={16} color="#E11D48" />
+            </View>
+            <Text className="flex-1 font-poppins-medium text-sm text-slate-900">
+              {locationError}
+            </Text>
           </View>
-          <Text className="flex-1 font-poppins-medium text-sm text-slate-900">
-            {locationError}
-          </Text>
-          <PressableScale
-            onPress={() => {
-              void openLocationSettings();
-            }}
-            className="rounded-full bg-rose-600 px-4 py-2"
-          >
-            <Text className="font-poppins-bold text-xs text-white">Enable</Text>
-          </PressableScale>
+          <View className="flex-row gap-2">
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="Enable location"
+              onPress={() => {
+                void openLocationSettings();
+              }}
+              containerClassName="flex-1"
+              className="items-center rounded-full bg-rose-600 px-4 py-2.5"
+            >
+              <Text className="font-poppins-bold text-xs text-white">
+                Enable location
+              </Text>
+            </PressableScale>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="Pick pickup point on the map"
+              onPress={() => {
+                // Let the rider continue without GPS
+                pickupChosen.current = true;
+                locationErrorShown.current = false;
+                setLocationError(null);
+                setActive("pickup");
+              }}
+              containerClassName="flex-1"
+              className="flex-row items-center justify-center gap-1 rounded-full border border-rose-300 bg-white px-4 py-2.5"
+            >
+              <MapPin size={12} color="#E11D48" />
+              <Text className="font-poppins-bold text-xs text-rose-700">
+                Pick on map
+              </Text>
+            </PressableScale>
+          </View>
         </Animated.View>
       )}
 
@@ -1277,7 +1460,13 @@ export default function Hatud() {
                     <Pressable
                       key={m}
                       disabled={booked}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={
+                        m === "now" ? "Ride now" : "Schedule a ride for later"
+                      }
                       onPress={() => {
+                        tap();
                         setMode(m);
                         setScheduleError(null);
                         if (m === "later" && !introSeen.current) {
@@ -1325,6 +1514,8 @@ export default function Hatud() {
               <View className="mb-3">
                 <Pressable
                   disabled={booked}
+                  accessibilityRole="button"
+                  accessibilityLabel="Choose pickup date and time"
                   onPress={openScheduleSheet}
                   className="flex-row items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-3 py-3"
                 >
@@ -1362,25 +1553,42 @@ export default function Hatud() {
                 >
                   <View className="flex-row items-center gap-2">
                     <Pressable
-                      onPress={() => setActive("pickup")}
+                      onPress={() => {
+                        setQuery("");
+                        setActive("pickup");
+                      }}
                       className="flex-1 flex-row items-center gap-3 py-3.5"
                     >
                       <View className="h-3 w-3 rounded-full bg-green-500" />
-                      <Text
-                        numberOfLines={1}
-                        className={`flex-1 font-poppins-bold ${
-                          pickup ? "text-slate-800" : "text-slate-400"
-                        } ${active === "pickup" ? "font-poppins-medium" : ""}`}
-                      >
-                        {pickup
-                          ? (pickupName ?? "Pickup pinned")
-                          : locating
-                            ? "Getting current location..."
-                            : "Enter pickup point"}
-                      </Text>
+                      {active === "pickup" && !pickup && !locating ? (
+                        <TextInput
+                          value={query}
+                          onChangeText={setQuery}
+                          placeholder="Search pickup point"
+                          placeholderTextColor="#64748B"
+                          returnKeyType="search"
+                          autoCorrect={false}
+                          accessibilityLabel="Search pickup point"
+                          className="flex-1 p-0 font-poppins-medium text-slate-900"
+                        />
+                      ) : (
+                        <Text
+                          numberOfLines={1}
+                          className={`flex-1 font-poppins-bold ${
+                            pickup ? "text-slate-800" : "text-slate-400"
+                          } ${active === "pickup" ? "font-poppins-medium" : ""}`}
+                        >
+                          {pickup
+                            ? (pickupName ?? "Pickup pinned")
+                            : locating
+                              ? "Getting current location..."
+                              : "Enter pickup point"}
+                        </Text>
+                      )}
                       {pickup && (
                         <Pressable
-                          hitSlop={12}
+                          hitSlop={14}
+                          accessibilityLabel="Clear pickup"
                           onPress={() => {
                             pickupChosen.current = true;
                             locationErrorShown.current = false;
@@ -1394,10 +1602,15 @@ export default function Hatud() {
                       )}
                     </Pressable>
                     <PressableScale
+                      accessibilityLabel="Use my current location"
                       onPress={requestPickupLocation}
-                      className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
+                      className="h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white"
                     >
-                      <LocateFixed size={18} color="#132A1F" />
+                      {locating ? (
+                        <ActivityIndicator size="small" color="#132A1F" />
+                      ) : (
+                        <LocateFixed size={18} color="#132A1F" />
+                      )}
                     </PressableScale>
                   </View>
 
@@ -1405,25 +1618,44 @@ export default function Hatud() {
 
                   <View className="flex-row items-center gap-2">
                     <Pressable
-                      onPress={() => setActive("destination")}
+                      onPress={() => {
+                        setQuery("");
+                        setActive("destination");
+                      }}
                       className="flex-1 flex-row items-center gap-3 py-3.5"
                     >
                       <View className="h-3 w-3 rounded-full bg-rose-500" />
-                      <Text
-                        numberOfLines={1}
-                        className={`flex-1 font-poppins ${
-                          destination ? "text-slate-800" : "text-slate-500"
-                        } ${
-                          active === "destination" ? "font-poppins-medium" : ""
-                        }`}
-                      >
-                        {destination
-                          ? (destinationName ?? "Destination pinned")
-                          : "Where to?"}
-                      </Text>
+                      {active === "destination" && !destination ? (
+                        <TextInput
+                          value={query}
+                          onChangeText={setQuery}
+                          placeholder="Where to?"
+                          placeholderTextColor="#64748B"
+                          returnKeyType="search"
+                          autoCorrect={false}
+                          accessibilityLabel="Search destination"
+                          className="flex-1 p-0 font-poppins-medium text-slate-900"
+                        />
+                      ) : (
+                        <Text
+                          numberOfLines={1}
+                          className={`flex-1 font-poppins ${
+                            destination ? "text-slate-800" : "text-slate-500"
+                          } ${
+                            active === "destination"
+                              ? "font-poppins-medium"
+                              : ""
+                          }`}
+                        >
+                          {destination
+                            ? (destinationName ?? "Destination pinned")
+                            : "Where to?"}
+                        </Text>
+                      )}
                       {destination && (
                         <Pressable
-                          hitSlop={12}
+                          hitSlop={14}
+                          accessibilityLabel="Clear destination"
                           onPress={() => {
                             setDestination(null);
                             setPendingDestination(null);
@@ -1438,7 +1670,7 @@ export default function Hatud() {
                       <PressableScale
                         accessibilityLabel="Swap pickup and destination"
                         onPress={swapPoints}
-                        className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
+                        className="h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white"
                       >
                         <ArrowUpDown size={16} color="#132A1F" />
                       </PressableScale>
@@ -1451,13 +1683,86 @@ export default function Hatud() {
                           setSavePlaceError(null);
                           setSavePlaceVisible(true);
                         }}
-                        className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white"
+                        className="h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white"
                       >
                         <Bookmark size={16} color="#132A1F" />
                       </PressableScale>
                     )}
                   </View>
                 </Animated.View>
+
+                {/* Hint + search results */}
+                {!searchActive && !pickup && !locating && (
+                  <Text className="mt-2 font-poppins text-xs text-slate-500">
+                    Search a place, or tap the map to drop a pin.
+                  </Text>
+                )}
+                {!searchActive && pickup && !destination && (
+                  <Text className="mt-2 font-poppins text-xs text-slate-500">
+                    Search a place, pick a saved one, or tap the map.
+                  </Text>
+                )}
+
+                {searchActive && (
+                  <Animated.View
+                    entering={FadeIn.duration(150)}
+                    className="mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                  >
+                    <ScrollView
+                      style={{ maxHeight: height * 0.3 }}
+                      keyboardShouldPersistTaps="handled"
+                      showsVerticalScrollIndicator={false}
+                    >
+                      {searching && (
+                        <View className="flex-row items-center gap-3 px-4 py-3">
+                          <ActivityIndicator size="small" color="#1E6F3D" />
+                          <Text className="font-poppins text-sm text-slate-500">
+                            Searching...
+                          </Text>
+                        </View>
+                      )}
+                      {!searching && searchError && (
+                        <Text className="px-4 py-3 font-poppins text-sm text-rose-600">
+                          {searchError}
+                        </Text>
+                      )}
+                      {!searching && !searchError && results.length === 0 && (
+                        <Text className="px-4 py-3 font-poppins text-sm text-slate-500">
+                          No places found. Try a landmark, or tap the map to
+                          drop a pin.
+                        </Text>
+                      )}
+                      {!searching &&
+                        results.map((r) => (
+                          <Pressable
+                            key={r.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${r.name}, ${r.sub}`}
+                            onPress={() => pickSearchResult(r)}
+                            className="flex-row items-center gap-3 border-b border-slate-100 px-4 py-3"
+                          >
+                            <Search size={16} color="#64748B" />
+                            <View className="flex-1">
+                              <Text
+                                numberOfLines={1}
+                                className="font-poppins-semibold text-slate-900"
+                              >
+                                {r.name}
+                              </Text>
+                              {!!r.sub && (
+                                <Text
+                                  numberOfLines={1}
+                                  className="font-poppins text-xs text-slate-500"
+                                >
+                                  {r.sub}
+                                </Text>
+                              )}
+                            </View>
+                          </Pressable>
+                        ))}
+                    </ScrollView>
+                  </Animated.View>
+                )}
               </>
             )}
 
@@ -1476,13 +1781,14 @@ export default function Hatud() {
                   {/* Header */}
                   <View className="flex-row items-center gap-2">
                     <PressableScale
-                      accessibilityLabel="Back"
+                      accessibilityLabel="Change destination"
+                      disabled={booked}
                       onPress={() => {
                         setDestination(null);
                         setPendingDestination(null);
                         setActive("destination");
                       }}
-                      className="h-10 w-10 items-center justify-center rounded-full bg-slate-100"
+                      className="h-11 w-11 items-center justify-center rounded-full bg-slate-100"
                     >
                       <ChevronLeft size={20} color="#132A1F" />
                     </PressableScale>
@@ -1491,10 +1797,15 @@ export default function Hatud() {
                         numberOfLines={1}
                         className="flex-1 font-poppins-semibold text-slate-900"
                       >
-                        {pickupName ?? "Pickup"} →{" "}
-                        {destinationName ?? "Destination"}
+                        {pickupName ?? "Pinned pickup"} →{" "}
+                        {destinationName ?? "Pinned destination"}
                       </Text>
-                      <Pressable hitSlop={8} onPress={swapPoints}>
+                      <Pressable
+                        hitSlop={12}
+                        disabled={booked}
+                        accessibilityLabel="Swap pickup and destination"
+                        onPress={swapPoints}
+                      >
                         <ArrowUpDown size={16} color="#1E6F3D" />
                       </Pressable>
                     </View>
@@ -1513,7 +1824,7 @@ export default function Hatud() {
                         setSavePlaceError(null);
                         setSavePlaceVisible(true);
                       }}
-                      className={`h-10 w-10 items-center justify-center rounded-full ${
+                      className={`h-11 w-11 items-center justify-center rounded-full ${
                         savedDestination ? "bg-amber-100" : "bg-slate-100"
                       }`}
                     >
@@ -1564,7 +1875,7 @@ export default function Hatud() {
                           green: false,
                         },
                         {
-                          value: routeInfo ? "Fastest" : "Estimate",
+                          value: routeInfo ? "Fastest" : "Calculating...",
                           label: "Route",
                           green: true,
                         },
@@ -1593,8 +1904,13 @@ export default function Hatud() {
                       <PressableScale
                         key={v}
                         disabled={booked}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: vehicle === v }}
                         entering={FadeInDown.delay(180 + 70 * i).duration(300)}
-                        onPress={() => setVehicle(v)}
+                        onPress={() => {
+                          tap();
+                          setVehicle(v);
+                        }}
                         className={`flex-row items-center gap-3 rounded-2xl border p-3 ${
                           vehicle === v
                             ? "border-green-600 bg-green-50"
@@ -1612,31 +1928,49 @@ export default function Hatud() {
                             {RATES[v].desc}
                           </Text>
                         </View>
-                        <Text className="font-poppins-semibold text-lg text-slate-900">
-                          ₱{fareFor(v, km)}
-                        </Text>
+                        <View className="items-end">
+                          <Text className="font-poppins-semibold text-lg text-slate-900">
+                            ₱{fareFor(v, km)}
+                          </Text>
+                          {fareIsEstimate && (
+                            <Text className="text-[10px] font-poppins text-slate-500">
+                              Est.
+                            </Text>
+                          )}
+                        </View>
                       </PressableScale>
                     ))}
 
                     {/* Payment */}
                     <Animated.View
                       entering={FadeInDown.delay(400).duration(300)}
-                      className="flex-row rounded-xl bg-slate-100 p-1"
                     >
-                      {(["cash", "gcash"] as const).map((p) => (
-                        <Pressable
-                          key={p}
-                          disabled={booked}
-                          onPress={() => setPayment(p)}
-                          className={`flex-1 items-center rounded-lg py-2 ${
-                            payment === p ? "bg-white" : ""
-                          }`}
-                        >
-                          <Text className="font-poppins-medium text-slate-700">
-                            {p === "cash" ? "💵 Cash" : "📱 GCash"}
-                          </Text>
-                        </Pressable>
-                      ))}
+                      <View className="flex-row rounded-xl bg-slate-100 p-1">
+                        {(["cash", "gcash"] as const).map((p) => (
+                          <Pressable
+                            key={p}
+                            disabled={booked}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: payment === p }}
+                            onPress={() => {
+                              tap();
+                              setPayment(p);
+                            }}
+                            className={`flex-1 items-center rounded-lg py-2.5 ${
+                              payment === p ? "bg-white" : ""
+                            }`}
+                          >
+                            <Text className="font-poppins-medium text-slate-700">
+                              {p === "cash" ? "💵 Cash" : "📱 GCash"}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                      <Text className="mt-1.5 px-1 text-xs font-poppins text-slate-500">
+                        {payment === "cash"
+                          ? "Pay your driver at the end of the ride. Exact change helps."
+                          : "Pay through GCash after the ride."}
+                      </Text>
                     </Animated.View>
 
                     {/* Notes for driver */}
@@ -1650,12 +1984,15 @@ export default function Hatud() {
                           <Pressable
                             key={n}
                             disabled={booked}
-                            onPress={() =>
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: on }}
+                            onPress={() => {
+                              tap();
                               setNotes((cur) =>
                                 on ? cur.filter((x) => x !== n) : [...cur, n],
-                              )
-                            }
-                            className={`rounded-full border px-3 py-1.5 ${
+                              );
+                            }}
+                            className={`rounded-full border px-3 py-2 ${
                               on
                                 ? "border-green-600 bg-green-50"
                                 : "border-slate-200 bg-white"
@@ -1670,38 +2007,45 @@ export default function Hatud() {
                     </Animated.View>
                   </ScrollView>
 
-                  {/* Book */}
+                  {/* Booking status (shown once booked) */}
+                  {booked && (
+                    <Animated.View
+                      entering={FadeInDown.duration(250)}
+                      className="flex-row items-center gap-2 rounded-xl bg-green-50 px-3 py-2.5"
+                    >
+                      {!later && <PulseDot />}
+                      {later && <Check size={16} color="#1E6F3D" />}
+                      <Text className="flex-1 font-poppins-semibold text-sm text-green-900">
+                        {later && lock
+                          ? `Scheduled for ${fmtDate(lock.pickupAt)}, ${fmtTime(lock.pickupAt)} • Fare locked ₱${lock.fare}`
+                          : "Searching for a driver..."}
+                      </Text>
+                    </Animated.View>
+                  )}
+
+                  {/* Book / Cancel */}
                   <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={bookLabel}
                     onPress={onBookPress}
-                    className={`flex-row items-center justify-center gap-2 rounded-xl py-3.5 ${
+                    className={`flex-row items-center justify-center gap-2 rounded-xl py-4 ${
                       booked
-                        ? "bg-slate-200"
+                        ? "border border-rose-200 bg-rose-50"
                         : later && pickupAt === null
                           ? "bg-slate-300"
                           : "bg-[#16A34A]"
                     }`}
                   >
-                    {booked && !later && <PulseDot className="bg-slate-500" />}
                     <Text
                       className={`font-poppins-semibold ${
                         booked
-                          ? "text-slate-700"
+                          ? "text-rose-700"
                           : later && pickupAt === null
                             ? "text-slate-600"
                             : "text-white"
                       }`}
                     >
-                      {booked
-                        ? later && lock
-                          ? `Scheduled ✓ ${fmtDate(lock.pickupAt)}, ${fmtTime(lock.pickupAt)} (tap to cancel)`
-                          : "Searching for a driver... (tap to cancel)"
-                        : isLoaded && !isSignedIn
-                          ? "Sign in to book"
-                          : later
-                            ? pickupAt === null
-                              ? "Choose pickup time"
-                              : `Schedule ${RATES[vehicle].label} • ${fmtDate(pickupAt)}, ${fmtTime(pickupAt)} • ₱${fare}`
-                            : `Book ${RATES[vehicle].label} • ₱${fare}`}
+                      {bookLabel}
                     </Text>
                   </PressableScale>
                 </Animated.View>
@@ -1744,10 +2088,16 @@ export default function Hatud() {
                       Honda Click 125 • Plate 482-ANT
                     </Text>
                   </View>
-                  <PressableScale className="h-9 w-9 items-center justify-center rounded-lg border border-rose-200 bg-rose-50">
+                  <PressableScale
+                    accessibilityLabel="Call driver"
+                    className="h-10 w-10 items-center justify-center rounded-lg border border-rose-200 bg-rose-50"
+                  >
                     <Phone size={16} color="#E11D48" />
                   </PressableScale>
-                  <PressableScale className="h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50">
+                  <PressableScale
+                    accessibilityLabel="Message driver"
+                    className="h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50"
+                  >
                     <MessageCircle size={16} color="#8B5CF6" />
                   </PressableScale>
                 </Animated.View>
@@ -1782,7 +2132,7 @@ export default function Hatud() {
               </Animated.View>
             )}
 
-            {placesReady && !(pickup && destination) && (
+            {placesReady && !(pickup && destination) && !searchActive && (
               <View className="mt-4 gap-4">
                 <View>
                   <View className="mb-2 flex-row items-center justify-between">
@@ -1791,7 +2141,7 @@ export default function Hatud() {
                     </Text>
                     {savedPlaces.length > 0 && (
                       <Pressable
-                        hitSlop={8}
+                        hitSlop={12}
                         onPress={() => setEditingPlaces((e) => !e)}
                       >
                         <Text className="text-xs font-poppins-semibold text-[#1E6F3D]">
@@ -1803,6 +2153,7 @@ export default function Hatud() {
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
                     contentContainerClassName="gap-2"
                   >
                     {savedPlaces.map((place) => (
@@ -1815,7 +2166,7 @@ export default function Hatud() {
                       >
                         <Pressable
                           onPress={() => selectPlace(place)}
-                          className="py-2 pl-3 pr-3"
+                          className="py-2.5 pl-3 pr-3"
                         >
                           <Text className="font-poppins-medium text-green-900">
                             {place.name}
@@ -1827,7 +2178,7 @@ export default function Hatud() {
                               accessibilityLabel={`Remove ${place.name}`}
                               hitSlop={8}
                               onPress={() => removeSavedPlace(place.id)}
-                              className="py-2 pr-3"
+                              className="py-2.5 pr-3"
                             >
                               <X size={14} color="#64748B" />
                             </Pressable>
@@ -1860,6 +2211,12 @@ export default function Hatud() {
                         </Animated.View>
                       ))}
                   </ScrollView>
+                  {!pickup || destination ? null : savedPlaces.length === 0 ? (
+                    <Text className="mt-2 text-xs font-poppins text-slate-500">
+                      Tip: pick a destination, then tap the bookmark to save it
+                      here.
+                    </Text>
+                  ) : null}
                 </View>
 
                 {recentPlaces.length > 0 && (
@@ -1873,7 +2230,7 @@ export default function Hatud() {
                         entering={FadeInDown.delay(60 * i).duration(250)}
                         exiting={FadeOut.duration(150)}
                         layout={LinearTransition.duration(200)}
-                        className="flex-row items-center gap-3 border-b border-slate-100 py-2.5"
+                        className="flex-row items-center gap-3 border-b border-slate-100 py-3"
                       >
                         <Pressable
                           onPress={() => selectPlace(place)}
@@ -1895,7 +2252,7 @@ export default function Hatud() {
                         </Pressable>
                         <Pressable
                           accessibilityLabel={`Remove recent destination ${place.name}`}
-                          hitSlop={8}
+                          hitSlop={12}
                           onPress={() => removeRecentPlace(place.id)}
                         >
                           <X size={14} color="#94A3B8" />
@@ -1907,7 +2264,8 @@ export default function Hatud() {
               </View>
             )}
 
-            {!routeMode && (
+            {/* Demo is a developer tool: hidden in production builds */}
+            {__DEV__ && !routeMode && !searchActive && (
               <PressableScale
                 onPress={startDemo}
                 containerClassName="mt-4"
@@ -2000,7 +2358,11 @@ export default function Hatud() {
                   capturingSelfie ? "bg-slate-300" : "bg-[#16A34A]"
                 }`}
               >
-                <Camera size={30} color="#fff" />
+                {capturingSelfie ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Camera size={30} color="#fff" />
+                )}
               </Pressable>
             </View>
           </View>
@@ -2056,6 +2418,8 @@ export default function Hatud() {
               style={{ paddingBottom: insets.bottom + 16 }}
             >
               <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: safetyAgreed }}
                 onPress={() => setSafetyAgreed((a) => !a)}
                 className="flex-row items-start gap-3"
               >
@@ -2280,11 +2644,52 @@ export default function Hatud() {
             className="absolute inset-0"
             onPress={() => setScheduleSheetVisible(false)}
           />
-          <View className="gap-4 rounded-t-3xl bg-white px-5 pb-8 pt-5">
+          <View
+            className="gap-4 rounded-t-3xl bg-white px-5 pt-5"
+            style={{ paddingBottom: Math.max(insets.bottom, 16) + 16 }}
+          >
             <View className="self-center h-1 w-10 rounded-full bg-slate-300" />
-            <Text className="font-poppins-bold text-2xl text-slate-900">
-              Choose date and time
-            </Text>
+            <View>
+              <Text className="font-poppins-bold text-2xl text-slate-900">
+                Choose date and time
+              </Text>
+              <Text className="mt-1 font-poppins text-sm text-slate-600">
+                Pickup is at least 2 hours from now. Your fare is locked when
+                you book.
+              </Text>
+            </View>
+
+            {/* Quick picks */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerClassName="gap-2"
+            >
+              {presets.map((p) => {
+                const on = draftPickupAt === p.ts;
+                return (
+                  <Pressable
+                    key={p.label}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => pickPreset(p.ts)}
+                    className={`rounded-full border px-4 py-2.5 ${
+                      on
+                        ? "border-green-600 bg-green-50"
+                        : "border-slate-200 bg-white"
+                    }`}
+                  >
+                    <Text
+                      className={`font-poppins-medium text-sm ${
+                        on ? "text-green-900" : "text-slate-700"
+                      }`}
+                    >
+                      {p.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
 
             <View className="gap-3">
               {/* Date row */}
@@ -2299,7 +2704,7 @@ export default function Hatud() {
                 <Calendar size={22} color="#475569" />
                 <Text className="flex-1 font-poppins-medium text-base text-slate-900">
                   {draftPickupAt !== null
-                    ? fmtDate(draftPickupAt)
+                    ? `${dayName(manilaDayStart(draftPickupAt), todayStart)}, ${fmtDate(draftPickupAt)}`
                     : draftActiveDay !== null
                       ? fmtDate(draftActiveDay)
                       : "Select date"}
@@ -2394,11 +2799,6 @@ export default function Hatud() {
               )}
             </View>
 
-            <Text className="font-poppins text-xs text-slate-500">
-              Pickup is at least 2 hours from now. Your fare is locked when you
-              book.
-            </Text>
-
             {draftError && (
               <Animated.Text
                 entering={FadeIn.duration(200)}
@@ -2419,7 +2819,9 @@ export default function Hatud() {
                   draftPickupAt === null ? "text-slate-600" : "text-white"
                 }`}
               >
-                Confirm time
+                {draftPickupAt === null
+                  ? "Confirm time"
+                  : `Confirm • ${fmtDate(draftPickupAt)}, ${fmtTime(draftPickupAt)}`}
               </Text>
             </PressableScale>
           </View>
@@ -2450,7 +2852,7 @@ export default function Hatud() {
             </View>
             <PressableScale
               onPress={confirmMapDestination}
-              className="items-center rounded-xl bg-[#1E6F3D] py-3"
+              className="items-center rounded-xl bg-[#1E6F3D] py-3.5"
             >
               <Text className="font-poppins-semibold text-white">
                 Confirm destination
@@ -2458,7 +2860,7 @@ export default function Hatud() {
             </PressableScale>
             <PressableScale
               onPress={chooseAnotherDestination}
-              className="items-center rounded-xl border border-slate-200 py-3"
+              className="items-center rounded-xl border border-slate-200 py-3.5"
             >
               <Text className="font-poppins-semibold text-slate-700">
                 Choose another
@@ -2467,13 +2869,18 @@ export default function Hatud() {
           </View>
         </View>
       </Modal>
+
       <Modal
         visible={savePlaceVisible}
         transparent
         animationType="slide"
         onRequestClose={() => setSavePlaceVisible(false)}
       >
-        <View className="flex-1 justify-end bg-black/40">
+        {/* Keeps the input and Save button above the keyboard */}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          className="flex-1 justify-end bg-black/40"
+        >
           <Pressable
             accessibilityLabel="Close save place dialog"
             className="absolute inset-0"
@@ -2496,6 +2903,9 @@ export default function Hatud() {
               placeholderTextColor="#94A3B8"
               maxLength={32}
               autoCapitalize="words"
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={saveSelectedPlace}
               className="rounded-xl bg-slate-100 px-4 py-3 font-poppins text-slate-900"
             />
             <View className="flex-row flex-wrap gap-2">
@@ -2525,14 +2935,14 @@ export default function Hatud() {
             )}
             <PressableScale
               onPress={saveSelectedPlace}
-              className="items-center rounded-xl bg-[#1E6F3D] py-3"
+              className="items-center rounded-xl bg-[#1E6F3D] py-3.5"
             >
               <Text className="font-poppins-semibold text-white">
                 Save place
               </Text>
             </PressableScale>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
