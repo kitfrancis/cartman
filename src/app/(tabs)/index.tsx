@@ -44,6 +44,102 @@ type Spot = {
   best: string;
   menu: MenuItem[];
 };
+const SPOTS: Spot[] = [
+  {
+    id: "jj",
+    name: "JJ Seafoods & Restaurant",
+    category: "Sea Foods",
+    cuisine: "Filipino & Seafood",
+    addr: "Gaisano Mall Bldg",
+    rating: 4.8,
+    fee: 35,
+    eta: "15-22 mins",
+    best: "Buttered Garlic Shrimp & Sinigang na Baboy",
+    menu: [
+      {
+        id: "jj1",
+        name: "Buttered Garlic Shrimp",
+        desc: "Fresh Antique catch tossed in golden roasted garlic butter",
+        price: 245,
+      },
+      {
+        id: "jj2",
+        name: "Sinigang na Baboy",
+        desc: "Savory tamarind pork broth with native kangkong & gabi",
+        price: 220,
+      },
+      {
+        id: "jj3",
+        name: "Inihaw na Pusit",
+        desc: "Charcoal-grilled stuffed squid with tomato-onion salsa",
+        price: 260,
+      },
+    ],
+  },
+  {
+    id: "kapehan",
+    name: "Kapehan sa Poblacion",
+    category: "Cafés",
+    cuisine: "Specialty Coffee & Bakes",
+    addr: "Cerdeña St., Poblacion",
+    rating: 4.7,
+    fee: 25,
+    eta: "10-15 mins",
+    best: "Spanish Latte & Ensaymada",
+    menu: [
+      {
+        id: "kp1",
+        name: "Spanish Latte",
+        desc: "Double shot espresso with sweet condensed milk",
+        price: 120,
+      },
+      {
+        id: "kp2",
+        name: "Ensaymada",
+        desc: "Soft buttery bread with cheese and sugar",
+        price: 65,
+      },
+    ],
+  },
+];
+
+function Stepper({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+}) {
+  if (value === 0) {
+    return (
+      <Pressable
+        onPress={() => onChange(1)}
+        className="h-10 w-10 items-center justify-center rounded-full bg-[#0B875B] active:opacity-80"
+      >
+        <Ionicons name="add" size={20} color="#fff" />
+      </Pressable>
+    );
+  }
+  return (
+    <View className="h-10 flex-row items-center gap-2 rounded-full bg-[#0F2A1E] px-1.5">
+      <Pressable
+        onPress={() => onChange(value - 1)}
+        className="h-7 w-7 items-center justify-center rounded-full bg-white/20"
+      >
+        <Ionicons name="remove" size={16} color="#fff" />
+      </Pressable>
+      <Text className="w-4 text-center font-poppins-bold text-sm text-white">
+        {value}
+      </Text>
+      <Pressable
+        onPress={() => onChange(value + 1)}
+        className="h-7 w-7 items-center justify-center rounded-full bg-[#10B981]"
+      >
+        <Ionicons name="add" size={16} color="#0F2A1E" />
+      </Pressable>
+    </View>
+  );
+}
 
 const QUICK = [
   { label: "Combo-Route Bundle", icon: "flash", color: "#F97316" },
