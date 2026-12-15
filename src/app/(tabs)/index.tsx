@@ -230,6 +230,28 @@ export default function Home() {
   const [refreshing, setRefreshing] = useState(false);
   const tabPadding = useTabBarPadding();
 
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const [spot, setSpot] = useState("All Spots");
+  const [menuSpot, setMenuSpot] = useState<Spot | null>(null);
+
+  const setItemQty = (id: string, n: number) =>
+    setQty((q) => ({ ...q, [id]: Math.max(0, n) }));
+
+  const prices: Record<string, number> = {
+    ...Object.fromEntries(DEALS.map((d) => [d.id, d.price])),
+    ...Object.fromEntries(
+      SPOTS.flatMap((s) => s.menu.map((m) => [m.id, m.price])),
+    ),
+  };
+  const itemCount = Object.values(qty).reduce((a, b) => a + b, 0);
+  const total = Object.entries(qty).reduce(
+    (a, [id, n]) => a + (prices[id] ?? 0) * n,
+    0,
+  );
+  const visibleSpots = SPOTS.filter(
+    (s) => spot === "All Spots" || s.category === spot,
+  );
+
   const onRefresh = async () => {
     setRefreshing(true);
     try {
