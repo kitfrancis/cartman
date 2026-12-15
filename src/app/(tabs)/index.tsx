@@ -619,6 +619,142 @@ export default function Home() {
               </View>
             </View>
           ))}
+
+          {itemCount > 0 && (
+            <View
+              className="absolute left-4 right-4 flex-row items-center gap-3 rounded-2xl bg-[#0F2A1E] px-3 py-3"
+              style={{ bottom: tabPadding }}
+            >
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#0B875B]">
+                <Ionicons name="bag-handle-outline" size={20} color="#fff" />
+              </View>
+              <View className="flex-1">
+                <Text
+                  className="font-poppins-bold text-sm text-white"
+                  numberOfLines={1}
+                >
+                  Combo-Route • {itemCount} {itemCount === 1 ? "item" : "items"}{" "}
+                  • ₱{total}
+                </Text>
+                <Text
+                  className="font-poppins-medium text-[11px] text-emerald-400"
+                  numberOfLines={1}
+                >
+                  ₱20 Combo-Route delivery discount
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => router.push("/order")}
+                className="rounded-xl bg-[#0B875B] px-4 py-2.5 active:opacity-80"
+              >
+                <Text className="font-poppins-bold text-xs text-white">
+                  Checkout →
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          <Modal
+            visible={!!menuSpot}
+            transparent
+            animationType="slide"
+            onRequestClose={() => setMenuSpot(null)}
+          >
+            <View className="flex-1 justify-end bg-black/40">
+              <Pressable
+                className="absolute inset-0"
+                onPress={() => setMenuSpot(null)}
+              />
+              {menuSpot && (
+                <View className="max-h-[85%] rounded-t-3xl bg-white px-5 pb-8 pt-3">
+                  <View className="mb-4 h-1 w-10 self-center rounded-full bg-slate-200" />
+
+                  <LinearGradient
+                    colors={["#0F2A1E", "#10B981"]}
+                    start={{ x: 0, y: 0.5 }}
+                    end={{ x: 1, y: 0.5 }}
+                    style={{ borderRadius: 20, padding: 16, gap: 6 }}
+                  >
+                    <View className="flex-row items-center gap-2">
+                      <Text className="overflow-hidden rounded-full bg-[#10B981] px-2.5 py-1 text-[10px] font-poppins-bold text-[#0F2A1E]">
+                        OPEN NOW
+                      </Text>
+                      <Text className="text-xs font-poppins-medium text-slate-100">
+                        {menuSpot.cuisine}
+                      </Text>
+                    </View>
+                    <Text className="font-poppins-bold text-xl text-white">
+                      {menuSpot.name}
+                    </Text>
+                    <Text className="text-xs font-poppins text-slate-200">
+                      ★ {menuSpot.rating} • {menuSpot.addr} • ₱{menuSpot.fee}{" "}
+                      fee
+                    </Text>
+                  </LinearGradient>
+
+                  <View className="mb-2 mt-4 flex-row items-center justify-between">
+                    <Text className="text-[11px] font-poppins-bold tracking-wide text-slate-500">
+                      MENU • COMBO-ROUTE ELIGIBLE
+                    </Text>
+                    <Text className="text-[11px] font-poppins-bold text-[#0B875B]">
+                      Save ₱20 w/ Pabakal
+                    </Text>
+                  </View>
+
+                  <ScrollView
+                    showsVerticalScrollIndicator={false}
+                    contentContainerClassName="gap-3 pb-4"
+                  >
+                    {menuSpot.menu.map((m) => {
+                      const n = qty[m.id] ?? 0;
+                      return (
+                        <View
+                          key={m.id}
+                          className="flex-row items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4"
+                        >
+                          <View className="flex-1">
+                            <Text className="font-poppins-bold text-base text-slate-900">
+                              {m.name}
+                            </Text>
+                            <Text className="mt-0.5 text-xs font-poppins text-slate-500">
+                              {m.desc}
+                            </Text>
+                            <Text className="mt-1 font-poppins-bold text-sm text-[#0B875B]">
+                              ₱{m.price}
+                            </Text>
+                          </View>
+                          {n === 0 ? (
+                            <Pressable
+                              onPress={() => setItemQty(m.id, 1)}
+                              className="rounded-full bg-[#0B875B] px-5 py-2.5 active:opacity-80"
+                            >
+                              <Text className="font-poppins-bold text-sm text-white">
+                                + Add
+                              </Text>
+                            </Pressable>
+                          ) : (
+                            <Stepper
+                              value={n}
+                              onChange={(v) => setItemQty(m.id, v)}
+                            />
+                          )}
+                        </View>
+                      );
+                    })}
+                  </ScrollView>
+
+                  <Pressable
+                    onPress={() => setMenuSpot(null)}
+                    className="items-center rounded-full bg-[#0F2A1E] py-4 active:opacity-80"
+                  >
+                    <Text className="font-poppins-bold text-white">
+                      Done Browsing Menu
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          </Modal>
         </View>
       </ScrollView>
     </View>
