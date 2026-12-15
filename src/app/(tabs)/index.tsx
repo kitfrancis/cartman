@@ -9,7 +9,7 @@ import {
   RefreshControl,
   ScrollView,
   Text,
-  View,
+  View
 } from "react-native";
 
 import { useState } from "react";
