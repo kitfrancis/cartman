@@ -450,60 +450,53 @@ export default function Home() {
             {DEALS.map((deal) => (
               <View
                 key={deal.id}
-                className="w-64 bg-white border border-slate-300 rounded-2xl py-2 px-3"
+                className="w-64 rounded-3xl border border-slate-200 bg-white p-3 shadow-sm shadow-black/10"
               >
                 <View>
                   {deal.image ? (
                     <Image
                       source={deal.image}
                       resizeMode="cover"
-                      className="h-32 w-full bg-slate-200 rounded-xl"
+                      className="h-32 w-full rounded-2xl bg-amber-50"
                     />
                   ) : (
-                    <View className="h-32 w-full bg-slate-200 rounded-xl items-center justify-center">
+                    <View className="h-32 w-full items-center justify-center rounded-2xl bg-amber-50">
                       <Text className="text-xs font-poppins text-slate-400">
                         No image
                       </Text>
                     </View>
                   )}
-                  <View className="absolute left-3 top-2 ">
-                    <View className="flex flex-row justify-between items-center w-full  ">
-                      <Text className="bg-[#1E6F3D] text-slate-100 font-poppins-semibold text-xs py-1 px-3 rounded-lg ">
-                        -{getDiscount(deal.price, deal.oldPrice)}%
-                      </Text>
-                    </View>
-                  </View>
+                  <Text className="absolute left-2 top-2 overflow-hidden rounded-lg bg-[#0F2A1E] px-2.5 py-1 text-xs font-poppins-semibold text-white">
+                    {getDiscount(deal.price, deal.oldPrice)}%
+                  </Text>
                 </View>
 
-                <View className="px-4 py-3">
-                  <Text
-                    className="text-xs  text-slate-900 font-poppins-semibold "
-                    numberOfLines={1}
-                  >
-                    {deal.store}
-                  </Text>
-                  <Text
-                    className="mt-1 font-poppins-semibold text-base"
-                    numberOfLines={1}
-                  >
-                    {deal.name}
-                  </Text>
+                <Text
+                  className="mt-3 text-xs font-poppins-semibold text-[#0B875B]"
+                  numberOfLines={1}
+                >
+                  {deal.store}
+                </Text>
+                <Text
+                  className="mt-1 font-poppins-bold text-base text-slate-900"
+                  numberOfLines={2}
+                >
+                  {deal.name}
+                </Text>
 
-                  <View className="mt-3 flex flex-row items-center justify-between">
-                    <View className="flex flex-row items-end gap-2">
-                      <Text className="font-poppins-bold text-base text-[#1E6F3D]">
-                        ₱{deal.price}
-                      </Text>
-                      <Text className="text-xs font-poppins text-slate-400 line-through">
-                        ₱{deal.oldPrice}
-                      </Text>
-                    </View>
-                    <Pressable className="bg-[#1E6F3D] h-9 w-9 items-center justify-center rounded-xl active:opacity-80">
-                      <Text className="font-poppins-bold text-slate-100">
-                        +
-                      </Text>
-                    </Pressable>
+                <View className="mt-3 flex-row items-end justify-between border-t border-slate-100 pt-3">
+                  <View>
+                    <Text className="font-poppins-bold text-xl text-slate-900">
+                      ₱{deal.price}
+                    </Text>
+                    <Text className="text-xs font-poppins text-slate-400 line-through">
+                      ₱{deal.oldPrice}
+                    </Text>
                   </View>
+                  <Stepper
+                    value={qty[deal.id] ?? 0}
+                    onChange={(n) => setItemQty(deal.id, n)}
+                  />
                 </View>
               </View>
             ))}
