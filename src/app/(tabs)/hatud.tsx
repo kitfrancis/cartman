@@ -22,7 +22,7 @@ import {
   Phone,
   Plus,
   Star,
-  X,
+  X
 } from "lucide-react-native";
 import {
   useCallback,
@@ -62,6 +62,7 @@ import Animated, {
   withTiming,
   ZoomIn,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const RATES = {
   motorcycle: {
@@ -102,7 +103,6 @@ function distanceKm(a: LngLat, b: LngLat) {
 
 const labelCache = new Map<string, string | null>();
 
-// Short label: a named place (e.g. "City Mall") or the barangay (e.g. "Villar")
 async function labelFor(c: LngLat): Promise<string | null> {
   if (Platform.OS === "web") return null;
 
@@ -260,6 +260,7 @@ export default function Hatud() {
   const router = useRouter();
   const { height } = useWindowDimensions();
   const tabPadding = useTabBarPadding();
+  const insets = useSafeAreaInsets();
   const [pickup, setPickup] = useState<LngLat | null>(null);
   const [destination, setDestination] = useState<LngLat | null>(null);
   const [pendingDestination, setPendingDestination] = useState<LngLat | null>(
