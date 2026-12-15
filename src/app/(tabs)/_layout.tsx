@@ -294,6 +294,7 @@ export default function TabLayout() {
         name="hatud"
         options={{
           title: "Hatud",
+          headerShown: false,
           tabBarIcon: ({ color, size, focused }) => (
             <Car color={color} size={size} strokeWidth={focused ? 2.4 : 1.8} />
           ),
