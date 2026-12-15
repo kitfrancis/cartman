@@ -22,7 +22,7 @@ import {
   Phone,
   Plus,
   Star,
-  X
+  X,
 } from "lucide-react-native";
 import {
   useCallback,
