@@ -1331,15 +1331,19 @@ export default function Hatud() {
                           onPress={() => selectPlace(place)}
                           className="flex-1 flex-row items-center gap-3"
                         >
-                          <View className="h-9 w-9 items-center justify-center rounded-full bg-slate-100">
-                            <Clock size={16} color="#64748B" />
-                          </View>
+                          <Clock size={18} color="#64748B" />
                           <Text
                             numberOfLines={1}
-                            className="flex-1 font-poppins-semibold text-slate-800"
+                            className="flex-1 font-poppins-bold text-slate-900"
                           >
                             {place.name}
                           </Text>
+                          {pickup && (
+                            <Text className="font-poppins-bold text-xs text-[#0B875B]">
+                              {distanceKm(pickup, place.coordinate).toFixed(1)}{" "}
+                              km
+                            </Text>
+                          )}
                         </Pressable>
                         <Pressable
                           accessibilityLabel={`Remove recent destination ${place.name}`}
