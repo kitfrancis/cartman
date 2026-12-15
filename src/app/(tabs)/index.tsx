@@ -520,16 +520,26 @@ export default function Home() {
               className="-mx-4 grow-0"
               contentContainerClassName="px-4 gap-3"
             >
-              {SpotsCategories.map((name) => (
-                <Pressable
-                  key={name}
-                  className="rounded-xl bg-white border border-slate-200 px-3 py-2 active:opacity-80"
-                >
-                  <Text className="text-sm font-poppins-bold text-slate-800">
-                    {name}
-                  </Text>
-                </Pressable>
-              ))}
+              {SpotsCategories.map((name) => {
+                const on = spot === name;
+                return (
+                  <Pressable
+                    key={name}
+                    onPress={() => setSpot(name)}
+                    className={`rounded-full border px-4 py-2.5 active:opacity-80 ${
+                      on
+                        ? "border-[#0B875B] bg-[#0B875B]"
+                        : "border-slate-200 bg-white"
+                    }`}
+                  >
+                    <Text
+                      className={`text-sm font-poppins-bold ${on ? "text-white" : "text-slate-800"}`}
+                    >
+                      {name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </ScrollView>
           </View>
 
