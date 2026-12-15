@@ -35,6 +35,7 @@ const SpotsCategories = [
 type MenuItem = { id: string; name: string; desc: string; price: number };
 type Spot = {
   id: string;
+  image?: ImageSourcePropType;
   name: string;
   category: string;
   cuisine: string;
@@ -48,6 +49,7 @@ type Spot = {
 const SPOTS: Spot[] = [
   {
     id: "jj",
+    image: require("@/assets/images/hatud.jpg"),
     name: "JJ Seafoods & Restaurant",
     category: "Sea Foods",
     cuisine: "Filipino & Seafood",
@@ -79,6 +81,7 @@ const SPOTS: Spot[] = [
   },
   {
     id: "kapehan",
+    image: require("@/assets/images/hatud.jpg"),
     name: "Kapehan sa Poblacion",
     category: "Cafés",
     cuisine: "Specialty Coffee & Bakes",
@@ -468,7 +471,7 @@ export default function Home() {
                     </View>
                   )}
                   <Text className="absolute left-2 top-2 overflow-hidden rounded-lg bg-[#0F2A1E] px-2.5 py-1 text-xs font-poppins-semibold text-white">
-                    {getDiscount(deal.price, deal.oldPrice)}%
+                    -{getDiscount(deal.price, deal.oldPrice)}%
                   </Text>
                 </View>
 
