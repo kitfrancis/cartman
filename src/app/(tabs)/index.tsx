@@ -150,42 +150,71 @@ export default function Home() {
           />
         }
       >
-        <Pressable
-          onPress={() => router.push("/hatud")}
-          className="rounded-2xl bg-[#132A1F] px-3 py-4 mt-2 mb-4 flex-row items-center gap-3 active:opacity-90"
-        >
-          <Image
-            source={require("@/assets/images/hatud.jpg")}
-            resizeMode="cover"
-            className="h-12 w-12 rounded-xl items-center justify-center"
-          />
-          <View className="flex-1">
-            <View className="flex-row gap-2 items-center">
-              <Text className="bg-[#8CE052] rounded-md font-poppins-semibold text-[7px] px-2  overflow-hidden">
-                NEW • HATUD RIDE
-              </Text>
-            </View>
-            <Text
-              className="font-poppins-bold text-slate-50 text-sm mt-1"
-              numberOfLines={1}
-            >
-              Need a ride in San Jose?
-            </Text>
-            <Text
-              className="font-poppins-medium text-xs text-slate-300"
-              numberOfLines={1}
-            >
-              Tricycle, Jeep, or Taxi
-            </Text>
-          </View>
-          <View className="bg-[#8CE052] px-3 py-2 rounded-xl self-center flex flex-row items-center gap-1">
-            <Text className="font-poppins-semibold text-xs text-[#132A1F]">
-              Book Now
-            </Text>
-
-            <Ionicons name="arrow-forward-outline" size={10} color="#132A1F" />
-          </View>
+        {/* search */}
+        <Pressable className="mt-2 flex-row items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-4 active:opacity-80">
+          <Ionicons name="search-outline" size={20} color="#94A3B8" />
+          <Text
+            className="flex-1 text-sm font-poppins-medium text-slate-400"
+            numberOfLines={1}
+          >
+            Search ulam, market items, or Hatud destination
+          </Text>
         </Pressable>
+
+        {/* quick chips */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="-mx-4 grow-0 mt-3"
+          contentContainerClassName="px-4 gap-2"
+        >
+          {QUICK.map((q) => (
+            <Pressable
+              key={q.label}
+              className="flex-row items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-2 active:opacity-80"
+            >
+              <Ionicons name={q.icon} size={14} color={q.color} />
+              <Text className="text-xs font-poppins-semibold text-slate-800">
+                {q.label}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+
+        {/* service grid */}
+        <View className="mt-4 mb-4 flex-row flex-wrap justify-between gap-y-3">
+          {SERVICES.map((s) => (
+            <Pressable
+              key={s.title}
+              onPress={() => router.push(s.href as any)}
+              className="w-[48.5%] rounded-3xl bg-white p-3 shadow-sm shadow-black/10 active:opacity-90"
+              style={{ elevation: 2 }}
+            >
+              <View className="flex-row items-start justify-between">
+                <View
+                  className={`h-11 w-11 items-center justify-center rounded-xl ${s.bg}`}
+                >
+                  <Ionicons name={s.icon} size={22} color={s.color} />
+                </View>
+                <Text className="overflow-hidden rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-poppins-bold text-emerald-800">
+                  {s.tag}
+                </Text>
+              </View>
+              <Text
+                className="mt-3 text-base font-poppins-bold text-slate-900"
+                numberOfLines={1}
+              >
+                {s.title}
+              </Text>
+              <Text
+                className="text-xs font-poppins text-slate-500"
+                numberOfLines={1}
+              >
+                {s.sub}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
 
         {/* hero card */}
         <View className="rounded-2xl overflow-hidden bg-[#132A1F]">
