@@ -544,98 +544,81 @@ export default function Home() {
           </View>
 
           {/* Restaurant card */}
-          {/* Outer view = shadow (no overflow-hidden, or iOS clips the shadow) */}
-          <View
-            className="mt-4 rounded-3xl bg-white shadow-lg shadow-black/20"
-            style={{ elevation: 4 }}
-          >
-            {/* Inner view = clips children to the rounded corners */}
-            <View className="overflow-hidden rounded-3xl">
-              {/* Header */}
-              <LinearGradient
-                colors={["#0F2A1E", "#1F5B43"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 12,
-                  paddingHorizontal: 16,
-                  paddingVertical: 16,
-                }}
-              >
-                <Image
-                  source={require("@/assets/images/hatud.jpg")}
-                  resizeMode="cover"
-                  className="h-14 w-14 rounded-xl border border-white/10"
-                />
-
-                <View className="flex-1">
+          {visibleSpots.map((s) => (
+            <View
+              key={s.id}
+              className="mt-4 rounded-3xl bg-white shadow-lg shadow-black/20"
+              style={{ elevation: 4 }}
+            >
+              <View className="overflow-hidden rounded-3xl">
+                <LinearGradient
+                  colors={["#0F2A1E", "#10B981"]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={{ padding: 16, gap: 6 }}
+                >
                   <View className="flex-row items-center gap-2">
-                    <Text className="overflow-hidden rounded-full bg-[#B7F34A] px-2 py-0.5 font-poppins-semibold text-[9px] text-[#132A1F]">
+                    <Text className="overflow-hidden rounded-full bg-[#10B981] px-2 py-0.5 font-poppins-semibold text-[9px] text-[#0F2A1E]">
                       OPEN NOW
                     </Text>
                     <Text className="overflow-hidden rounded-full bg-white/15 px-2 py-0.5 font-poppins-medium text-[9px] text-slate-100">
-                      Filipino & Seafood
+                      {s.cuisine}
                     </Text>
+                    <View className="flex-1" />
+                    <View className="h-10 w-10 items-center justify-center rounded-full bg-white/15">
+                      <Ionicons name="heart-outline" size={18} color="#fff" />
+                    </View>
                   </View>
-
                   <Text
-                    className="mt-1 font-poppins-bold text-lg text-white"
+                    className="font-poppins-bold text-lg text-white"
                     numberOfLines={1}
                   >
-                    JJ Seafoods & Restaurant
+                    {s.name}
                   </Text>
                   <Text
-                    className="font-poppins-medium text-xs text-slate-300"
+                    className="font-poppins-medium text-xs text-slate-200"
                     numberOfLines={1}
                   >
-                    📍 Gaisano Mall Bldg
+                    📍 {s.addr}
                   </Text>
-                </View>
+                </LinearGradient>
 
-                <Pressable className="h-10 w-10 items-center justify-center self-start rounded-full border border-white/20 bg-white/10 active:opacity-80">
-                  <Ionicons name="heart-outline" size={16} color="#ffffff" />
-                </Pressable>
-              </LinearGradient>
-
-              {/* Body */}
-              <View className="gap-3 bg-white px-4 py-4">
-                {/* Rating + delivery info */}
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1">
-                    <Ionicons name="star" size={12} color="#B45309" />
-                    <Text className="font-poppins-semibold text-xs text-amber-800">
-                      4.8
+                <View className="gap-3 bg-white px-4 py-4">
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1">
+                      <Ionicons name="star" size={12} color="#B45309" />
+                      <Text className="font-poppins-semibold text-xs text-amber-800">
+                        {s.rating}
+                      </Text>
+                    </View>
+                    <Text className="font-poppins-semibold text-xs text-[#0B875B]">
+                      ₱{s.fee} fee{" "}
+                      <Text className="text-slate-400">• {s.eta}</Text>
                     </Text>
                   </View>
 
-                  <Text className="font-poppins-semibold text-xs text-teal-800">
-                    ₱35 fee <Text className="text-slate-400">•</Text>{" "}
-                    <Text className="font-poppins-medium">15-22 mins</Text>
-                  </Text>
-                </View>
-
-                {/* Best seller */}
-                <View className="flex-row items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-3">
-                  <View className="flex-1">
-                    <Text className="font-poppins-bold text-[10px] tracking-wider text-teal-700">
-                      BEST-SELLER
-                    </Text>
-                    <Text className="font-poppins-bold text-sm leading-5 text-[#132A1F]">
-                      Buttered Garlic Shrimp & Sinigang na Baboy
-                    </Text>
+                  <View className="flex-row items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3">
+                    <View className="flex-1">
+                      <Text className="font-poppins-bold text-[10px] tracking-wider text-[#0B875B]">
+                        BEST-SELLER
+                      </Text>
+                      <Text className="font-poppins-bold text-sm leading-5 text-[#0F2A1E]">
+                        {s.best}
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={() => setMenuSpot(s)}
+                      className="rounded-full bg-[#0F2A1E] px-4 py-2.5 active:opacity-80"
+                    >
+                      <Text className="font-poppins-semibold text-xs text-white">
+                        View Menu
+                      </Text>
+                    </Pressable>
                   </View>
-
-                  <Pressable className="rounded-full border border-slate-300 bg-white px-4 py-2.5 active:opacity-80">
-                    <Text className="font-poppins-semibold text-xs text-[#132A1F]">
-                      View Menu
-                    </Text>
-                  </Pressable>
                 </View>
               </View>
             </View>
-          </View>
+          ))}
         </View>
       </ScrollView>
     </View>
