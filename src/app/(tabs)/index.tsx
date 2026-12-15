@@ -566,14 +566,6 @@ export default function Home() {
                     padding: 16,
                   }}
                 >
-                  {s.image && (
-                    <Image
-                      source={s.image}
-                      resizeMode="cover"
-                      className="h-14 w-14 rounded-xl border border-white/10"
-                    />
-                  )}
-
                   <View className="flex-1 gap-1.5">
                     <View className="flex-row items-center gap-2">
                       <Text className="overflow-hidden rounded-full bg-[#10B981] px-2 py-0.5 font-poppins-semibold text-[9px] text-[#0F2A1E]">
@@ -590,18 +582,30 @@ export default function Home() {
                         <Ionicons name="heart-outline" size={18} color="#fff" />
                       </View>
                     </View>
-                    <Text
-                      className="font-poppins-bold text-lg text-white"
-                      numberOfLines={1}
-                    >
-                      {s.name}
-                    </Text>
-                    <Text
-                      className="font-poppins-medium text-xs text-slate-200"
-                      numberOfLines={1}
-                    >
-                      📍 {s.addr}
-                    </Text>
+
+                    <View className="flex flex-row gap-3">
+                      {s.image && (
+                        <Image
+                          source={s.image}
+                          resizeMode="cover"
+                          className="h-14 w-14 rounded-xl border border-white/10"
+                        />
+                      )}
+                      <View className="flex flex-col">
+                        <Text
+                          className="font-poppins-bold text-lg text-white"
+                          numberOfLines={1}
+                        >
+                          {s.name}
+                        </Text>
+                        <Text
+                          className="font-poppins-medium text-xs text-slate-200"
+                          numberOfLines={1}
+                        >
+                          📍 {s.addr}
+                        </Text>
+                      </View>
+                    </View>
                   </View>
                 </LinearGradient>
 
