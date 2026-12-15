@@ -88,11 +88,15 @@ export default function Navbar() {
             source={require("@/assets/images/cartman.jpg")}
             className="w-10 h-10 rounded-full"
           />
-          <View>
-            <Text className="text-xl text-slate-900 font-poppins-bold">
+          <View className="flex-row items-center gap-1.5">
+            <Text className="text-lg text-slate-900 font-poppins-bold">
               Cartman
             </Text>
-            <Text className="text-xs font-poppins-medium text-[#0B875B]">
+            <View className="h-1.5 w-1.5 rounded-full bg-[#0B875B]" />
+            <Text
+              numberOfLines={1}
+              className="text-xs font-poppins-medium text-slate-500"
+            >
               San Jose, Antique
             </Text>
           </View>
@@ -112,7 +116,11 @@ export default function Navbar() {
                 color="#334155"
               />
               {hasUnread && (
-                <View className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border border-white bg-[#0F9D6B]" />
+                <View className="absolute -right-1 -top-1 h-4 min-w-4 items-center justify-center rounded-full bg-[#0B875B] px-1">
+                  <Text className="text-[9px] leading-[11px] font-poppins-semibold text-white">
+                    {(unreadCount ?? 0) > 9 ? "9+" : unreadCount}
+                  </Text>
+                </View>
               )}
             </Pressable>
             <Pressable
