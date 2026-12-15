@@ -8,6 +8,7 @@ import {
 } from "@/lib/hatud-places";
 import { useAuth } from "@clerk/expo";
 import type { LngLat } from "@maplibre/maplibre-react-native";
+import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -17,11 +18,13 @@ import {
   Bookmark,
   Calendar,
   CalendarClock,
+  Camera,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
+  CreditCard,
   LocateFixed,
   MapPinOff,
   MessageCircle,
@@ -30,6 +33,7 @@ import {
   Plus,
   ShieldCheck,
   Star,
+  UserRound,
   X,
   Zap,
 } from "lucide-react-native";
@@ -112,6 +116,7 @@ function distanceKm(a: LngLat, b: LngLat) {
 /* ---------- Hatud Later scheduling (Asia/Manila = UTC+8, no DST) ---------- */
 
 type Mode = "now" | "later";
+type SafetyStep = "overview" | "selfie" | "camera";
 
 const MANILA_MS = 8 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -121,6 +126,7 @@ const STEP_MS = 30 * 60 * 1000; // pickup slots every 30 minutes
 const FIRST_SLOT_MIN = 0; // 12:00 AM
 const LAST_SLOT_MIN = 23 * 60 + 30; // 11:30 PM
 const DAYS_AHEAD = 7;
+const SAFETY_KEY_PREFIX = "hatud-safety-verified";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = [
@@ -352,7 +358,7 @@ function ProgressBar({ value }: { value: number }) {
 /* ---------- Screen ---------- */
 
 export default function Hatud() {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAuth();
   const router = useRouter();
   const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
   const { height } = useWindowDimensions();
@@ -398,6 +404,15 @@ export default function Hatud() {
     modeParam === "later" ? "later" : "now",
   );
   const [clock, setClock] = useState(() => Date.now());
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const cameraRef = useRef<CameraView>(null);
+  const [safetyVisible, setSafetyVisible] = useState(false);
+  const [safetyStep, setSafetyStep] = useState<SafetyStep>("overview");
+  const [safetyChecked, setSafetyChecked] = useState(false);
+  const [safetyLoaded, setSafetyLoaded] = useState(false);
+  const [safetyAgreed, setSafetyAgreed] = useState(false);
+  const [safetyError, setSafetyError] = useState<string | null>(null);
+  const [capturingSelfie, setCapturingSelfie] = useState(false);
   // Advance Booking intro (shown the first time Later is opened this session)
   const [introVisible, setIntroVisible] = useState(false);
   const introSeen = useRef(false);
@@ -424,6 +439,39 @@ export default function Hatud() {
       if (!introSeen.current) setIntroVisible(true);
     }
   }, [modeParam]);
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
+
+    let cancelled = false;
+    setSafetyLoaded(false);
+    setSafetyChecked(false);
+    const key = `${SAFETY_KEY_PREFIX}:${userId ?? "anonymous"}`;
+    void (async () => {
+      try {
+        let value: string | null;
+        if (Platform.OS === "web") {
+          value = globalThis.localStorage.getItem(key);
+        } else {
+          const SecureStore = await import("expo-secure-store");
+          value = await SecureStore.getItemAsync(key);
+        }
+        if (!cancelled) setSafetyChecked(value === "true");
+      } catch {
+        if (!cancelled) {
+          setSafetyError(
+            "Could not check your safety verification status. Please try again.",
+          );
+        }
+      } finally {
+        if (!cancelled) setSafetyLoaded(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded, isSignedIn, userId]);
 
   // Keep the clock fresh while Later is open so expired slots disappear
   useEffect(() => {
@@ -1048,10 +1096,85 @@ export default function Hatud() {
         openScheduleSheet();
         return;
       }
-      setScheduleError(null);
+    }
+    setScheduleError(null);
+    if (!safetyLoaded) {
+      setScheduleError("Checking your safety status...");
+      return;
+    }
+    if (!safetyChecked) {
+      setSafetyStep("overview");
+      setSafetyError(null);
+      setSafetyVisible(true);
+      return;
+    }
+    completeBooking();
+  };
+
+  const completeBooking = () => {
+    if (later && fare !== null && pickupAt !== null) {
       setLock({ fare, pickupAt });
     }
     setBooked(true);
+  };
+
+  const completeSafetyVerification = async () => {
+    setCapturingSelfie(true);
+    setSafetyError(null);
+    try {
+      const key = `${SAFETY_KEY_PREFIX}:${userId ?? "anonymous"}`;
+      if (Platform.OS === "web") {
+        globalThis.localStorage.setItem(key, "true");
+      } else {
+        const SecureStore = await import("expo-secure-store");
+        await SecureStore.setItemAsync(key, "true");
+      }
+      setSafetyChecked(true);
+      setSafetyVisible(false);
+      setSafetyStep("overview");
+      setSafetyAgreed(false);
+      completeBooking();
+    } catch {
+      setSafetyError(
+        "Could not save your safety verification. Please try again.",
+      );
+    } finally {
+      setCapturingSelfie(false);
+    }
+  };
+
+  const openSelfieCamera = async () => {
+    setSafetyError(null);
+    if (!cameraPermission?.granted) {
+      const permission = await requestCameraPermission();
+      if (!permission.granted) {
+        setSafetyError(
+          "Camera permission is required to complete selfie verification.",
+        );
+        return;
+      }
+    }
+    setSafetyStep("camera");
+  };
+
+  const captureSelfie = async () => {
+    if (!cameraRef.current) {
+      setSafetyError("The camera is not ready yet. Please try again.");
+      return;
+    }
+    setCapturingSelfie(true);
+    setSafetyError(null);
+    try {
+      await cameraRef.current.takePictureAsync({
+        quality: 0.6,
+        mirror: true,
+        shutterSound: false,
+      });
+      await completeSafetyVerification();
+    } catch {
+      setSafetyError("Could not take your selfie. Please try again.");
+      setCapturingSelfie(false);
+    }
   };
 
   const backFromIntro = () => {
@@ -1807,6 +1930,271 @@ export default function Hatud() {
           </Animated.View>
         )}
       </Animated.View>
+
+      {/* First-time safety check */}
+      <Modal
+        visible={safetyVisible}
+        animationType="slide"
+        onRequestClose={() => {
+          if (safetyStep === "camera") {
+            setSafetyStep("selfie");
+          } else if (safetyStep === "selfie") {
+            setSafetyStep("overview");
+          } else {
+            setSafetyVisible(false);
+          }
+        }}
+      >
+        {safetyVisible && safetyStep === "camera" ? (
+          /* ---------- Step 3: camera ---------- */
+          <View className="flex-1 bg-white">
+            <View className="px-5" style={{ paddingTop: insets.top + 12 }}>
+              <Pressable
+                accessibilityLabel="Back"
+                onPress={() => setSafetyStep("selfie")}
+                className="h-11 w-11 justify-center"
+              >
+                <ArrowLeft size={24} color="#132A1F" />
+              </Pressable>
+            </View>
+
+            <View className="flex-1 items-center justify-center px-5">
+              <View
+                className="items-center justify-center rounded-full border-4 border-[#16A34A]"
+                style={{ width: 300, height: 300, overflow: "hidden" }}
+              >
+                {cameraPermission?.granted ? (
+                  <CameraView
+                    ref={cameraRef}
+                    style={{ width: 300, height: 300 }}
+                    facing="front"
+                    mode="picture"
+                  />
+                ) : (
+                  <Text className="px-6 text-center font-poppins-medium text-slate-500">
+                    Camera permission is required.
+                  </Text>
+                )}
+              </View>
+
+              <Text className="mt-8 text-center font-poppins-bold text-xl text-slate-900">
+                Position your head in the circle
+              </Text>
+
+              {safetyError && (
+                <Text className="mt-3 text-center font-poppins-medium text-sm text-rose-600">
+                  {safetyError}
+                </Text>
+              )}
+            </View>
+
+            <View
+              className="items-center"
+              style={{ paddingBottom: insets.bottom + 24 }}
+            >
+              <Pressable
+                accessibilityLabel="Take selfie"
+                disabled={capturingSelfie || !cameraPermission?.granted}
+                onPress={captureSelfie}
+                className={`h-20 w-20 items-center justify-center rounded-full ${
+                  capturingSelfie ? "bg-slate-300" : "bg-[#16A34A]"
+                }`}
+              >
+                <Camera size={30} color="#fff" />
+              </Pressable>
+            </View>
+          </View>
+        ) : safetyStep === "selfie" ? (
+          /* ---------- Step 2: selfie intro ---------- */
+          <View className="flex-1 bg-white">
+            <View className="px-5 pb-2" style={{ paddingTop: insets.top + 12 }}>
+              <Pressable
+                accessibilityLabel="Back"
+                onPress={() => setSafetyStep("overview")}
+                className="h-11 w-11 justify-center"
+              >
+                <ArrowLeft size={24} color="#132A1F" />
+              </Pressable>
+              <Text className="mt-2 font-poppins-bold text-3xl text-slate-900">
+                Verify with Selfie
+              </Text>
+            </View>
+
+            <View className="flex-1 px-5">
+              <Text className="mt-4 font-poppins text-base leading-6 text-slate-600">
+                Let&apos;s take a selfie! Knowing users&apos; identity helps
+                keep all of us safe.
+              </Text>
+
+              <View className="mt-8 flex-row items-center justify-center gap-6">
+                <View>
+                  <View className="h-28 w-28 items-center justify-center rounded-full bg-rose-100">
+                    <UserRound size={58} color="#E11D48" />
+                  </View>
+                  <View className="absolute right-0 top-0 h-8 w-8 items-center justify-center rounded-full bg-rose-600">
+                    <X size={18} color="#fff" />
+                  </View>
+                </View>
+                <View>
+                  <View className="h-28 w-28 items-center justify-center rounded-full bg-green-100">
+                    <UserRound size={58} color="#16A34A" />
+                  </View>
+                  <View className="absolute right-0 top-0 h-8 w-8 items-center justify-center rounded-full bg-green-600">
+                    <Check size={18} color="#fff" />
+                  </View>
+                </View>
+              </View>
+
+              <Text className="mt-6 text-center font-poppins text-sm text-slate-500">
+                Your face should not be covered in your selfie.
+              </Text>
+            </View>
+
+            {/* Bottom panel */}
+            <View
+              className="gap-3 rounded-t-3xl border-t border-slate-100 bg-white px-5 pt-5"
+              style={{ paddingBottom: insets.bottom + 16 }}
+            >
+              <Pressable
+                onPress={() => setSafetyAgreed((a) => !a)}
+                className="flex-row items-start gap-3"
+              >
+                <View
+                  className={`mt-0.5 h-6 w-6 items-center justify-center rounded-md border ${
+                    safetyAgreed
+                      ? "border-[#16A34A] bg-[#16A34A]"
+                      : "border-slate-300"
+                  }`}
+                >
+                  {safetyAgreed && <Check size={16} color="#fff" />}
+                </View>
+                <Text className="flex-1 font-poppins text-sm leading-6 text-slate-700">
+                  I agree to the use of my selfie for safety, compliance and
+                  verification purposes.
+                </Text>
+              </Pressable>
+
+              {safetyError && (
+                <Text className="font-poppins-medium text-sm text-rose-600">
+                  {safetyError}
+                </Text>
+              )}
+
+              <Pressable
+                disabled={!safetyAgreed || capturingSelfie}
+                onPress={openSelfieCamera}
+                className={`items-center rounded-full py-4 ${
+                  safetyAgreed ? "bg-[#16A34A]" : "bg-slate-200"
+                }`}
+              >
+                <Text
+                  className={`font-poppins-bold text-base ${
+                    safetyAgreed ? "text-white" : "text-slate-400"
+                  }`}
+                >
+                  Start • 1 min
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setSafetyStep("overview")}
+                className="items-center rounded-full bg-green-50 py-4"
+              >
+                <Text className="font-poppins-bold text-base text-green-900">
+                  Verify With Card Instead
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          /* ---------- Step 1: overview ---------- */
+          <View className="flex-1 bg-white">
+            <View
+              className="flex-row items-center gap-3 px-5 pb-4"
+              style={{ paddingTop: insets.top + 12 }}
+            >
+              <Pressable
+                accessibilityLabel="Back"
+                onPress={() => setSafetyVisible(false)}
+                className="h-11 w-11 items-center justify-center rounded-full bg-slate-100"
+              >
+                <ArrowLeft size={22} color="#132A1F" />
+              </Pressable>
+              <Text className="font-poppins-semibold text-lg text-slate-900">
+                Verify before you ride
+              </Text>
+            </View>
+
+            <ScrollView
+              className="flex-1"
+              contentContainerClassName="px-5 pb-6"
+              showsVerticalScrollIndicator={false}
+            >
+              <Text className="mt-3 font-poppins text-base text-slate-500">
+                One last step and you&apos;re safe to go.
+              </Text>
+
+              <View className="mt-5 border-t border-slate-100">
+                <Pressable
+                  onPress={() => {
+                    setSafetyError(null);
+                    setSafetyStep("selfie");
+                  }}
+                  className="flex-row items-center gap-4 border-b border-slate-100 py-4"
+                >
+                  <UserRound size={30} color="#16A34A" />
+                  <View className="flex-1">
+                    <Text className="font-poppins-semibold text-base text-slate-900">
+                      Verify with Selfie
+                    </Text>
+                    <Text className="font-poppins text-sm text-slate-500">
+                      We&apos;ll never share this photo with drivers.
+                    </Text>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  onPress={() =>
+                    setSafetyError(
+                      "Card verification is not available yet. Please use selfie verification.",
+                    )
+                  }
+                  className="flex-row items-center gap-4 border-b border-slate-100 py-4"
+                >
+                  <CreditCard size={30} color="#16A34A" />
+                  <View className="flex-1">
+                    <Text className="font-poppins-semibold text-base text-slate-900">
+                      Add Credit / Debit Card
+                    </Text>
+                    <Text className="font-poppins text-sm text-slate-500">
+                      Go cashless for a hassle-free experience.
+                    </Text>
+                  </View>
+                </Pressable>
+              </View>
+
+              {safetyError && (
+                <Text className="mt-4 font-poppins-medium text-sm text-rose-600">
+                  {safetyError}
+                </Text>
+              )}
+
+              <Pressable
+                onPress={() =>
+                  setSafetyError(
+                    "Safety verification helps confirm that the person booking is the account owner.",
+                  )
+                }
+                className="mt-6"
+              >
+                <Text className="font-poppins-semibold text-sm text-[#0EA5E9]">
+                  Why do I have to verify?
+                </Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+        )}
+      </Modal>
 
       {/* Advance Booking intro (first time Later is opened) */}
       <Modal

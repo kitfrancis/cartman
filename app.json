@@ -49,6 +49,14 @@
       "@clerk/expo",
       "expo-secure-store",
       "expo-web-browser",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cartman uses your camera for first-time selfie safety verification.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
       "@maplibre/maplibre-react-native",
       "expo-status-bar"
     ],
