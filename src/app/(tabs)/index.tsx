@@ -559,32 +559,50 @@ export default function Home() {
                   colors={["#0F2A1E", "#10B981"]}
                   start={{ x: 0, y: 0.5 }}
                   end={{ x: 1, y: 0.5 }}
-                  style={{ padding: 16, gap: 6 }}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "flex-start",
+                    gap: 12,
+                    padding: 16,
+                  }}
                 >
-                  <View className="flex-row items-center gap-2">
-                    <Text className="overflow-hidden rounded-full bg-[#10B981] px-2 py-0.5 font-poppins-semibold text-[9px] text-[#0F2A1E]">
-                      OPEN NOW
-                    </Text>
-                    <Text className="overflow-hidden rounded-full bg-white/15 px-2 py-0.5 font-poppins-medium text-[9px] text-slate-100">
-                      {s.cuisine}
-                    </Text>
-                    <View className="flex-1" />
-                    <View className="h-10 w-10 items-center justify-center rounded-full bg-white/15">
-                      <Ionicons name="heart-outline" size={18} color="#fff" />
+                  {s.image && (
+                    <Image
+                      source={s.image}
+                      resizeMode="cover"
+                      className="h-14 w-14 rounded-xl border border-white/10"
+                    />
+                  )}
+
+                  <View className="flex-1 gap-1.5">
+                    <View className="flex-row items-center gap-2">
+                      <Text className="overflow-hidden rounded-full bg-[#10B981] px-2 py-0.5 font-poppins-semibold text-[9px] text-[#0F2A1E]">
+                        OPEN NOW
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        className="flex-shrink overflow-hidden rounded-full bg-white/15 px-2 py-0.5 font-poppins-medium text-[9px] text-slate-100"
+                      >
+                        {s.cuisine}
+                      </Text>
+                      <View className="flex-1" />
+                      <View className="h-10 w-10 items-center justify-center rounded-full bg-white/15">
+                        <Ionicons name="heart-outline" size={18} color="#fff" />
+                      </View>
                     </View>
+                    <Text
+                      className="font-poppins-bold text-lg text-white"
+                      numberOfLines={1}
+                    >
+                      {s.name}
+                    </Text>
+                    <Text
+                      className="font-poppins-medium text-xs text-slate-200"
+                      numberOfLines={1}
+                    >
+                      📍 {s.addr}
+                    </Text>
                   </View>
-                  <Text
-                    className="font-poppins-bold text-lg text-white"
-                    numberOfLines={1}
-                  >
-                    {s.name}
-                  </Text>
-                  <Text
-                    className="font-poppins-medium text-xs text-slate-200"
-                    numberOfLines={1}
-                  >
-                    📍 {s.addr}
-                  </Text>
                 </LinearGradient>
 
                 <View className="gap-3 bg-white px-4 py-4">
