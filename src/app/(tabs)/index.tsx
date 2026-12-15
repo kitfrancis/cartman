@@ -266,7 +266,9 @@ export default function Home() {
       <ScrollView
         className="flex-1 bg-slate-50"
         contentContainerClassName="p-4"
-        contentContainerStyle={{ paddingBottom: tabPadding }}
+        contentContainerStyle={{
+          paddingBottom: tabPadding + (itemCount > 0 ? 72 : 0),
+        }}
         showsVerticalScrollIndicator={false}
         decelerationRate="normal"
         overScrollMode="never"
