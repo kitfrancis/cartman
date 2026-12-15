@@ -9,24 +9,29 @@ import {
 import { useAuth } from "@clerk/expo";
 import type { LngLat } from "@maplibre/maplibre-react-native";
 import * as Location from "expo-location";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   ArrowUpDown,
   Bookmark,
+  CalendarClock,
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
   LocateFixed,
   MapPinOff,
   MessageCircle,
+  Navigation,
   Phone,
   Plus,
+  ShieldCheck,
   Star,
   X,
 } from "lucide-react-native";
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentProps,
@@ -98,6 +103,71 @@ function distanceKm(a: LngLat, b: LngLat) {
     Math.cos(toRad(a[1])) * Math.cos(toRad(b[1])) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
+
+/* ---------- Hatud Later scheduling (Asia/Manila = UTC+8, no DST) ---------- */
+
+type Mode = "now" | "later";
+
+const MANILA_MS = 8 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MIN_LEAD_MS = 2 * 60 * 60 * 1000; // book at least 2 hours ahead
+const STEP_MS = 30 * 60 * 1000; // pickup slots every 30 minutes
+const FIRST_SLOT_MIN = 5 * 60; // 5:00 AM
+const LAST_SLOT_MIN = 21 * 60; // 9:00 PM
+const DAYS_AHEAD = 7;
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+// Earliest allowed pickup: now + 2h, rounded up to the next 30 min
+const earliestPickup = (now: number) =>
+  Math.ceil((now + MIN_LEAD_MS) / STEP_MS) * STEP_MS;
+
+// Timestamp of 12:00 AM Manila time for the day that contains ts
+const manilaDayStart = (ts: number) =>
+  Math.floor((ts + MANILA_MS) / DAY_MS) * DAY_MS - MANILA_MS;
+
+function slotsFor(dayStart: number, now: number) {
+  const min = earliestPickup(now);
+  const out: number[] = [];
+  for (let m = FIRST_SLOT_MIN; m <= LAST_SLOT_MIN; m += 30) {
+    const ts = dayStart + m * 60 * 1000;
+    if (ts >= min) out.push(ts);
+  }
+  return out;
+}
+
+const fmtDate = (ts: number) => {
+  const d = new Date(ts + MANILA_MS);
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+};
+
+const fmtTime = (ts: number) => {
+  const d = new Date(ts + MANILA_MS);
+  const h = d.getUTCHours();
+  const m = d.getUTCMinutes();
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+};
+
+const dayName = (dayStart: number, todayStart: number) => {
+  const diff = Math.round((dayStart - todayStart) / DAY_MS);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Tomorrow";
+  return WEEKDAYS[new Date(dayStart + MANILA_MS).getUTCDay()];
+};
 
 /* ---------- Place labels ---------- */
 
@@ -258,6 +328,7 @@ function ProgressBar({ value }: { value: number }) {
 export default function Hatud() {
   const { isLoaded, isSignedIn } = useAuth();
   const router = useRouter();
+  const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
   const { height } = useWindowDimensions();
   const tabPadding = useTabBarPadding();
   const insets = useSafeAreaInsets();
@@ -296,6 +367,112 @@ export default function Hatud() {
     minutes: number;
   } | null>(null);
 
+  // Hatud Now / Hatud Later
+  const [mode, setMode] = useState<Mode>(
+    modeParam === "later" ? "later" : "now",
+  );
+  const [clock, setClock] = useState(() => Date.now());
+  // Confirmed schedule
+  const [scheduleDay, setScheduleDay] = useState<number | null>(null);
+  const [scheduleTime, setScheduleTime] = useState<number | null>(null);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+  // Schedule bottom sheet (draft values until the user taps Confirm)
+  const [scheduleSheetVisible, setScheduleSheetVisible] = useState(false);
+  const [draftDay, setDraftDay] = useState<number | null>(null);
+  const [draftTime, setDraftTime] = useState<number | null>(null);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  // Fare and pickup time frozen at the moment the ride was scheduled (Price-Lock)
+  const [lock, setLock] = useState<{ fare: number; pickupAt: number } | null>(
+    null,
+  );
+
+  // Home screen card opens this screen with ?mode=later
+  useEffect(() => {
+    if (modeParam === "later") {
+      setMode("later");
+      setDraftDay(null);
+      setDraftTime(null);
+      setDraftError(null);
+      setScheduleSheetVisible(true);
+    }
+  }, [modeParam]);
+
+  // Keep the clock fresh while Later is open so expired slots disappear
+  useEffect(() => {
+    if (mode !== "later") return;
+    setClock(Date.now());
+    const id = setInterval(() => setClock(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, [mode]);
+
+  const later = mode === "later";
+  const todayStart = manilaDayStart(clock);
+  const dayOptions = useMemo(
+    () =>
+      Array.from(
+        { length: DAYS_AHEAD },
+        (_, i) => todayStart + i * DAY_MS,
+      ).filter((d) => slotsFor(d, clock).length > 0),
+    [todayStart, clock],
+  );
+
+  // Confirmed selection (resets automatically if it falls under the 2h rule)
+  const activeDay =
+    scheduleDay !== null && dayOptions.includes(scheduleDay)
+      ? scheduleDay
+      : (dayOptions[0] ?? null);
+  const timeSlots = activeDay === null ? [] : slotsFor(activeDay, clock);
+  const pickupAt =
+    scheduleTime !== null && timeSlots.includes(scheduleTime)
+      ? scheduleTime
+      : null;
+
+  // Draft selection inside the bottom sheet
+  const draftActiveDay =
+    draftDay !== null && dayOptions.includes(draftDay)
+      ? draftDay
+      : (dayOptions[0] ?? null);
+  const draftSlots =
+    draftActiveDay === null ? [] : slotsFor(draftActiveDay, clock);
+  const draftPickupAt =
+    draftTime !== null && draftSlots.includes(draftTime) ? draftTime : null;
+
+  const shownPickupAt = booked && lock ? lock.pickupAt : pickupAt;
+  const pickupLabel =
+    shownPickupAt !== null
+      ? `${dayName(manilaDayStart(shownPickupAt), todayStart)}, ${fmtDate(shownPickupAt)} • ${fmtTime(shownPickupAt)}`
+      : null;
+
+  const openScheduleSheet = () => {
+    if (booked) return;
+    setClock(Date.now());
+    setDraftDay(activeDay);
+    setDraftTime(pickupAt);
+    setDraftError(null);
+    setScheduleSheetVisible(true);
+  };
+
+  const confirmSchedule = () => {
+    if (draftPickupAt === null) {
+      setDraftError("Select a date and time.");
+      return;
+    }
+    // Re-check at tap time: the sheet may have been open for a while
+    if (draftPickupAt < earliestPickup(Date.now())) {
+      setClock(Date.now());
+      setDraftTime(null);
+      setDraftError(
+        "Pickup must be at least 2 hours from now. Please pick a later time.",
+      );
+      return;
+    }
+    setScheduleDay(manilaDayStart(draftPickupAt));
+    setScheduleTime(draftPickupAt);
+    setScheduleError(null);
+    setDraftError(null);
+    setScheduleSheetVisible(false);
+  };
+
   useEffect(() => {
     setPickupName(null);
     if (!pickup) return;
@@ -319,7 +496,10 @@ export default function Hatud() {
   // Drop stale route data so the fare never uses the previous route's distance
   useEffect(() => {
     setRouteInfo(null);
-    if (!pickup || !destination) setBooked(false);
+    if (!pickup || !destination) {
+      setBooked(false);
+      setLock(null);
+    }
   }, [pickup, destination]);
 
   // straight-line distance x1.3 to approximate road distance
@@ -328,6 +508,7 @@ export default function Hatud() {
       ? (routeInfo?.km ?? distanceKm(pickup, destination) * 1.3)
       : null;
   const fare = km === null ? null : fareFor(vehicle, km);
+  const shownFare = booked && lock ? lock.fare : fare;
   const etaMin =
     km === null
       ? null
@@ -747,6 +928,41 @@ export default function Hatud() {
     setActive("destination");
   };
 
+  const onBookPress = () => {
+    if (booked) {
+      setBooked(false);
+      setLock(null);
+      return;
+    }
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      router.push("/sign-in");
+      return;
+    }
+    if (fare === null) return;
+
+    if (later) {
+      if (pickupAt === null) {
+        setScheduleError("Pick a pickup date and time first.");
+        openScheduleSheet();
+        return;
+      }
+      // Re-check at tap time: the screen may have been open for a while
+      if (pickupAt < earliestPickup(Date.now())) {
+        setScheduleTime(null);
+        setClock(Date.now());
+        setScheduleError(
+          "Pickup must be at least 2 hours from now. Please pick a later time.",
+        );
+        openScheduleSheet();
+        return;
+      }
+      setScheduleError(null);
+      setLock({ fare, pickupAt });
+    }
+    setBooked(true);
+  };
+
   return (
     <View className="flex-1">
       <HatudMap
@@ -809,20 +1025,108 @@ export default function Hatud() {
                 {demoRunning
                   ? demoStatus
                   : booked
-                    ? "Searching for a driver..."
+                    ? later && lock
+                      ? `Scheduled • ${fmtDate(lock.pickupAt)}, ${fmtTime(lock.pickupAt)}`
+                      : "Searching for a driver..."
                     : destination
                       ? (destinationName ?? "Destination pinned")
                       : "Where to?"}
               </Text>
-              {fare !== null && (
+              {shownFare !== null && (
                 <Text className="font-poppins-semibold text-slate-900">
-                  ₱{fare}
+                  ₱{shownFare}
                 </Text>
               )}
             </Pressable>
           </Animated.View>
         ) : (
           <Animated.View entering={FadeIn.duration(200)}>
+            {/* Hatud Now / Hatud Later: choose this first */}
+            {!demoRunning && (
+              <View
+                className="mb-3 flex-row rounded-2xl bg-slate-100 p-1"
+                style={{ opacity: booked ? 0.6 : 1 }}
+              >
+                {(["now", "later"] as const).map((m) => {
+                  const on = mode === m;
+                  return (
+                    <Pressable
+                      key={m}
+                      disabled={booked}
+                      onPress={() => {
+                        setMode(m);
+                        setScheduleError(null);
+                        if (m === "later" && pickupAt === null) {
+                          openScheduleSheet();
+                        }
+                      }}
+                      className={`flex-1 flex-row items-center justify-center gap-2 rounded-xl py-2.5 ${
+                        on ? "bg-white" : ""
+                      }`}
+                    >
+                      {m === "now" ? (
+                        <Navigation
+                          size={14}
+                          color={on ? "#1E6F3D" : "#64748B"}
+                        />
+                      ) : (
+                        <CalendarClock
+                          size={14}
+                          color={on ? "#1E6F3D" : "#64748B"}
+                        />
+                      )}
+                      <Text
+                        className={`font-poppins-semibold text-sm ${
+                          on ? "text-slate-900" : "text-slate-500"
+                        }`}
+                      >
+                        {m === "now" ? "Hatud Now" : "Hatud Later"}
+                      </Text>
+                      {m === "later" && (
+                        <Text className="overflow-hidden rounded-full bg-[#1E6F3D] px-1.5 py-0.5 text-[9px] font-poppins-bold text-white">
+                          NEW
+                        </Text>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+
+            {/* Pickup time row (Later mode) */}
+            {later && !demoRunning && (
+              <View className="mb-3">
+                <Pressable
+                  disabled={booked}
+                  onPress={openScheduleSheet}
+                  className="flex-row items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-3 py-3"
+                >
+                  <View className="h-9 w-9 items-center justify-center rounded-full bg-[#1E6F3D]">
+                    <CalendarClock size={18} color="#fff" />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-[10px] font-poppins-bold tracking-wider text-[#1E6F3D]">
+                      PICKUP TIME
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      className={`font-poppins-semibold ${
+                        pickupLabel ? "text-slate-900" : "text-slate-500"
+                      }`}
+                    >
+                      {pickupLabel ?? "Choose date & time"}
+                    </Text>
+                  </View>
+                  {!booked && <ChevronRight size={18} color="#1E6F3D" />}
+                </Pressable>
+                {scheduleError && (
+                  <Text className="mt-1.5 text-xs font-poppins-medium text-rose-600">
+                    {scheduleError}
+                  </Text>
+                )}
+              </View>
+            )}
+
             {!routeMode && (
               <>
                 <Animated.View
@@ -1005,6 +1309,20 @@ export default function Hatud() {
                     showsVerticalScrollIndicator={false}
                     contentContainerClassName="gap-3"
                   >
+                    {/* Price-Lock note (Later mode) */}
+                    {later && (
+                      <Animated.View
+                        entering={FadeInDown.duration(250)}
+                        className="flex-row items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5"
+                      >
+                        <ShieldCheck size={16} color="#1E6F3D" />
+                        <Text className="flex-1 text-xs font-poppins-medium text-green-900">
+                          Price-Lock™ • Your fare is locked when you schedule.
+                          Zero rain surge.
+                        </Text>
+                      </Animated.View>
+                    )}
+
                     {/* Stats */}
                     <View className="flex-row gap-2">
                       {[
@@ -1127,33 +1445,36 @@ export default function Hatud() {
 
                   {/* Book */}
                   <PressableScale
-                    onPress={() => {
-                      if (booked) {
-                        setBooked(false);
-                        return;
-                      }
-                      if (!isLoaded) return;
-                      if (!isSignedIn) {
-                        router.push("/sign-in");
-                        return;
-                      }
-                      setBooked(true);
-                    }}
+                    onPress={onBookPress}
                     className={`flex-row items-center justify-center gap-2 rounded-xl py-3.5 ${
-                      booked ? "bg-slate-200" : "bg-[#16A34A]"
+                      booked
+                        ? "bg-slate-200"
+                        : later && pickupAt === null
+                          ? "bg-slate-300"
+                          : "bg-[#16A34A]"
                     }`}
                   >
-                    {booked && <PulseDot className="bg-slate-500" />}
+                    {booked && !later && <PulseDot className="bg-slate-500" />}
                     <Text
                       className={`font-poppins-semibold ${
-                        booked ? "text-slate-700" : "text-white"
+                        booked
+                          ? "text-slate-700"
+                          : later && pickupAt === null
+                            ? "text-slate-600"
+                            : "text-white"
                       }`}
                     >
                       {booked
-                        ? "Searching for a driver... (tap to cancel)"
+                        ? later && lock
+                          ? `Scheduled ✓ ${fmtDate(lock.pickupAt)}, ${fmtTime(lock.pickupAt)} (tap to cancel)`
+                          : "Searching for a driver... (tap to cancel)"
                         : isLoaded && !isSignedIn
                           ? "Sign in to book"
-                          : `Book ${RATES[vehicle].label} • ₱${fare}`}
+                          : later
+                            ? pickupAt === null
+                              ? "Choose pickup time"
+                              : `Schedule ${RATES[vehicle].label} • ${fmtDate(pickupAt)}, ${fmtTime(pickupAt)} • ₱${fare}`
+                            : `Book ${RATES[vehicle].label} • ₱${fare}`}
                     </Text>
                   </PressableScale>
                 </Animated.View>
@@ -1382,6 +1703,145 @@ export default function Hatud() {
           </Animated.View>
         )}
       </Animated.View>
+
+      {/* Schedule a ride (bottom sheet) */}
+      <Modal
+        visible={scheduleSheetVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setScheduleSheetVisible(false)}
+      >
+        <View className="flex-1 justify-end bg-black/40">
+          <Pressable
+            accessibilityLabel="Close schedule dialog"
+            className="absolute inset-0"
+            onPress={() => setScheduleSheetVisible(false)}
+          />
+          <View className="gap-4 rounded-t-3xl bg-white px-5 pb-8 pt-5">
+            <View className="self-center h-1 w-10 rounded-full bg-slate-300" />
+            <View>
+              <Text className="font-poppins-semibold text-lg text-slate-900">
+                Schedule a ride
+              </Text>
+              <Text className="mt-1 font-poppins text-sm text-slate-500">
+                Pick a date and time at least 2 hours from now. Your fare is
+                locked when you book.
+              </Text>
+            </View>
+
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <Text className="mb-1.5 text-[11px] font-poppins-semibold text-slate-500">
+                  DATE
+                </Text>
+                <ScrollView
+                  style={{ maxHeight: 240 }}
+                  className="rounded-2xl border border-slate-200"
+                  showsVerticalScrollIndicator={false}
+                >
+                  {dayOptions.map((d) => {
+                    const on = d === draftActiveDay;
+                    return (
+                      <Pressable
+                        key={d}
+                        onPress={() => {
+                          setDraftDay(d);
+                          setDraftTime(null);
+                          setDraftError(null);
+                        }}
+                        className={`flex-row items-center justify-between border-b border-slate-100 px-3 py-3 ${
+                          on ? "bg-green-50" : ""
+                        }`}
+                      >
+                        <View>
+                          <Text
+                            className={`text-sm ${
+                              on
+                                ? "font-poppins-bold text-green-800"
+                                : "font-poppins-medium text-slate-800"
+                            }`}
+                          >
+                            {dayName(d, todayStart)}
+                          </Text>
+                          <Text className="text-[11px] font-poppins text-slate-500">
+                            {fmtDate(d)}
+                          </Text>
+                        </View>
+                        {on && <Check size={16} color="#1E6F3D" />}
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+
+              <View className="flex-1">
+                <Text className="mb-1.5 text-[11px] font-poppins-semibold text-slate-500">
+                  TIME
+                </Text>
+                <ScrollView
+                  style={{ maxHeight: 240 }}
+                  className="rounded-2xl border border-slate-200"
+                  showsVerticalScrollIndicator={false}
+                >
+                  {draftSlots.map((t) => {
+                    const on = t === draftPickupAt;
+                    return (
+                      <Pressable
+                        key={t}
+                        onPress={() => {
+                          setDraftTime(t);
+                          setDraftError(null);
+                        }}
+                        className={`flex-row items-center justify-between border-b border-slate-100 px-3 py-3 ${
+                          on ? "bg-green-50" : ""
+                        }`}
+                      >
+                        <Text
+                          className={`text-sm ${
+                            on
+                              ? "font-poppins-bold text-green-800"
+                              : "font-poppins-medium text-slate-800"
+                          }`}
+                        >
+                          {fmtTime(t)}
+                        </Text>
+                        {on && <Check size={16} color="#1E6F3D" />}
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            </View>
+
+            {draftError && (
+              <Animated.Text
+                entering={FadeIn.duration(200)}
+                className="font-poppins text-sm text-rose-600"
+              >
+                {draftError}
+              </Animated.Text>
+            )}
+
+            <PressableScale
+              onPress={confirmSchedule}
+              className={`items-center rounded-xl py-3 ${
+                draftPickupAt === null ? "bg-slate-300" : "bg-[#1E6F3D]"
+              }`}
+            >
+              <Text
+                className={`font-poppins-semibold ${
+                  draftPickupAt === null ? "text-slate-600" : "text-white"
+                }`}
+              >
+                {draftPickupAt === null
+                  ? "Select a time"
+                  : `Confirm • ${fmtDate(draftPickupAt)}, ${fmtTime(draftPickupAt)}`}
+              </Text>
+            </PressableScale>
+          </View>
+        </View>
+      </Modal>
+
       <Modal
         visible={confirmDestinationVisible}
         transparent
