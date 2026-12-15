@@ -153,6 +153,7 @@ const QUICK = [
 
 const SERVICES = [
   {
+    id: "hatud-ride",
     title: "Hatud Ride",
     sub: "Tricycle • Jeep • Van",
     tag: "FROM ₱15",
@@ -162,6 +163,7 @@ const SERVICES = [
     href: "/hatud",
   },
   {
+    id: "pabakal",
     title: "Pabakal Market",
     sub: "Tinda & Sari-Sari",
     tag: "LIVE SCALE",
@@ -171,6 +173,7 @@ const SERVICES = [
     href: "/pabakal",
   },
   {
+    id: "food",
     title: "Food & Cafés",
     sub: "Local San Jose Dining",
     tag: "OPEN NOW",
@@ -180,13 +183,14 @@ const SERVICES = [
     href: "/",
   },
   {
-    title: "Custom Errand",
-    sub: "Padala / Pasabuy",
-    tag: "ANY STALL",
-    icon: "cube-outline",
+    id: "hatud-later",
+    title: "Hatud Later",
+    sub: "Schedule a ride ahead",
+    tag: "BOOK 2H+",
+    icon: "calendar-outline",
     color: "#2563EB",
     bg: "bg-blue-50",
-    href: "/pabakal",
+    href: "/hatud-later",
   },
 ] as const;
 
@@ -323,7 +327,7 @@ export default function Home() {
         <View className="mt-4 mb-4 flex-row flex-wrap justify-between gap-y-3">
           {SERVICES.map((s) => (
             <Pressable
-              key={s.title}
+              key={s.id}
               onPress={() => router.push(s.href as any)}
               className="w-[48.5%] rounded-3xl bg-white p-3 shadow-sm shadow-black/10 active:opacity-90"
               style={{ elevation: 2 }}
