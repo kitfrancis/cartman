@@ -758,6 +758,30 @@ export default function Hatud() {
         onRoute={setRouteInfo}
       />
 
+      {locationError && !routeMode && !demoRunning && (
+        <Animated.View
+          entering={FadeInDown.duration(250)}
+          exiting={FadeOutUp.duration(150)}
+          className="absolute left-4 right-4 z-10 flex-row items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-3"
+          style={{ top: insets.top + 8 }}
+        >
+          <View className="h-8 w-8 items-center justify-center rounded-full bg-rose-100">
+            <MapPinOff size={16} color="#E11D48" />
+          </View>
+          <Text className="flex-1 font-poppins-medium text-sm text-slate-900">
+            {locationError}
+          </Text>
+          <PressableScale
+            onPress={() => {
+              void openLocationSettings();
+            }}
+            className="rounded-full bg-rose-600 px-4 py-2"
+          >
+            <Text className="font-poppins-bold text-xs text-white">Enable</Text>
+          </PressableScale>
+        </Animated.View>
+      )}
+
       <Animated.View
         layout={LinearTransition.duration(250)}
         className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl px-5 pt-3"
@@ -801,31 +825,6 @@ export default function Hatud() {
           <Animated.View entering={FadeIn.duration(200)}>
             {!routeMode && (
               <>
-                {locationError && (
-                  <Animated.View
-                    entering={FadeInDown.duration(250)}
-                    exiting={FadeOutUp.duration(150)}
-                    className="mb-3 flex-row items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3"
-                  >
-                    <View className="h-9 w-9 items-center justify-center rounded-full bg-rose-100">
-                      <MapPinOff size={18} color="#E11D48" />
-                    </View>
-                    <Text className="flex-1 font-poppins text-xs text-rose-700">
-                      {locationError}
-                    </Text>
-                    <PressableScale
-                      onPress={() => {
-                        void openLocationSettings();
-                      }}
-                      className="rounded-lg bg-rose-600 px-3 py-2"
-                    >
-                      <Text className="font-poppins-semibold text-xs text-white">
-                        Enable
-                      </Text>
-                    </PressableScale>
-                  </Animated.View>
-                )}
-
                 <Animated.View
                   entering={FadeIn.duration(250)}
                   className="rounded-2xl border border-slate-200 bg-slate-50 px-3"
