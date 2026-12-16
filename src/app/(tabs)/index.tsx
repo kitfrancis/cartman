@@ -332,28 +332,30 @@ export default function Home() {
               className="w-[48.5%] rounded-3xl bg-white p-3 shadow-sm shadow-black/10 active:opacity-90"
               style={{ elevation: 2 }}
             >
-              <View className="flex-row items-start justify-between">
-                <View
-                  className={`h-11 w-11 items-center justify-center rounded-xl ${s.bg}`}
-                >
-                  <Ionicons name={s.icon} size={22} color={s.color} />
-                </View>
-                <Text className="overflow-hidden rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-poppins-bold text-emerald-800">
+              <View className=" flex justify-center w-full items-center">
+                <View className="flex-row items-start justify-between">
+                  <View
+                    className={`h-11 w-11 items-center justify-center rounded-xl ${s.bg}`}
+                  >
+                    <Ionicons name={s.icon} size={22} color={s.color} />
+                  </View>
+                  {/* <Text className="overflow-hidden rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-poppins-bold text-emerald-800">
                   {s.tag}
+                </Text> */}
+                </View>
+                <Text
+                  className="mt-3 text-base font-poppins-bold text-slate-900"
+                  numberOfLines={1}
+                >
+                  {s.title}
+                </Text>
+                <Text
+                  className="text-xs font-poppins text-slate-500"
+                  numberOfLines={1}
+                >
+                  {s.sub}
                 </Text>
               </View>
-              <Text
-                className="mt-3 text-base font-poppins-bold text-slate-900"
-                numberOfLines={1}
-              >
-                {s.title}
-              </Text>
-              <Text
-                className="text-xs font-poppins text-slate-500"
-                numberOfLines={1}
-              >
-                {s.sub}
-              </Text>
             </Pressable>
           ))}
         </View>
