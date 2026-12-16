@@ -2204,7 +2204,7 @@ export default function Hatud() {
                             className="flex-row items-center gap-1 rounded-xl border border-dashed border-slate-300 px-4 py-2.5"
                           >
                             <Plus size={12} color="#64748B" />
-                            <Text className="font-poppins-semibold text-slate-900">
+                            <Text className="font-poppins-semibold text-xs text-slate-900">
                               {n}
                             </Text>
                           </Pressable>
