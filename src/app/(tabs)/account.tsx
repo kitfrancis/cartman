@@ -10,6 +10,7 @@ import {
   CreditCard,
   Headphones,
   Link2,
+  ListClock,
   Lock,
   LogOut,
   MapPin,
@@ -177,7 +178,7 @@ export default function Account() {
             icon={<Bike size={18} color="#1E6F3D" />}
             label="Hatud & Pabakal Trips"
           />
-          <Row icon label="Activity" />
+          <Row icon={<ListClock />} label="Activity" />
           <Row
             icon={<CreditCard size={18} color="#1E6F3D" />}
             label="Payment Methods"
