@@ -318,6 +318,7 @@ export default function TabLayout() {
         name="pabakal"
         options={{
           title: "Pabakal",
+
           tabBarIcon: ({ color, size, focused }) => (
             <ShoppingBasket
               color={color}
