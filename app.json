@@ -58,7 +58,8 @@
         }
       ],
       "@maplibre/maplibre-react-native",
-      "expo-status-bar"
+      "expo-status-bar",
+      ["expo-expo-notifications", { "color": "#1d7e4f" }]
     ],
     "experiments": {
       "typedRoutes": true,
