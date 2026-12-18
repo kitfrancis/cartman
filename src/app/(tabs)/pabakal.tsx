@@ -2,7 +2,7 @@ import { useCart } from "@/store/cart";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
 import {
@@ -30,10 +30,6 @@ export default function Pabakal() {
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
   const tabPadding = useTabBarPadding();
-
-  useLayoutEffect(() => {
-    navigation.setOptions({ headerShown: false });
-  }, [navigation]);
 
   const categories = useMemo(
     () => [
