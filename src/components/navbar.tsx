@@ -84,7 +84,11 @@ export default function Navbar({
   }));
 
   return (
-    <View className="w-full bg-white px-4 pt-3 pb-4 gap-3">
+    <View
+      className={`w-full gap-3 bg-white px-4 pt-3 ${
+        showBarangayPicker ? "pb-4" : "pb-2"
+      }`}
+    >
       {/* header row */}
       <View className="flex-row items-center justify-between">
         <View className="flex-row gap-2 items-center">
