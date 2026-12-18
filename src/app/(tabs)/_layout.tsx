@@ -261,12 +261,16 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
   );
 }
 
-function HeaderWrapper() {
+function HeaderWrapper({
+  showBarangayPicker = true,
+}: {
+  showBarangayPicker?: boolean;
+}) {
   const insets = useSafeAreaInsets();
   return (
     <View className="bg-white" style={{ paddingTop: insets.top }}>
       <StatusBar style="dark" />
-      <Navbar />
+      <Navbar showBarangayPicker={showBarangayPicker} />
     </View>
   );
 }
@@ -304,6 +308,7 @@ export default function TabLayout() {
         name="order"
         options={{
           title: "Orders",
+          header: () => <HeaderWrapper showBarangayPicker={false} />,
           tabBarBadge: 2, // replace with your active order count, undefined hides it
           tabBarIcon: ({ color, size, focused }) => (
             <Receipt
@@ -332,6 +337,7 @@ export default function TabLayout() {
         name="account"
         options={{
           title: "Account",
+          header: () => <HeaderWrapper showBarangayPicker={false} />,
           tabBarIcon: ({ color, size, focused }) => (
             <User color={color} size={size} strokeWidth={focused ? 2.4 : 1.8} />
           ),
