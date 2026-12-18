@@ -59,7 +59,7 @@ export default function TrackMap({ destination, eta, fee, showRider }: Props) {
         </Text>
       </View>
 
-      {/* eta bar */}
+      {/* eta baar */}
       <View className="absolute bottom-2 left-2 right-2 flex-row items-center justify-between rounded-lg bg-white px-3 py-1.5">
         <View className="flex-row items-center gap-1">
           <Ionicons name="time-outline" size={13} color="#334155" />
