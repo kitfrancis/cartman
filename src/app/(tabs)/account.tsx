@@ -177,7 +177,7 @@ export default function Account() {
             <Text className="font-poppins text-xs text-slate-300">
               Deliver orders and Hatud rides in San Jose.
             </Text>
-            <Pressable>
+            <Pressable className="bg-green-400 flex-start items-centerjustify-center">
               <Text>Become a Rider</Text>
             </Pressable>
           </View>
