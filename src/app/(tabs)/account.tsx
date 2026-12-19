@@ -1,3 +1,4 @@
+import BecomeRiderCard from "@/components/rider/BecomeRiderCard";
 import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
 import { useClerk } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
@@ -169,19 +170,7 @@ export default function Account() {
           <Lock size={18} color="#64748B" />
         </View>
 
-        <View className=" bg-green-900 py-2 px-3 rounded-xl">
-          <View className="flex flex-col">
-            <Text className="font-poppins-semibold text-md text-slate-100">
-              Earn with Cartman
-            </Text>
-            <Text className="font-poppins text-xs text-slate-300">
-              Deliver orders and Hatud rides in San Jose.
-            </Text>
-            <Pressable className="bg-green-400 flex-start items-centerjustify-center">
-              <Text>Become a Rider</Text>
-            </Pressable>
-          </View>
-        </View>
+        <BecomeRiderCard status="none" />
         <Group>
           <Row
             icon={<ReceiptText size={18} color="#1E6F3D" />}
