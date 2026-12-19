@@ -13,5 +13,6 @@ module.exports = ({ config }) => ({
   android: {
     ...config.android,
     package: IS_DEV ? "com.cartman.app.dev" : config.android.package,
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON,
   },
 });
