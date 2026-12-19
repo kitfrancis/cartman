@@ -169,6 +169,10 @@ export default function Account() {
           <Lock size={18} color="#64748B" />
         </View>
 
+        <Pressable>
+          <Text></Text>
+        </Pressable>
+
         <Group>
           <Row
             icon={<ReceiptText size={18} color="#1E6F3D" />}
