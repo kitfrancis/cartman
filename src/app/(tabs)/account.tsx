@@ -169,10 +169,15 @@ export default function Account() {
           <Lock size={18} color="#64748B" />
         </View>
 
-        <Pressable>
-          <Text></Text>
-        </Pressable>
-
+        <View className=" bg-green-400 py-2 px-3 rounded-xl">
+          <View className="flex flex-col gap-2">
+            <Text className="font-poppins-bold text-md">Earn with Cartman</Text>
+            <Text>Deliver orders and Hatud rides in San Jose.</Text>
+            <Pressable>
+              <Text>Become a Rider</Text>
+            </Pressable>
+          </View>
+        </View>
         <Group>
           <Row
             icon={<ReceiptText size={18} color="#1E6F3D" />}
