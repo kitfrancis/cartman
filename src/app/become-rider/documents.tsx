@@ -1,6 +1,5 @@
 import OnboardingShell from "@/components/rider/OnboardingShell";
 import { useRiderForm, type DocKey } from "@/lib/rider-onboard";
-import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { Camera, Check } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
@@ -37,11 +36,16 @@ export default function Step3() {
   const isHatud = form.service === "hatud";
 
   const capture = async (key: DocKey) => {
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) return;
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.6 });
-    if (!res.canceled) {
-      update({ docs: { ...form.docs, [key]: res.assets[0].uri } });
+    try {
+      const ImagePicker = await import("expo-image-picker");
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) return;
+      const res = await ImagePicker.launchCameraAsync({ quality: 0.6 });
+      if (!res.canceled) {
+        update({ docs: { ...form.docs, [key]: res.assets[0].uri } });
+      }
+    } catch (e) {
+      console.warn("Camera not available in this build", e);
     }
   };
 
