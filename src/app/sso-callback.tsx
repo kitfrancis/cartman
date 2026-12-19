@@ -1,5 +1,9 @@
-import { Redirect } from "expo-router";
+import { ActivityIndicator, View } from "react-native";
 
 export default function SSOCallback() {
-  return <Redirect href="/(tabs)" />;
+  return (
+    <View className="flex-1 items-center justify-center bg-white">
+      <ActivityIndicator />
+    </View>
+  );
 }
