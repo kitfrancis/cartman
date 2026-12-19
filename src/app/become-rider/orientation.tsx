@@ -1,4 +1,4 @@
-import OnboardingShell from "@/components/rider/onBoardingShell";
+import OnboardingShell from "@/components/rider/OnboardingShell";
 import { useRouter } from "expo-router";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
