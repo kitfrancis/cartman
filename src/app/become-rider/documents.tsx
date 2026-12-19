@@ -1,4 +1,4 @@
-import OnboardingShell from "@/components/rider/onBoardingShell";
+import OnboardingShell from "@/components/rider/OnboardingShell";
 import { useRiderForm, type DocKey } from "@/lib/rider-onboard";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";

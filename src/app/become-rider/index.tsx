@@ -1,4 +1,4 @@
-import OnboardingShell, { Field } from "@/components/rider/onBoardingShell";
+import OnboardingShell, { Field } from "@/components/rider/OnboardingShell";
 import { useRiderForm } from "@/lib/rider-onboard";
 import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
