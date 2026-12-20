@@ -1421,6 +1421,33 @@ export default function Hatud() {
         </Animated.View>
       )}
 
+      {outOfArea && !locationError && !routeMode && !demoRunning && (
+        <Animated.View
+          entering={FadeInDown.duration(250)}
+          exiting={FadeOutUp.duration(150)}
+          className="absolute left-4 right-4 z-10 gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3"
+          style={{ top: insets.top + 8 }}
+        >
+          <Text className="font-poppins-medium text-sm text-slate-900">
+            Hatud currently serves San Jose, Antique only.
+          </Text>
+          <PressableScale
+            accessibilityRole="button"
+            onPress={() => {
+              pickupChosen.current = true;
+              setPickup(null);
+              setFocus(SAN_JOSE);
+              setActive("pickup");
+            }}
+            className="items-center rounded-full bg-amber-600 px-4 py-2.5"
+          >
+            <Text className="font-poppins-bold text-xs text-white">
+              Go to San Jose
+            </Text>
+          </PressableScale>
+        </Animated.View>
+      )}
+
       <Animated.View
         layout={LinearTransition.duration(250)}
         className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl px-5 pt-3"
