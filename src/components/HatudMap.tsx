@@ -162,7 +162,6 @@ export default function HatudMap({
     >
       <Camera
         ref={cameraRef}
-        key={pickup && destination ? "route" : focus ? focus.join(",") : "init"}
         initialViewState={{ center: focus ?? SAN_JOSE, zoom: focus ? 16 : 14 }}
       />
       {line && (
