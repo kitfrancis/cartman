@@ -41,6 +41,7 @@ export default function Account() {
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const { user: clerkUser } = clerk;
+  const STATS = { orders: 34, rating: 4.9, points: 1240 };
   const displayName =
     user?.name ??
     clerkUser?.fullName ??

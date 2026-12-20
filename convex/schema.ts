@@ -8,6 +8,8 @@ export default defineSchema({
     emailVerified: v.optional(v.boolean()),
     name: v.optional(v.string()),
     pictureUrl: v.optional(v.string()),
+    rating: v.optional(v.number()),
+    rewardPoints: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_clerk_id", ["clerkId"]),
