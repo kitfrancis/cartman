@@ -1356,6 +1356,17 @@ export default function Hatud() {
         onPress={onMapPress}
         onRoute={setRouteInfo}
       />
+      <LinearGradient
+        pointerEvents="none"
+        colors={["rgba(255,255,255,0.9)", "rgba(255,255,255,0)"]}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: insets.top + 24,
+        }}
+      />
 
       {locationError && !routeMode && !demoRunning && (
         <Animated.View
