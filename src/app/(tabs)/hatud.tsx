@@ -10,6 +10,7 @@ import { useAuth } from "@clerk/expo";
 import type { LngLat } from "@maplibre/maplibre-react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -40,6 +41,7 @@ import {
   X,
   Zap,
 } from "lucide-react-native";
+
 import {
   useCallback,
   useEffect,
