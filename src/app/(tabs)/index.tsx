@@ -1,5 +1,6 @@
 import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
 import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "convex/react";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import {
@@ -12,6 +13,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { api } from "../../../convex/_generated/api";
 
 import { useState } from "react";
 const CATEGORIES = [
@@ -244,6 +246,19 @@ export default function Home() {
 
   const setItemQty = (id: string, n: number) =>
     setQty((q) => ({ ...q, [id]: Math.max(0, n) }));
+
+  const dealProducts = useQuery(api.product.deals);
+  const deals: Deal[] = (dealProducts ?? []).map((p) => {
+    const d = p.discountPercent ?? 0;
+    return {
+      id: p._id,
+      store: "Pabakal",
+      name: p.name,
+      price: Math.round(p.price * (1 - d / 100)),
+      oldPrice: p.price,
+      image: p.imageUrl ? { uri: p.imageUrl } : undefined,
+    };
+  });
 
   const prices: Record<string, number> = {
     ...Object.fromEntries(DEALS.map((d) => [d.id, d.price])),
