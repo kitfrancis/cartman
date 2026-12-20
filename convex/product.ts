@@ -22,65 +22,20 @@ export const deals = query({
   },
 });
 
-// DEV ONLY: seed sample groceries, remove before release.
-export const seed = mutation({
+// DEV ONLY: puts sample discounts on a few existing products.
+export const seedDeals = mutation({
   args: {},
   handler: async (ctx) => {
-    const existing = await ctx.db.query("products").first();
-    if (existing) return;
-    const items = [
-      {
-        name: "Rice (Jasmine)",
-        category: "Rice & Grains",
-        price: 58,
-        unit: "kg",
-        soldByWeight: true,
-      },
-      {
-        name: "Sardines (155g)",
-        category: "Canned & Instant",
-        price: 24,
-        unit: "can",
-        soldByWeight: false,
-      },
-      {
-        name: "Instant Noodles",
-        category: "Canned & Instant",
-        price: 15,
-        unit: "pack",
-        soldByWeight: false,
-      },
-      {
-        name: "Cooking Oil (1L)",
-        category: "Cooking Essentials",
-        price: 95,
-        unit: "bottle",
-        soldByWeight: false,
-      },
-      {
-        name: "Eggs",
-        category: "Fresh",
-        price: 11,
-        unit: "pc",
-        soldByWeight: false,
-      },
-      {
-        name: "Tomatoes",
-        category: "Fresh",
-        price: 80,
-        unit: "kg",
-        soldByWeight: true,
-      },
-      {
-        name: "Laundry Soap",
-        category: "Household",
-        price: 18,
-        unit: "bar",
-        soldByWeight: false,
-      },
-    ];
-    for (const item of items) {
-      await ctx.db.insert("products", { ...item, inStock: true });
+    const picks: Record<string, number> = {
+      "Rice (Jasmine)": 10,
+      "Sardines (155g)": 20,
+      Eggs: 15,
+      Tomatoes: 25,
+    };
+    const all = await ctx.db.query("products").collect();
+    for (const p of all) {
+      const pct = picks[p.name];
+      if (pct) await ctx.db.patch(p._id, { discountPercent: pct });
     }
   },
 });
