@@ -172,7 +172,7 @@ export default function Account() {
               <View className="flex-row items-center gap-1.5">
                 <ReceiptText size={14} color="#64748B" />
                 <Text className="font-poppins-medium text-xs text-slate-700">
-                  {STATS.orders} Orders
+                  {orderCount ?? 0} Orders
                 </Text>
               </View>
               <View className="h-4 w-px bg-slate-200" />
