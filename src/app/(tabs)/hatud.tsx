@@ -106,6 +106,7 @@ const fareFor = (v: Vehicle, km: number) =>
   Math.round(RATES[v].base + km * RATES[v].perKm);
 
 const NOTES = ["Wait by gate", "Have ₱500 bill", "Call on arrival"];
+const SAN_JOSE: LngLat = [121.9415, 10.7467];
 
 const PLUS_CODE = /^[0-9A-Z]{4,8}\+[0-9A-Z]*(\s|$)/;
 
