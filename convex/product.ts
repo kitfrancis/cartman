@@ -14,6 +14,14 @@ export const list = query({
   },
 });
 
+export const deals = query({
+  args: {},
+  handler: async (ctx) => {
+    const all = await ctx.db.query("products").collect();
+    return all.filter((p) => p.inStock && (p.discountPercent ?? 0) > 0);
+  },
+});
+
 // DEV ONLY: seed sample groceries, remove before release.
 export const seed = mutation({
   args: {},
