@@ -115,6 +115,11 @@ export default function HatudMap({
           duration: 600,
         },
       );
+      const routing = !!(pickup && destination);
+      useEffect(() => {
+        if (!focus || routing) return;
+        cameraRef.current?.flyTo({ center: focus, zoom: 16, duration: 800 });
+      }, [focus, routing]);
     }, 150);
     return () => clearTimeout(t);
   }, [pickup, destination]);
