@@ -186,7 +186,7 @@ export default function Account() {
               <View className="flex-row items-center gap-1.5">
                 <Award size={14} color="#64748B" />
                 <Text className="font-poppins text-xs text-slate-600">
-                  Cartman Rewards:{" "}
+                  Rewards:{" "}
                   <Text className="font-poppins-bold text-slate-900">
                     {(user.rewardPoints ?? 0).toLocaleString()} pts
                   </Text>
