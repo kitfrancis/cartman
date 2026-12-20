@@ -179,7 +179,7 @@ export default function Account() {
               <View className="flex-row items-center gap-1.5">
                 <Star size={14} color="#F59E0B" fill="#F59E0B" />
                 <Text className="font-poppins-medium text-xs text-slate-700">
-                  {STATS.rating} Rating
+                  {user.rating?.toFixed(1) ?? "—"} Rating
                 </Text>
               </View>
               <View className="h-4 w-px bg-slate-200" />
