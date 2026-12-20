@@ -284,6 +284,7 @@ export default function TabLayout() {
         name="order"
         options={{
           title: "Orders",
+          headerShown: false,
           header: () => <HeaderWrapper showBarangayPicker={false} />,
           tabBarBadge: 2, // replace with your active order count, undefined hides it
           tabBarIcon: ({ color, size, focused }) => (
