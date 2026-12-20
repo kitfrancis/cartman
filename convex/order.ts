@@ -150,3 +150,18 @@ export const cancel = mutation({
     await ctx.db.patch(id, { status: "cancelled" });
   },
 });
+
+export const countMine = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return 0;
+
+    const orders = await ctx.db
+      .query("orders")
+      .withIndex("by_user", (q) => q.eq("userId", identity.subject))
+      .collect();
+
+    return orders.filter((o) => o.status !== "cancelled").length;
+  },
+});
