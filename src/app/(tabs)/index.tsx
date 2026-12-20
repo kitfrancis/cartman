@@ -454,79 +454,81 @@ export default function Home() {
         </View>
 
         {/* flash deals */}
-        <View className="mt-5">
-          <View className="flex flex-row gap-2 items-center">
-            <Text className="font-poppins-bold text-lg">
-              San Jose Flash Deals
-            </Text>
-            <View className="bg-[#c8ead4] rounded-xl">
-              <Text className="font-poppins-semibold text-xs py-1 px-2 text-[#1E6F3D]">
-                UP TO 50% OFF
+        {deals.length > 0 && (
+          <View className="mt-5">
+            <View className="flex flex-row gap-2 items-center">
+              <Text className="font-poppins-bold text-lg">
+                San Jose Flash Deals
               </Text>
+              <View className="bg-[#c8ead4] rounded-xl">
+                <Text className="font-poppins-semibold text-xs py-1 px-2 text-[#1E6F3D]">
+                  UP TO 50% OFF
+                </Text>
+              </View>
             </View>
-          </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="-mx-4 grow-0 mt-3"
-            contentContainerClassName="px-4 gap-3"
-          >
-            {deals.map((deal) => (
-              <View
-                key={deal.id}
-                className="w-64 rounded-3xl border border-slate-200 bg-white p-3 shadow-sm shadow-black/10"
-              >
-                <View>
-                  {deal.image ? (
-                    <Image
-                      source={deal.image}
-                      resizeMode="cover"
-                      className="h-32 w-full rounded-2xl bg-amber-50"
-                    />
-                  ) : (
-                    <View className="h-32 w-full items-center justify-center rounded-2xl bg-amber-50">
-                      <Text className="text-xs font-poppins text-slate-400">
-                        No image
-                      </Text>
-                    </View>
-                  )}
-                  <Text className="absolute left-2 top-2 overflow-hidden rounded-lg bg-[#0F2A1E] px-2.5 py-1 text-xs font-poppins-semibold text-white">
-                    -{getDiscount(deal.price, deal.oldPrice)}%
-                  </Text>
-                </View>
-
-                <Text
-                  className="mt-3 text-xs font-poppins-semibold text-[#0B875B]"
-                  numberOfLines={1}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="-mx-4 grow-0 mt-3"
+              contentContainerClassName="px-4 gap-3"
+            >
+              {deals.map((deal) => (
+                <View
+                  key={deal.id}
+                  className="w-64 rounded-3xl border border-slate-200 bg-white p-3 shadow-sm shadow-black/10"
                 >
-                  {deal.store}
-                </Text>
-                <Text
-                  className="mt-1 font-poppins-bold text-base text-slate-900"
-                  numberOfLines={2}
-                >
-                  {deal.name}
-                </Text>
-
-                <View className="mt-3 flex-row items-end justify-between border-t border-slate-100 pt-3">
                   <View>
-                    <Text className="font-poppins-bold text-xl text-slate-900">
-                      ₱{deal.price}
-                    </Text>
-                    <Text className="text-xs font-poppins text-slate-400 line-through">
-                      ₱{deal.oldPrice}
+                    {deal.image ? (
+                      <Image
+                        source={deal.image}
+                        resizeMode="cover"
+                        className="h-32 w-full rounded-2xl bg-amber-50"
+                      />
+                    ) : (
+                      <View className="h-32 w-full items-center justify-center rounded-2xl bg-amber-50">
+                        <Text className="text-xs font-poppins text-slate-400">
+                          No image
+                        </Text>
+                      </View>
+                    )}
+                    <Text className="absolute left-2 top-2 overflow-hidden rounded-lg bg-[#0F2A1E] px-2.5 py-1 text-xs font-poppins-semibold text-white">
+                      -{getDiscount(deal.price, deal.oldPrice)}%
                     </Text>
                   </View>
-                  <Stepper
-                    value={qty[deal.id] ?? 0}
-                    onChange={(n) => setItemQty(deal.id, n)}
-                  />
+
+                  <Text
+                    className="mt-3 text-xs font-poppins-semibold text-[#0B875B]"
+                    numberOfLines={1}
+                  >
+                    {deal.store}
+                  </Text>
+                  <Text
+                    className="mt-1 font-poppins-bold text-base text-slate-900"
+                    numberOfLines={2}
+                  >
+                    {deal.name}
+                  </Text>
+
+                  <View className="mt-3 flex-row items-end justify-between border-t border-slate-100 pt-3">
+                    <View>
+                      <Text className="font-poppins-bold text-xl text-slate-900">
+                        ₱{deal.price}
+                      </Text>
+                      <Text className="text-xs font-poppins text-slate-400 line-through">
+                        ₱{deal.oldPrice}
+                      </Text>
+                    </View>
+                    <Stepper
+                      value={qty[deal.id] ?? 0}
+                      onChange={(n) => setItemQty(deal.id, n)}
+                    />
+                  </View>
                 </View>
-              </View>
-            ))}
-          </ScrollView>
-        </View>
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         {/* popular */}
         <View className="mt-8">
