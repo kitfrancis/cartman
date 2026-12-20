@@ -110,6 +110,7 @@ const fareFor = (v: Vehicle, km: number) =>
 const NOTES = ["Wait by gate", "Have ₱500 bill", "Call on arrival"];
 const SAN_JOSE: LngLat = [121.9415, 10.7467];
 const REQUIRE_SAFETY_CHECK = false; //make it true to enable the verification
+const ALLOW_PROCEED = true; // test only
 
 const PLUS_CODE = /^[0-9A-Z]{4,8}\+[0-9A-Z]*(\s|$)/;
 
