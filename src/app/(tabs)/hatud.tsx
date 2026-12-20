@@ -1249,15 +1249,17 @@ export default function Hatud() {
       }
     }
     setScheduleError(null);
-    if (!safetyLoaded) {
-      setScheduleError("Checking your safety status...");
-      return;
-    }
-    if (!safetyChecked) {
-      setSafetyStep("overview");
-      setSafetyError(null);
-      setSafetyVisible(true);
-      return;
+    if (REQUIRE_SAFETY_CHECK) {
+      if (!safetyLoaded) {
+        setScheduleError("Checking your safety status...");
+        return;
+      }
+      if (!safetyChecked) {
+        setSafetyStep("overview");
+        setSafetyError(null);
+        setSafetyVisible(true);
+        return;
+      }
     }
     completeBooking();
   };
