@@ -1450,8 +1450,16 @@ export default function Hatud() {
 
       <Animated.View
         layout={LinearTransition.duration(250)}
+        onLayout={(e) => setSheetH(e.nativeEvent.layout.height)}
         className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl px-5 pt-3"
-        style={{ paddingBottom: tabPadding }}
+        style={{
+          paddingBottom: tabPadding,
+          elevation: 16,
+          shadowColor: "#000",
+          shadowOpacity: 0.12,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: -4 },
+        }}
       >
         <Pressable
           accessibilityLabel={collapsed ? "Expand panel" : "Collapse panel"}
