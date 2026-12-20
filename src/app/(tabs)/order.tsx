@@ -117,7 +117,7 @@ export default function Orders() {
         contentContainerStyle={{ paddingBottom: tabPadding }}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          <View className="gap-3 pb-1 pt-4">
+          <View className="gap-3 pb-1" style={{ paddingTop: insets.top + 12 }}>
             <View className="flex-row items-center justify-between">
               <Text className="font-poppins-bold text-2xl text-slate-900">
                 My Orders
