@@ -17,7 +17,7 @@ import {
   MapPin,
   ReceiptText,
   ShieldCheck,
-  Zap
+  Zap,
 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import {
@@ -98,54 +98,91 @@ export default function Account() {
         {user === undefined ? (
           <ActivityIndicator color="#1E6F3D" />
         ) : user ? (
-          <View className="flex-row items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-            {clerkUser?.imageUrl ? (
-              <Image
-                source={{ uri: clerkUser.imageUrl }}
-                className="h-16 w-16 rounded-full bg-slate-200"
-              />
-            ) : (
-              <View className="h-16 w-16 items-center justify-center rounded-full bg-[#1E6F3D]">
-                <Text className="font-poppins-bold text-2xl text-white">
-                  {(displayName !== "Cartman account"
-                    ? displayName
-                    : (displayEmail ?? "C")
-                  )
-                    .charAt(0)
-                    .toUpperCase()}
-                </Text>
+          <View className="rounded-2xl border border-slate-200 bg-white p-4">
+            <View className="flex-row items-center gap-4">
+              {clerkUser?.imageUrl ? (
+                <Image
+                  source={{ uri: clerkUser.imageUrl }}
+                  className="h-16 w-16 rounded-full bg-slate-200"
+                />
+              ) : (
+                <View className="h-16 w-16 items-center justify-center rounded-full bg-[#BE185D]">
+                  <Text className="font-poppins-bold text-2xl text-white">
+                    {(displayName !== "Cartman account"
+                      ? displayName
+                      : (displayEmail ?? "C")
+                    )
+                      .charAt(0)
+                      .toUpperCase()}
+                  </Text>
+                </View>
+              )}
+              <View className="flex-1 gap-0.5">
+                <View className="flex-row items-center gap-1.5">
+                  <Text
+                    numberOfLines={1}
+                    className="shrink font-poppins-bold text-lg text-slate-900"
+                  >
+                    {displayName}
+                  </Text>
+                  <BadgeCheck size={16} color="#1E6F3D" />
+                  <Pressable
+                    accessibilityRole="button"
+                    className="ml-auto flex-row items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 active:opacity-80"
+                  >
+                    <Pencil size={12} color="#334155" />
+                    <Text className="font-poppins-medium text-xs text-slate-700">
+                      Edit Profile
+                    </Text>
+                  </Pressable>
+                </View>
+                {!!displayEmail && (
+                  <Text
+                    numberOfLines={1}
+                    className="font-poppins text-xs text-slate-500"
+                  >
+                    {displayEmail}
+                  </Text>
+                )}
+                <View className="mt-1.5 flex-row items-center gap-2">
+                  <View className="flex-row items-center gap-1 rounded-full bg-green-100 px-2.5 py-1">
+                    <BadgeCheck size={12} color="#1E6F3D" />
+                    <Text className="font-poppins-medium text-xs text-[#1E6F3D]">
+                      Verified Member
+                    </Text>
+                  </View>
+                  <View className="rounded-full bg-slate-100 px-2.5 py-1">
+                    <Text className="font-poppins text-xs text-slate-600">
+                      Member since {new Date(user._creationTime).getFullYear()}
+                    </Text>
+                  </View>
+                </View>
               </View>
-            )}
-            <View className="flex-1 gap-0.5">
+            </View>
+
+            {/* Stats row */}
+            <View className="mt-4 flex-row items-center justify-between border-t border-slate-100 pt-3">
               <View className="flex-row items-center gap-1.5">
-                <View></View>
-                <Text
-                  numberOfLines={1}
-                  className="shrink font-poppins-bold text-lg text-slate-900"
-                >
-                  {displayName}
+                <ReceiptText size={14} color="#64748B" />
+                <Text className="font-poppins-medium text-xs text-slate-700">
+                  {STATS.orders} Orders
                 </Text>
-                <BadgeCheck size={16} color="#1E6F3D" />
               </View>
-              {!!phone && (
-                <Text
-                  numberOfLines={1}
-                  className="font-poppins text-xs text-slate-500"
-                >
-                  {phone}
+              <View className="h-4 w-px bg-slate-200" />
+              <View className="flex-row items-center gap-1.5">
+                <Star size={14} color="#F59E0B" fill="#F59E0B" />
+                <Text className="font-poppins-medium text-xs text-slate-700">
+                  {STATS.rating} Rating
                 </Text>
-              )}
-              {!!displayEmail && (
-                <Text
-                  numberOfLines={1}
-                  className="font-poppins text-xs text-slate-500"
-                >
-                  {displayEmail}
-                </Text>
-              )}
-              <View className="mt-1.5 self-start rounded-full bg-green-100 px-2.5 py-1">
-                <Text className="font-poppins-medium text-xs text-[#1E6F3D]">
-                  Member since {new Date(user._creationTime).getFullYear()}
+              </View>
+              <View className="h-4 w-px bg-slate-200" />
+              <View className="flex-row items-center gap-1.5">
+                <Award size={14} color="#64748B" />
+                <Text className="font-poppins text-xs text-slate-600">
+                  Cartman Rewards:{" "}
+                  <Text className="font-poppins-bold text-slate-900">
+                    {STATS.points.toLocaleString()} pts
+                  </Text>
                 </Text>
               </View>
             </View>
