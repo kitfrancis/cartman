@@ -472,7 +472,7 @@ export default function Home() {
             className="-mx-4 grow-0 mt-3"
             contentContainerClassName="px-4 gap-3"
           >
-            {DEALS.map((deal) => (
+            {deals.map((deal) => (
               <View
                 key={deal.id}
                 className="w-64 rounded-3xl border border-slate-200 bg-white p-3 shadow-sm shadow-black/10"
