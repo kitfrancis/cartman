@@ -17,7 +17,7 @@ import {
   MapPin,
   ReceiptText,
   ShieldCheck,
-  Zap,
+  Zap
 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import {
@@ -118,6 +118,7 @@ export default function Account() {
             )}
             <View className="flex-1 gap-0.5">
               <View className="flex-row items-center gap-1.5">
+                <View></View>
                 <Text
                   numberOfLines={1}
                   className="shrink font-poppins-bold text-lg text-slate-900"
