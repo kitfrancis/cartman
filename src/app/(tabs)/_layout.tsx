@@ -167,10 +167,12 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
   };
 
   const indicatorStyle = useAnimatedStyle(() => ({
-    width: Math.max(tabWidth - 6, 0),
-    transform: [{ translateX: activeIndex.value * tabWidth + 3 }],
+    transform: [
+      {
+        translateX: activeIndex.value * tabWidth + (tabWidth - LINE_WIDTH) / 2,
+      },
+    ],
   }));
-
   const containerAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: keyboardOffset.value }],
     opacity: interpolate(keyboardOffset.value, [0, 120], [1, 0]),
