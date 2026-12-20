@@ -188,7 +188,7 @@ export default function Account() {
                 <Text className="font-poppins text-xs text-slate-600">
                   Cartman Rewards:{" "}
                   <Text className="font-poppins-bold text-slate-900">
-                    {STATS.points.toLocaleString()} pts
+                    {(user.rewardPoints ?? 0).toLocaleString()} pts
                   </Text>
                 </Text>
               </View>
