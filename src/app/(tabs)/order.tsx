@@ -2,6 +2,7 @@ import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
 import {
   FlatList,
