@@ -157,7 +157,7 @@ export default function HatudMap({
   return (
     <Map
       style={StyleSheet.absoluteFill}
-      mapStyle="https://tiles.openfreemap.org/styles/positron"
+      mapStyle="https://tiles.openfreemap.org/styles/pasitron"
       onPress={(e: any) => onPress(e.nativeEvent.lngLat)}
     >
       <Camera
