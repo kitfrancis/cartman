@@ -1,5 +1,4 @@
 import Navbar from "@/components/navbar";
-import { LinearGradient } from "expo-linear-gradient";
 import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Car, Home, Receipt, ShoppingBasket, User } from "lucide-react-native";
@@ -195,35 +194,8 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
           <Animated.View
             pointerEvents="none"
             style={indicatorStyle}
-            className="absolute left-[6px] h-[54px]"
-          >
-            {/* glow */}
-            <View
-              className="absolute rounded-[30px] bg-[#34D399]/30"
-              style={{
-                top: -2,
-                left: -2,
-                right: -2,
-                bottom: -2,
-                shadowColor: "#0B875B",
-                shadowOpacity: 0.4,
-                shadowRadius: 8,
-                shadowOffset: { width: 0, height: 2 },
-              }}
-            />
-            {/* gradient pill */}
-            <LinearGradient
-              colors={["#E3F6ED", "#A7F3D0"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={{
-                flex: 1,
-                borderRadius: 27,
-                borderWidth: 1,
-                borderColor: "#BCE8D3",
-              }}
-            />
-          </Animated.View>
+            className="absolute bottom-[5px] left-[6px] h-[3px] rounded-full bg-[#0B875B]"
+          />
         )}
 
         {state.routes.map((route, index) => {
