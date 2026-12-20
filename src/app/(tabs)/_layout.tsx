@@ -166,6 +166,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
   };
 
   const indicatorStyle = useAnimatedStyle(() => ({
+    width: LINE_WIDTH,
     transform: [
       {
         translateX: activeIndex.value * tabWidth + (tabWidth - LINE_WIDTH) / 2,
