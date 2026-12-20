@@ -440,6 +440,8 @@ export default function Hatud() {
   const [pickupName, setPickupName] = useState<string | null>(null);
   const [destinationName, setDestinationName] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const [sheetH, setSheetH] = useState(0);
+  const outOfArea = !!pickup && distanceKm(pickup, SAN_JOSE) > 30;
   const toggleCollapsed = (next?: boolean) => setCollapsed((c) => next ?? !c);
   const [routeInfo, setRouteInfo] = useState<{
     km: number;
