@@ -36,12 +36,15 @@ import { api } from "../../../convex/_generated/api";
 export default function Account() {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const user = useQuery(api.users.current, isAuthenticated ? {} : "skip");
+  const orderCount = useQuery(
+    api.order.countMine,
+    isAuthenticated ? {} : "skip",
+  );
   const clerk = useClerk();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const { user: clerkUser } = clerk;
-  const STATS = { orders: 34, rating: 4.9, points: 1240 };
   const displayName =
     user?.name ??
     clerkUser?.fullName ??
