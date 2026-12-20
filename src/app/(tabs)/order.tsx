@@ -1,46 +1,206 @@
 import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
+import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { api } from "../../../convex/_generated/api";
 
-const STATUS: Record<string, { label: string; color: string }> = {
-  placed: { label: "Finding rider", color: "#F59E0B" },
-  accepted: { label: "Rider accepted", color: "#3B82F6" },
-  buying: { label: "Buying your order", color: "#8B5CF6" },
-  on_the_way: { label: "On the way", color: "#1d7e4f" },
-  delivered: { label: "Delivered", color: "#16A34A" },
-  cancelled: { label: "Cancelled", color: "#EF4444" },
+const STATUS: Record<
+  string,
+  { label: string; color: string; bg: string; step: number }
+> = {
+  placed: {
+    label: "Finding rider",
+    color: "#B45309",
+    bg: "#FEF3C7",
+    step: 0.1,
+  },
+  accepted: {
+    label: "Rider accepted",
+    color: "#1D4ED8",
+    bg: "#DBEAFE",
+    step: 0.3,
+  },
+  buying: {
+    label: "Buying your order",
+    color: "#6D28D9",
+    bg: "#EDE9FE",
+    step: 0.55,
+  },
+  on_the_way: {
+    label: "On the Way",
+    color: "#1E6F3D",
+    bg: "#DCFCE7",
+    step: 0.85,
+  },
+  delivered: { label: "Delivered", color: "#15803D", bg: "#DCFCE7", step: 1 },
+
+  cancelled: { label: "Cancelled", color: "#B91C1C", bg: "#FEE2E2", step: 0 },
 };
+
+const FILTERS = [
+  { key: "all", label: "All", match: (_s: string) => true },
+  {
+    key: "preparing",
+    label: "Preparing",
+    match: (s: string) => ["placed", "accepted", "buying"].includes(s),
+  },
+  {
+    key: "on_the_way",
+    label: "On the Way",
+    match: (s: string) => s === "on_the_way",
+  },
+  {
+    key: "delivered",
+    label: "Delivered",
+    match: (s: string) => s === "delivered",
+  },
+  {
+    key: "cancelled",
+    label: "Cancelled",
+    match: (s: string) => s === "cancelled",
+  },
+];
+
+const ACTIVE = ["placed", "accepted", "buying", "on_the_way"];
 
 export default function Orders() {
   const router = useRouter();
-  const orders = useQuery(api.order.listMine) ?? [];
+  const data = useQuery(api.order.listMine);
+  const orders = useMemo(() => data ?? [], [data]);
   const cancel = useMutation(api.order.cancel);
   const tabPadding = useTabBarPadding();
+
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+
+  const counts = useMemo(
+    () =>
+      Object.fromEntries(
+        FILTERS.map((f) => [
+          f.key,
+          orders.filter((o) => f.match(o.status)).length,
+        ]),
+      ),
+    [orders],
+  );
+
+  const visible = useMemo(() => {
+    const f = FILTERS.find((x) => x.key === filter) ?? FILTERS[0];
+    const q = query.trim().toLowerCase();
+    return orders.filter(
+      (o) =>
+        f.match(o.status) &&
+        (!q ||
+          o.storeName.toLowerCase().includes(q) ||
+          o.items.some((i) => i.toLowerCase().includes(q)) ||
+          o._id.toLowerCase().includes(q)),
+    );
+  }, [orders, filter, query]);
 
   return (
     <View className="flex-1 bg-slate-50">
       <FlatList
-        data={orders}
+        data={visible}
         keyExtractor={(o) => o._id}
-        contentContainerClassName="gap-3 px-4 pt-4"
+        contentContainerClassName="gap-3 px-4"
         contentContainerStyle={{ paddingBottom: tabPadding }}
+        showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          <Pressable
-            onPress={() => router.push("/new-order")}
-            className="mb-1 items-center rounded-xl bg-[#1d7e4f] py-3 active:opacity-80"
-          >
-            <Text className="font-poppins-bold text-white">+ New Order</Text>
-          </Pressable>
+          <View className="gap-3 pb-1 pt-4">
+            <View className="flex-row items-center justify-between">
+              <Text className="font-poppins-bold text-2xl text-slate-900">
+                My Orders
+              </Text>
+              <Text className="font-poppins-medium text-xs text-slate-500">
+                {orders.length} {orders.length === 1 ? "order" : "orders"}
+              </Text>
+            </View>
+
+            <View className="flex-row items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3">
+              <Ionicons name="search-outline" size={18} color="#94A3B8" />
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search store, item, or order ID..."
+                placeholderTextColor="#94A3B8"
+                className="flex-1 py-3 font-poppins text-sm text-slate-900"
+              />
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="-mx-4 grow-0"
+              contentContainerClassName="px-4 gap-2"
+            >
+              {FILTERS.map((f) => {
+                const on = filter === f.key;
+                return (
+                  <Pressable
+                    key={f.key}
+                    onPress={() => setFilter(f.key)}
+                    className={`flex-row items-center gap-1.5 rounded-full border px-4 py-2 active:opacity-80 ${
+                      on
+                        ? "border-[#1E6F3D] bg-[#1E6F3D]"
+                        : "border-slate-200 bg-white"
+                    }`}
+                  >
+                    <Text
+                      className={`font-poppins-semibold text-xs ${
+                        on ? "text-white" : "text-slate-700"
+                      }`}
+                    >
+                      {f.label}
+                    </Text>
+                    {f.key !== "all" && counts[f.key] > 0 && (
+                      <View
+                        className={`rounded-full px-1.5 ${
+                          on ? "bg-white/25" : "bg-slate-100"
+                        }`}
+                      >
+                        <Text
+                          className={`font-poppins-semibold text-[10px] ${
+                            on ? "text-white" : "text-slate-600"
+                          }`}
+                        >
+                          {counts[f.key]}
+                        </Text>
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <Pressable
+              onPress={() => router.push("/new-order")}
+              className="items-center rounded-xl bg-[#1E6F3D] py-3 active:opacity-80"
+            >
+              <Text className="font-poppins-bold text-white">+ New Order</Text>
+            </Pressable>
+          </View>
         }
         ListEmptyComponent={
-          <Text className="py-16 text-center text-sm font-poppins text-slate-500">
-            No orders yet
+          <Text className="py-16 text-center font-poppins text-sm text-slate-500">
+            {orders.length === 0 ? "No orders yet" : "No matching orders"}
           </Text>
         }
         renderItem={({ item }) => {
           const s = STATUS[item.status];
+          const isActive = ACTIVE.includes(item.status);
+          const showRider =
+            !!item.riderName &&
+            ["accepted", "buying", "on_the_way"].includes(item.status);
+
           return (
             <Pressable
               onPress={() =>
@@ -49,37 +209,139 @@ export default function Orders() {
                   params: { id: item._id },
                 })
               }
-              className="gap-2 rounded-2xl border border-slate-200 bg-white p-4"
+              className="gap-3 rounded-3xl border border-slate-200 bg-white p-4 active:opacity-90"
             >
-              <View className="flex-row items-center justify-between">
-                <Text className="flex-1 text-sm font-poppins-bold text-slate-900">
+              {/* header */}
+              <View className="flex-row items-center justify-between border-b border-slate-100 pb-3">
+                <Text
+                  numberOfLines={1}
+                  className="mr-2 flex-1 font-poppins-bold text-sm text-slate-900"
+                >
                   {item.storeName}
                 </Text>
-                <Text
-                  className="text-xs font-poppins-semibold"
-                  style={{ color: s.color }}
+                <View
+                  className="rounded-full px-2.5 py-1"
+                  style={{ backgroundColor: s.bg }}
                 >
-                  {s.label}
-                </Text>
+                  <Text
+                    className="font-poppins-semibold text-[11px]"
+                    style={{ color: s.color }}
+                  >
+                    {s.label}
+                  </Text>
+                </View>
               </View>
-              {item.items.map((it, i) => (
-                <Text key={i} className="text-xs font-poppins text-slate-600">
-                  • {it}
-                </Text>
-              ))}
-              <Text className="text-xs font-poppins text-slate-400">
-                {item.barangay} • ₱{item.deliveryFee} fee
-              </Text>
-              {item.status === "placed" && (
+
+              {/* items */}
+              <View className="gap-2.5">
+                {item.lines
+                  ? item.lines.map((l, i) => (
+                      <View
+                        key={i}
+                        className="flex-row items-start justify-between gap-3"
+                      >
+                        <View className="flex-1">
+                          <Text className="font-poppins-bold text-sm text-slate-900">
+                            {l.name}
+                          </Text>
+                          <Text className="font-poppins text-xs text-slate-500">
+                            ₱{l.price.toFixed(2)} / {l.unit}
+                          </Text>
+                        </View>
+                        <Text className="font-poppins-semibold text-xs text-slate-500">
+                          x{l.qty}
+                        </Text>
+                      </View>
+                    ))
+                  : item.items.map((it, i) => (
+                      <Text
+                        key={i}
+                        className="font-poppins-medium text-sm text-slate-800"
+                      >
+                        • {it}
+                      </Text>
+                    ))}
+                {!!item.notes && (
+                  <Text className="font-poppins text-xs text-slate-400">
+                    Note: {item.notes}
+                  </Text>
+                )}
+              </View>
+
+              {/* rider progress */}
+              {showRider && (
+                <View className="gap-2 rounded-2xl border border-green-200 bg-green-50 p-3">
+                  <Text className="font-poppins-semibold text-xs text-slate-900">
+                    🛵 Rider {item.riderName} • {s.label}
+                  </Text>
+                  <View className="h-1.5 overflow-hidden rounded-full bg-white">
+                    <View
+                      className="h-full rounded-full bg-[#1E6F3D]"
+                      style={{ width: `${s.step * 100}%` }}
+                    />
+                  </View>
+                </View>
+              )}
+
+              {/* footer */}
+              <View className="flex-row items-end justify-between">
+                <View>
+                  <Text className="font-poppins text-xs text-slate-500">
+                    {item.paymentMethod === "cod" || !item.paymentMethod
+                      ? "Cash on Delivery"
+                      : item.paymentMethod}
+                  </Text>
+                  <Text className="font-poppins text-xs text-slate-400">
+                    {item.barangay}
+                  </Text>
+                </View>
+                <View className="items-end">
+                  <Text className="font-poppins text-xs text-slate-500">
+                    {item.items.length}{" "}
+                    {item.items.length === 1 ? "item" : "items"}
+                    {" • "}₱{item.deliveryFee} fee
+                  </Text>
+                  {item.total != null && (
+                    <Text className="font-poppins-bold text-lg text-slate-900">
+                      ₱{item.total.toFixed(2)}
+                    </Text>
+                  )}
+                </View>
+              </View>
+
+              {/* actions */}
+              <View className="flex-row items-center justify-end gap-2">
+                {item.status === "placed" && (
+                  <Pressable
+                    onPress={() => cancel({ id: item._id })}
+                    className="mr-auto active:opacity-80"
+                  >
+                    <Text className="font-poppins-semibold text-xs text-red-500">
+                      Cancel order
+                    </Text>
+                  </Pressable>
+                )}
+                {showRider && (
+                  <Pressable className="rounded-xl bg-slate-100 px-4 py-2.5 active:opacity-80">
+                    <Text className="font-poppins-semibold text-sm text-slate-800">
+                      Chat Rider
+                    </Text>
+                  </Pressable>
+                )}
                 <Pressable
-                  onPress={() => cancel({ id: item._id })}
-                  className="self-start active:opacity-80"
+                  onPress={() =>
+                    router.push({
+                      pathname: "/track/[id]",
+                      params: { id: item._id },
+                    })
+                  }
+                  className="rounded-xl bg-[#1E6F3D] px-4 py-2.5 active:opacity-80"
                 >
-                  <Text className="text-xs font-poppins-semibold text-red-500">
-                    Cancel order
+                  <Text className="font-poppins-semibold text-sm text-white">
+                    {isActive ? "Track Live" : "View Details"}
                   </Text>
                 </Pressable>
-              )}
+              </View>
             </Pressable>
           );
         }}
