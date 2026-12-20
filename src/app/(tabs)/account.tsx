@@ -216,24 +216,39 @@ export default function Account() {
         </View>
 
         <BecomeRiderCard status="none" />
-        <Group>
+        <Group title="Activity & Orders">
           <Row
             icon={<ReceiptText size={18} color="#1E6F3D" />}
             label="My Orders"
+            rightText="View history"
           />
           <Row
             icon={<Bike size={18} color="#1E6F3D" />}
             label="Hatud & Pabakal Trips"
+            sublabel="Your rides & errands"
           />
           <Row
             icon={<ListClock size={18} color="#1E6F3D" />}
-            label="Activity"
+            label="Activity Summary"
+            last
           />
+        </Group>
+
+        <Group title="Payments & Addresses">
           <Row
             icon={<CreditCard size={18} color="#1E6F3D" />}
             label="Payment Methods"
+            rightText="GCash, Cards, Cash"
           />
-          <Row icon={<MapPin size={18} color="#1E6F3D" />} label="Addresses" />
+          <Row
+            icon={<MapPin size={18} color="#1E6F3D" />}
+            label="Addresses"
+            sublabel="Saved home, work & other locations"
+            last
+          />
+        </Group>
+
+        <Group title="Account & Security">
           <Row
             icon={<ShieldCheck size={18} color="#1E6F3D" />}
             label="Manage Clerk Security & Devices"
@@ -294,9 +309,14 @@ function Tile({ icon, label }: { icon: ReactNode; label: string }) {
   );
 }
 
-function Group({ children }: { children: ReactNode }) {
+function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <View className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      {!!title && (
+        <Text className="px-4 pb-1 pt-3 font-poppins-semibold text-xs text-slate-900">
+          {title}
+        </Text>
+      )}
       {children}
     </View>
   );
@@ -305,12 +325,16 @@ function Group({ children }: { children: ReactNode }) {
 function Row({
   icon,
   label,
+  sublabel,
+  rightText,
   last,
   onPress,
   right,
 }: {
   icon: ReactNode;
   label: string;
+  sublabel?: string;
+  rightText?: string;
   last?: boolean;
   onPress?: () => void;
   right?: ReactNode;
@@ -318,12 +342,22 @@ function Row({
   return (
     <Pressable
       onPress={onPress}
-      className={`flex-row items-center gap-3 px-4 py-3.5 active:bg-slate-50 ${
+      className={`flex-row items-center gap-3 px-4 py-3 active:bg-slate-50 ${
         last ? "" : "border-b border-slate-100"
       }`}
     >
       {icon}
-      <Text className="flex-1 font-poppins-medium text-slate-800">{label}</Text>
+      <View className="flex-1">
+        <Text className="font-poppins-medium text-slate-800">{label}</Text>
+        {!!sublabel && (
+          <Text className="font-poppins text-xs text-slate-500">
+            {sublabel}
+          </Text>
+        )}
+      </View>
+      {!!rightText && (
+        <Text className="font-poppins text-xs text-slate-500">{rightText}</Text>
+      )}
       {right}
       <ChevronRight size={16} color="#94A3B8" />
     </Pressable>
