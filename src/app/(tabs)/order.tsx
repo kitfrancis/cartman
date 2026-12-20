@@ -396,7 +396,6 @@ export default function Orders() {
           );
         }}
       />
-            />
 
       <Modal
         visible={!!cancelId}
@@ -451,7 +450,7 @@ export default function Orders() {
               </Pressable>
             </View>
           </View>
-        
+        </View>
       </Modal>
     </View>
   );
