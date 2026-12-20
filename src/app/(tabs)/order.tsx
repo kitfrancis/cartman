@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Pressable,
   ScrollView,
@@ -349,7 +350,7 @@ export default function Orders() {
               <View className="flex-row items-center justify-end gap-2">
                 {item.status === "placed" && (
                   <Pressable
-                    onPress={() => cancel({ id: item._id })}
+                    onPress={() => confirmCancel(item._id)}
                     className="mr-auto active:opacity-80"
                   >
                     <Text className="font-poppins-semibold text-xs text-red-500">
