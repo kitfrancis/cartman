@@ -110,86 +110,92 @@ export default function Orders() {
 
   return (
     <View className="flex-1 bg-slate-50">
-      <FlatList
-        data={visible}
-        keyExtractor={(o) => o._id}
-        contentContainerClassName="gap-3 px-4"
-        contentContainerStyle={{ paddingBottom: tabPadding }}
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <View className="gap-3 pb-1" style={{ paddingTop: insets.top + 12 }}>
-            <View className="flex-row items-center justify-between">
-              <Text className="font-poppins-bold text-2xl text-slate-900">
-                My Orders
-              </Text>
-              <Text className="font-poppins-medium text-xs text-slate-500">
-                {orders.length} {orders.length === 1 ? "order" : "orders"}
-              </Text>
-            </View>
+      <StatusBar style="dark" />
 
-            <View className="flex-row items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3">
-              <Ionicons name="search-outline" size={18} color="#94A3B8" />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Search store, item, or order ID..."
-                placeholderTextColor="#94A3B8"
-                className="flex-1 py-3 font-poppins text-sm text-slate-900"
-              />
-            </View>
+      {/* fixed header */}
+      <View
+        className="gap-3 border-b border-slate-200 bg-white px-4 pb-3"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <View className="flex-row items-center justify-between">
+          <Text className="font-poppins-bold text-2xl text-slate-900">
+            My Orders
+          </Text>
+          <Text className="font-poppins-medium text-xs text-slate-500">
+            {orders.length} {orders.length === 1 ? "order" : "orders"}
+          </Text>
+        </View>
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              className="-mx-4 grow-0"
-              contentContainerClassName="px-4 gap-2"
-            >
-              {FILTERS.map((f) => {
-                const on = filter === f.key;
-                return (
-                  <Pressable
-                    key={f.key}
-                    onPress={() => setFilter(f.key)}
-                    className={`flex-row items-center gap-1.5 rounded-full border px-4 py-2 active:opacity-80 ${
-                      on
-                        ? "border-[#1E6F3D] bg-[#1E6F3D]"
-                        : "border-slate-200 bg-white"
+        <View className="flex-row items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3">
+          <Ionicons name="search-outline" size={18} color="#94A3B8" />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search store, item, or order ID..."
+            placeholderTextColor="#94A3B8"
+            className="flex-1 py-3 font-poppins text-sm text-slate-900"
+          />
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="-mx-4 grow-0"
+          contentContainerClassName="px-4 gap-2"
+        >
+          {FILTERS.map((f) => {
+            const on = filter === f.key;
+            return (
+              <Pressable
+                key={f.key}
+                onPress={() => setFilter(f.key)}
+                className={`flex-row items-center gap-1.5 rounded-full border px-4 py-2 active:opacity-80 ${
+                  on
+                    ? "border-[#1E6F3D] bg-[#1E6F3D]"
+                    : "border-slate-200 bg-white"
+                }`}
+              >
+                <Text
+                  className={`font-poppins-semibold text-xs ${
+                    on ? "text-white" : "text-slate-700"
+                  }`}
+                >
+                  {f.label}
+                </Text>
+                {f.key !== "all" && counts[f.key] > 0 && (
+                  <View
+                    className={`rounded-full px-1.5 ${
+                      on ? "bg-white/25" : "bg-slate-100"
                     }`}
                   >
                     <Text
-                      className={`font-poppins-semibold text-xs ${
-                        on ? "text-white" : "text-slate-700"
+                      className={`font-poppins-semibold text-[10px] ${
+                        on ? "text-white" : "text-slate-600"
                       }`}
                     >
-                      {f.label}
+                      {counts[f.key]}
                     </Text>
-                    {f.key !== "all" && counts[f.key] > 0 && (
-                      <View
-                        className={`rounded-full px-1.5 ${
-                          on ? "bg-white/25" : "bg-slate-100"
-                        }`}
-                      >
-                        <Text
-                          className={`font-poppins-semibold text-[10px] ${
-                            on ? "text-white" : "text-slate-600"
-                          }`}
-                        >
-                          {counts[f.key]}
-                        </Text>
-                      </View>
-                    )}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
 
-            <Pressable
-              onPress={() => router.push("/new-order")}
-              className="items-center rounded-xl bg-[#1E6F3D] py-3 active:opacity-80"
-            >
-              <Text className="font-poppins-bold text-white">+ New Order</Text>
-            </Pressable>
-          </View>
+      <FlatList
+        data={visible}
+        keyExtractor={(o) => o._id}
+        contentContainerClassName="gap-3 px-4 pt-3"
+        contentContainerStyle={{ paddingBottom: tabPadding }}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <Pressable
+            onPress={() => router.push("/new-order")}
+            className="items-center rounded-xl bg-[#1E6F3D] py-3 active:opacity-80"
+          >
+            <Text className="font-poppins-bold text-white">+ New Order</Text>
+          </Pressable>
         }
         ListEmptyComponent={
           <Text className="py-16 text-center font-poppins text-sm text-slate-500">
