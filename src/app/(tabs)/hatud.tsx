@@ -2338,6 +2338,26 @@ export default function Hatud() {
             )}
           </Animated.View>
         )}
+        {!routeMode && !demoRunning && sheetH > 0 && (
+          <View
+            pointerEvents="box-none"
+            className="absolute right-4"
+            style={{ bottom: sheetH + 12 }}
+          >
+            <PressableScale
+              accessibilityLabel="Recenter on my location"
+              onPress={requestPickupLocation}
+              className="h-12 w-12 items-center justify-center rounded-full bg-white"
+              style={{ elevation: 6 }}
+            >
+              {locating ? (
+                <ActivityIndicator size="small" color="#1E6F3D" />
+              ) : (
+                <LocateFixed size={20} color="#1E6F3D" />
+              )}
+            </PressableScale>
+          </View>
+        )}
       </Animated.View>
 
       {/* First-time safety check */}
