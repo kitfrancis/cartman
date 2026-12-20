@@ -9,6 +9,12 @@ import {
 } from "@maplibre/maplibre-react-native";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 
 type Props = {
   pickup: LngLat | null;
@@ -34,6 +40,41 @@ const Pin = ({ color }: { color: string }) => (
   />
 );
 
+const PickupPin = () => {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withRepeat(withTiming(1, { duration: 1600 }), -1, false);
+  }, [t]);
+  const ring = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + t.value * 1.8 }],
+    opacity: 0.35 * (1 - t.value),
+  }));
+  return (
+    <View
+      style={{
+        width: 56,
+        height: 56,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Animated.View
+        style={[
+          {
+            position: "absolute",
+            width: 28,
+            height: 28,
+            borderRadius: 14,
+            backgroundColor: "#22c55e",
+          },
+          ring,
+        ]}
+      />
+      <Pin color="#22c55e" />
+    </View>
+  );
+};
+
 export default function HatudMap({
   pickup,
   destination,
@@ -49,7 +90,9 @@ export default function HatudMap({
   } | null>(null);
 
   const routeKey =
-    pickup && destination ? `${pickup.join(",")};${destination.join(",")}` : null;
+    pickup && destination
+      ? `${pickup.join(",")};${destination.join(",")}`
+      : null;
   const line: LngLat[] | null =
     route?.key === routeKey
       ? route.coordinates
@@ -86,7 +129,8 @@ export default function HatudMap({
       `?overview=full&geometries=geojson`;
     fetch(url, { signal: controller.signal })
       .then((r) => {
-        if (!r.ok) throw new Error(`Route request failed with status ${r.status}`);
+        if (!r.ok)
+          throw new Error(`Route request failed with status ${r.status}`);
         return r.json();
       })
       .then((d) => {
@@ -99,7 +143,8 @@ export default function HatudMap({
         onRoute?.({ km: r0.distance / 1000, minutes: r0.duration / 60 });
       })
       .catch((error) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
         onRoute?.(null);
       });
     return () => controller.abort();
