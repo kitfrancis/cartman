@@ -179,7 +179,7 @@ export default function HatudMap({
       )}
       {pickup && (
         <Marker id="pickup" lngLat={pickup}>
-          <Pin color="#22c55e" />
+          <PickupPin />
         </Marker>
       )}
       {destination && (
