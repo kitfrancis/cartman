@@ -261,7 +261,7 @@ export default function Home() {
   });
 
   const prices: Record<string, number> = {
-    ...Object.fromEntries(DEALS.map((d) => [d.id, d.price])),
+    ...Object.fromEntries(deals.map((d) => [d.id, d.price])),
     ...Object.fromEntries(
       SPOTS.flatMap((s) => s.menu.map((m) => [m.id, m.price])),
     ),
