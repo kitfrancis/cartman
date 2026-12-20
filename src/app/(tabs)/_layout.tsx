@@ -39,6 +39,7 @@ const SPRING_CONFIG = {
 };
 
 const BAR_PADDING = 6;
+const LINE_WIDTH = 28;
 
 type FloatingTabButtonProps = {
   label: string;
