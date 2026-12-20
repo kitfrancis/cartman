@@ -110,6 +110,25 @@ export default function Orders() {
     );
   }, [orders, filter, query]);
 
+  const confirmCancel = (id: (typeof orders)[number]["_id"]) =>
+    Alert.alert("Cancel this order?", "This can't be undone.", [
+      { text: "Keep order", style: "cancel" },
+      {
+        text: "Cancel order",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await cancel({ id });
+          } catch {
+            Alert.alert(
+              "Couldn't cancel",
+              "A rider may have already accepted it.",
+            );
+          }
+        },
+      },
+    ]);
+
   return (
     <View className="flex-1 bg-slate-50">
       <StatusBar style="dark" />
