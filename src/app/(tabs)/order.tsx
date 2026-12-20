@@ -13,6 +13,7 @@ import {
   Text,
   TextInput,
   View,
+  Modal
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
@@ -233,6 +234,7 @@ export default function Orders() {
               color="#1E6F3D"
               style={{ paddingVertical: 64 }}
             />
+            
           ) : (
             <Text className="py-16 text-center font-poppins text-sm text-slate-500">
               {orders.length === 0 ? "No orders yet" : "No matching orders"}
@@ -394,6 +396,66 @@ export default function Orders() {
           );
         }}
       />
+            />
+
+      <Modal
+        visible={!!cancelId}
+        transparent
+        animationType="fade"
+        onRequestClose={closeCancel}
+      >
+        <View className="flex-1 items-center justify-center bg-black/50 px-6">
+          <Pressable className="absolute inset-0" onPress={closeCancel} />
+          <View className="w-full gap-4 rounded-3xl bg-white p-6">
+            <View className="items-center gap-3">
+              <View className="h-14 w-14 items-center justify-center rounded-full bg-red-50">
+                <Ionicons name="close-circle-outline" size={30} color="#DC2626" />
+              </View>
+              <Text className="font-poppins-bold text-lg text-slate-900">
+                Cancel this order?
+              </Text>
+              <Text className="text-center font-poppins text-sm text-slate-500">
+                {cancelOrder
+                  ? `Your order from ${cancelOrder.storeName} will be cancelled. This can't be undone.`
+                  : "This can't be undone."}
+              </Text>
+              {!!cancelError && (
+                <Text className="text-center font-poppins text-xs text-red-600">
+                  {cancelError}
+                </Text>
+              )}
+            </View>
+
+            <View className="flex-row gap-3">
+              <Pressable
+                onPress={closeCancel}
+                disabled={cancelling}
+                className="flex-1 items-center rounded-xl bg-slate-100 py-3 active:opacity-80"
+              >
+                <Text className="font-poppins-semibold text-sm text-slate-800">
+                  Keep order
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={handleCancel}
+                disabled={cancelling}
+                className="flex-1 items-center rounded-xl bg-red-600 py-3 active:opacity-80"
+              >
+                {cancelling ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text className="font-poppins-semibold text-sm text-white">
+                    Yes, cancel
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        
+      </Modal>
+    </View>
+  );
+}
     </View>
   );
 }
