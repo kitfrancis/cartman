@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   FlatList,
   Pressable,
   ScrollView,
@@ -199,9 +200,16 @@ export default function Orders() {
           </Pressable>
         }
         ListEmptyComponent={
-          <Text className="py-16 text-center font-poppins text-sm text-slate-500">
-            {orders.length === 0 ? "No orders yet" : "No matching orders"}
-          </Text>
+          data === undefined ? (
+            <ActivityIndicator
+              color="#1E6F3D"
+              style={{ paddingVertical: 64 }}
+            />
+          ) : (
+            <Text className="py-16 text-center font-poppins text-sm text-slate-500">
+              {orders.length === 0 ? "No orders yet" : "No matching orders"}
+            </Text>
+          )
         }
         renderItem={({ item }) => {
           const s = STATUS[item.status];
