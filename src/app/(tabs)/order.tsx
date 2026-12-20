@@ -358,10 +358,13 @@ export default function Orders() {
                     </Text>
                   </Pressable>
                 )}
-                {showRider && (
-                  <Pressable className="rounded-xl bg-slate-100 px-4 py-2.5 active:opacity-80">
+                {showRider && !!item.riderPhone && (
+                  <Pressable
+                    onPress={() => Linking.openURL(`tel:${item.riderPhone}`)}
+                    className="rounded-xl bg-slate-100 px-4 py-2.5 active:opacity-80"
+                  >
                     <Text className="font-poppins-semibold text-sm text-slate-800">
-                      Chat Rider
+                      Call Rider
                     </Text>
                   </Pressable>
                 )}
