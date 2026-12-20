@@ -6,14 +6,13 @@ import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Linking,
   Pressable,
   ScrollView,
   Text,
   TextInput,
-  View,
+  View
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
@@ -112,24 +111,32 @@ export default function Orders() {
     );
   }, [orders, filter, query]);
 
-  const confirmCancel = (id: (typeof orders)[number]["_id"]) =>
-    Alert.alert("Cancel this order?", "This can't be undone.", [
-      { text: "Keep order", style: "cancel" },
-      {
-        text: "Cancel order",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await cancel({ id });
-          } catch {
-            Alert.alert(
-              "Couldn't cancel",
-              "A rider may have already accepted it.",
-            );
-          }
-        },
-      },
-    ]);
+  const [cancelId, setCancelId] = useState<
+    (typeof orders)[number]["_id"] | null
+  >(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+  const cancelOrder = orders.find((o) => o._id === cancelId);
+
+  const closeCancel = () => {
+    if (cancelling) return;
+    setCancelId(null);
+    setCancelError("");
+  };
+
+  const handleCancel = async () => {
+    if (!cancelId) return;
+    setCancelling(true);
+    setCancelError("");
+    try {
+      await cancel({ id: cancelId });
+      setCancelId(null);
+    } catch {
+      setCancelError("A rider may have already accepted this order.");
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   return (
     <View className="flex-1 bg-slate-50">
