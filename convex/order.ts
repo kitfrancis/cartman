@@ -12,8 +12,8 @@ export const placeOrder = mutation({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not signed in");
-    if (!args.storeName.trim() || args.items.length === 0) {
-      throw new Error("Store and at least one item are required");
+    if (args.deliveryFee < 0 || args.deliveryFee > 100) {
+      throw new Error("Invalid delivery fee");
     }
 
     const orderId = await ctx.db.insert("orders", {
