@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import {
+  Award,
   BadgeCheck,
   Bike,
   ChevronRight,
@@ -15,8 +16,10 @@ import {
   Lock,
   LogOut,
   MapPin,
+  Pencil,
   ReceiptText,
   ShieldCheck,
+  Star,
   Zap,
 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
