@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
 
 const STATUS: Record<
@@ -78,6 +79,7 @@ export default function Orders() {
   const orders = useMemo(() => data ?? [], [data]);
   const cancel = useMutation(api.order.cancel);
   const tabPadding = useTabBarPadding();
+  const insets = useSafeAreaInsets();
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
