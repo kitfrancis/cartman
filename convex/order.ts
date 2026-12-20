@@ -55,6 +55,9 @@ export const placePabakalOrder = mutation({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not signed in");
+    if (args.deliveryFee < 0 || args.deliveryFee > 100) {
+      throw new Error("Invalid delivery fee");
+    }
     if (args.lines.length === 0) throw new Error("Your cart is empty");
 
     const lines = [];
