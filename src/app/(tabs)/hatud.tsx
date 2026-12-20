@@ -2103,6 +2103,18 @@ export default function Hatud() {
                       {bookLabel}
                     </Text>
                   </PressableScale>
+                  {booked && !later && ALLOW_PROCEED && (
+                    <PressableScale
+                      accessibilityRole="button"
+                      accessibilityLabel="Proceed without waiting for a driver"
+                      onPress={startDemo}
+                      className="items-center rounded-xl border border-green-300 bg-green-50 py-3"
+                    >
+                      <Text className="font-poppins-semibold text-green-800">
+                        Proceed for now(test only)
+                      </Text>
+                    </PressableScale>
+                  )}
                 </Animated.View>
               )}
 
