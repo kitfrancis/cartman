@@ -77,6 +77,33 @@ const FILTERS = [
 
 const ACTIVE = ["placed", "accepted", "buying", "on_the_way"];
 
+const STATUS_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+  placed: "search-outline",
+  accepted: "checkmark-circle-outline",
+  buying: "bag-handle-outline",
+  on_the_way: "bicycle-outline",
+  delivered: "checkmark-done-outline",
+  cancelled: "close-circle-outline",
+};
+
+const MAX_LINES = 3;
+const shortId = (id: string) => `#${id.slice(-6).toUpperCase()}`;
+
+const fmtWhen = (ts: number) => {
+  const d = new Date(ts);
+  const now = new Date();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const time = d.toLocaleTimeString("en-PH", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  if (d.toDateString() === now.toDateString()) return `Today, ${time}`;
+  if (d.toDateString() === yesterday.toDateString())
+    return `Yesterday, ${time}`;
+  return `${d.toLocaleDateString("en-PH", { month: "short", day: "numeric" })}, ${time}`;
+};
+
 export default function Orders() {
   const router = useRouter();
   const data = useQuery(api.order.listMine);
@@ -102,15 +129,23 @@ export default function Orders() {
   const visible = useMemo(() => {
     const f = FILTERS.find((x) => x.key === filter) ?? FILTERS[0];
     const q = query.trim().toLowerCase();
-    return orders.filter(
-      (o) =>
-        f.match(o.status) &&
-        (!q ||
-          o.storeName.toLowerCase().includes(q) ||
-          o.items.some((i) => i.toLowerCase().includes(q)) ||
-          o._id.toLowerCase().includes(q)),
-    );
+    return orders
+      .filter(
+        (o) =>
+          f.match(o.status) &&
+          (!q ||
+            o.storeName.toLowerCase().includes(q) ||
+            o.items.some((i) => i.toLowerCase().includes(q)) ||
+            o._id.toLowerCase().includes(q)),
+      )
+      .sort((a, b) => {
+        const aa = ACTIVE.includes(a.status) ? 0 : 1;
+        const bb = ACTIVE.includes(b.status) ? 0 : 1;
+        return aa - bb || b._creationTime - a._creationTime;
+      });
   }, [orders, filter, query]);
+
+  const activeCount = orders.filter((o) => ACTIVE.includes(o.status)).length;
 
   const [cancelId, setCancelId] = useState<
     (typeof orders)[number]["_id"] | null
@@ -153,7 +188,9 @@ export default function Orders() {
             My Orders
           </Text>
           <Text className="font-poppins-medium text-xs text-slate-500">
-            {orders.length} {orders.length === 1 ? "order" : "orders"}
+            {activeCount > 0
+              ? `${activeCount} active • ${orders.length} total`
+              : `${orders.length} ${orders.length === 1 ? "order" : "orders"}`}
           </Text>
         </View>
 
@@ -164,8 +201,19 @@ export default function Orders() {
             onChangeText={setQuery}
             placeholder="Search store, item, or order ID..."
             placeholderTextColor="#94A3B8"
+            returnKeyType="search"
+            autoCorrect={false}
             className="flex-1 py-3 font-poppins text-sm text-slate-900"
           />
+          {query.length > 0 && (
+            <Pressable
+              hitSlop={12}
+              accessibilityLabel="Clear search"
+              onPress={() => setQuery("")}
+            >
+              <Ionicons name="close-circle" size={18} color="#94A3B8" />
+            </Pressable>
+          )}
         </View>
 
         <ScrollView
@@ -218,16 +266,10 @@ export default function Orders() {
         data={visible}
         keyExtractor={(o) => o._id}
         contentContainerClassName="gap-3 px-4 pt-3"
-        contentContainerStyle={{ paddingBottom: tabPadding }}
+        contentContainerStyle={{ paddingBottom: tabPadding + 80 }}
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <Pressable
-            onPress={() => router.push("/new-order")}
-            className="items-center rounded-xl bg-[#1E6F3D] py-3 active:opacity-80"
-          >
-            <Text className="font-poppins-bold text-white">+ New Order</Text>
-          </Pressable>
-        }
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListEmptyComponent={
           data === undefined ? (
             <ActivityIndicator
@@ -235,9 +277,44 @@ export default function Orders() {
               style={{ paddingVertical: 64 }}
             />
           ) : (
-            <Text className="py-16 text-center font-poppins text-sm text-slate-500">
-              {orders.length === 0 ? "No orders yet" : "No matching orders"}
-            </Text>
+            <View className="items-center gap-3 py-16">
+              <View className="h-16 w-16 items-center justify-center rounded-full bg-slate-100">
+                <Ionicons
+                  name={
+                    orders.length === 0
+                      ? "bag-handle-outline"
+                      : "search-outline"
+                  }
+                  size={28}
+                  color="#94A3B8"
+                />
+              </View>
+              <Text className="font-poppins-bold text-base text-slate-900">
+                {orders.length === 0 ? "No orders yet" : "No matching orders"}
+              </Text>
+              <Text className="px-8 text-center font-poppins text-sm text-slate-500">
+                {orders.length === 0
+                  ? "Ask a rider to buy and deliver anything from the market or store."
+                  : "Try a different search or filter."}
+              </Text>
+              <Pressable
+                onPress={() => {
+                  if (orders.length === 0) {
+                    router.push("/new-order");
+                  } else {
+                    setQuery("");
+                    setFilter("all");
+                  }
+                }}
+                className="mt-1 rounded-full bg-[#1E6F3D] px-6 py-3 active:opacity-80"
+              >
+                <Text className="font-poppins-semibold text-sm text-white">
+                  {orders.length === 0
+                    ? "Place your first order"
+                    : "Clear filters"}
+                </Text>
+              </Pressable>
+            </View>
           )
         }
         renderItem={({ item }) => {
@@ -246,6 +323,8 @@ export default function Orders() {
           const showRider =
             !!item.riderName &&
             ["accepted", "buying", "on_the_way"].includes(item.status);
+          const allLines = item.lines ?? item.items;
+          const hiddenCount = allLines.length - MAX_LINES;
 
           return (
             <Pressable
@@ -258,17 +337,27 @@ export default function Orders() {
               className="gap-3 rounded-3xl border border-slate-200 bg-white p-4 active:opacity-90"
             >
               {/* header */}
-              <View className="flex-row items-center justify-between border-b border-slate-100 pb-3">
-                <Text
-                  numberOfLines={1}
-                  className="mr-2 flex-1 font-poppins-bold text-sm text-slate-900"
-                >
-                  {item.storeName}
-                </Text>
+              <View className="flex-row items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                <View className="flex-1">
+                  <Text
+                    numberOfLines={1}
+                    className="font-poppins-bold text-base text-slate-900"
+                  >
+                    {item.storeName}
+                  </Text>
+                  <Text className="font-poppins text-xs text-slate-400">
+                    {shortId(item._id)} • {fmtWhen(item._creationTime)}
+                  </Text>
+                </View>
                 <View
-                  className="rounded-full px-2.5 py-1"
+                  className="flex-row items-center gap-1 rounded-full px-2.5 py-1"
                   style={{ backgroundColor: s.bg }}
                 >
+                  <Ionicons
+                    name={STATUS_ICON[item.status]}
+                    size={12}
+                    color={s.color}
+                  />
                   <Text
                     className="font-poppins-semibold text-[11px]"
                     style={{ color: s.color }}
@@ -281,7 +370,7 @@ export default function Orders() {
               {/* items */}
               <View className="gap-2.5">
                 {item.lines
-                  ? item.lines.map((l, i) => (
+                  ? item.lines.slice(0, MAX_LINES).map((l, i) => (
                       <View
                         key={i}
                         className="flex-row items-start justify-between gap-3"
@@ -299,7 +388,7 @@ export default function Orders() {
                         </Text>
                       </View>
                     ))
-                  : item.items.map((it, i) => (
+                  : item.items.slice(0, MAX_LINES).map((it, i) => (
                       <Text
                         key={i}
                         className="font-poppins-medium text-sm text-slate-800"
@@ -307,6 +396,11 @@ export default function Orders() {
                         • {it}
                       </Text>
                     ))}
+                {hiddenCount > 0 && (
+                  <Text className="font-poppins-semibold text-xs text-[#1E6F3D]">
+                    +{hiddenCount} more {hiddenCount === 1 ? "item" : "items"}
+                  </Text>
+                )}
                 {!!item.notes && (
                   <Text className="font-poppins text-xs text-slate-400">
                     Note: {item.notes}
@@ -315,10 +409,12 @@ export default function Orders() {
               </View>
 
               {/* rider progress */}
-              {showRider && (
+              {isActive && (
                 <View className="gap-2 rounded-2xl border border-green-200 bg-green-50 p-3">
                   <Text className="font-poppins-semibold text-xs text-slate-900">
-                    🛵 Rider {item.riderName} • {s.label}
+                    {showRider
+                      ? `🛵 Rider ${item.riderName} • ${s.label}`
+                      : "Looking for a rider nearby..."}
                   </Text>
                   <View className="h-1.5 overflow-hidden rounded-full bg-white">
                     <View
@@ -356,25 +452,24 @@ export default function Orders() {
               </View>
 
               {/* actions */}
-              <View className="flex-row items-center justify-end gap-2">
+              <View className="flex-row items-center gap-2">
                 {item.status === "placed" && (
                   <Pressable
                     onPress={() => setCancelId(item._id)}
-                    className="mr-auto active:opacity-80"
+                    className="rounded-xl border border-red-200 px-4 py-2.5 active:opacity-80"
                   >
-                    <Text className="font-poppins-semibold text-xs text-red-500">
-                      Cancel order
+                    <Text className="font-poppins-semibold text-sm text-red-600">
+                      Cancel
                     </Text>
                   </Pressable>
                 )}
                 {showRider && !!item.riderPhone && (
                   <Pressable
+                    accessibilityLabel="Call rider"
                     onPress={() => Linking.openURL(`tel:${item.riderPhone}`)}
-                    className="rounded-xl bg-slate-100 px-4 py-2.5 active:opacity-80"
+                    className="h-11 w-11 items-center justify-center rounded-xl bg-slate-100 active:opacity-80"
                   >
-                    <Text className="font-poppins-semibold text-sm text-slate-800">
-                      Call Rider
-                    </Text>
+                    <Ionicons name="call-outline" size={18} color="#1E293B" />
                   </Pressable>
                 )}
                 <Pressable
@@ -384,7 +479,7 @@ export default function Orders() {
                       params: { id: item._id },
                     })
                   }
-                  className="rounded-xl bg-[#1E6F3D] px-4 py-2.5 active:opacity-80"
+                  className="flex-1 items-center rounded-xl bg-[#1E6F3D] py-3 active:opacity-80"
                 >
                   <Text className="font-poppins-semibold text-sm text-white">
                     {isActive ? "Track Live" : "View Details"}
@@ -395,6 +490,24 @@ export default function Orders() {
           );
         }}
       />
+
+      {/* floating new order button */}
+      <Pressable
+        onPress={() => router.push("/new-order")}
+        accessibilityLabel="New order"
+        className="absolute right-4 flex-row items-center gap-2 rounded-full bg-[#1E6F3D] px-5 py-3.5 active:opacity-90"
+        style={{
+          bottom: tabPadding + 8,
+          elevation: 6,
+          shadowColor: "#000",
+          shadowOpacity: 0.2,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 4 },
+        }}
+      >
+        <Ionicons name="add" size={20} color="#fff" />
+        <Text className="font-poppins-bold text-white">New Order</Text>
+      </Pressable>
 
       <Modal
         visible={!!cancelId}
