@@ -1909,6 +1909,7 @@ export default function Hatud() {
                     {/* Scrollable middle, header and Book stay pinned */}
                     <ScrollView
                       style={{ maxHeight: height * 0.4 }}
+                      nestedScrollEnabled
                       showsVerticalScrollIndicator={false}
                       contentContainerClassName="gap-3"
                     >
