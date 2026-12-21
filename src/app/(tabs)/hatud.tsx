@@ -1503,11 +1503,10 @@ export default function Hatud() {
           </Animated.View>
         ) : (
           <ScrollView
-            style={{ maxHeight: height * 0.65 }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
+            style={{ maxHeight: height * 0.4 }}
             nestedScrollEnabled
-            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerClassName="gap-3"
           >
             <Animated.View entering={FadeIn.duration(200)}>
               {/* Now / Later pill: choose this first */}
