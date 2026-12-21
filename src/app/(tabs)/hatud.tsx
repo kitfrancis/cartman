@@ -1503,7 +1503,7 @@ export default function Hatud() {
           </Animated.View>
         ) : (
           <ScrollView
-            style={{ maxHeight: height * 0.65 }}
+            style={{ maxHeight: height * 0.5 }}
             nestedScrollEnabled
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
