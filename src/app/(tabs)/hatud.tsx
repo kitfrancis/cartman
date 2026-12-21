@@ -1772,6 +1772,7 @@ export default function Hatud() {
                     >
                       <ScrollView
                         style={{ maxHeight: height * 0.3 }}
+                        nestedScrollEnabled
                         keyboardShouldPersistTaps="handled"
                         showsVerticalScrollIndicator={false}
                       >
