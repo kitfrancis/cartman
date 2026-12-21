@@ -1502,6 +1502,13 @@ export default function Hatud() {
             </Pressable>
           </Animated.View>
         ) : (
+          <ScrollView
+    style={{ maxHeight: height * 0.65 }}
+    showsVerticalScrollIndicator={false}
+    keyboardShouldPersistTaps="handled"
+    nestedScrollEnabled
+    bounces={false}
+  >
           <Animated.View entering={FadeIn.duration(200)}>
             {/* Now / Later pill: choose this first */}
             {!demoRunning && (
