@@ -287,7 +287,7 @@ export default function Account() {
           ) : (
             <>
               <LogOut size={18} color="#DC2626" />
-              <Text className="font-poppins-semibold text-red-600">
+              <Text className="font-poppins-semibold text-md text-red-600">
                 Log Out
               </Text>
             </>
