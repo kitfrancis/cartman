@@ -1,3 +1,4 @@
+import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
 import { useCart } from "@/store/cart";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
@@ -10,7 +11,7 @@ import {
   Pressable,
   ScrollView,
   Text,
-  View
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
