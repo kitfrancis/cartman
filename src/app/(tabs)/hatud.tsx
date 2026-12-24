@@ -1607,8 +1607,10 @@ export default function Hatud() {
                 </View>
               )}
 
-              {!routeMode && (
-                <>
+              {!demoRunning && (
+  <View pointerEvents={booked ? "none" : "auto"} className="mb-3">
+                
+                
                   <Animated.View
                     entering={FadeIn.duration(250)}
                     className="rounded-2xl border border-slate-200 bg-slate-50 px-3"
@@ -1825,9 +1827,9 @@ export default function Hatud() {
                           ))}
                       </ScrollView>
                     </Animated.View>
-                  )}
-                </>
-              )}
+                    </View>
+                  )},
+                
 
               {placesError && (
                 <Text className="mt-2 text-xs text-rose-600">
