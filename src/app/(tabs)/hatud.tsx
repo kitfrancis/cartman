@@ -1964,6 +1964,31 @@ export default function Hatud() {
                         ))}
                       </View>
 
+                      <View className="flex-row flex-wrap gap-2">
+                        {["Sibalom Public Market", "University of Antique"].map(
+                          (name) => (
+                            <Pressable
+                              key={name}
+                              disabled={booked}
+                              onPress={() => {
+                                tap();
+                                setDestination(null);
+                                setActive("destination");
+                                setQuery(name);
+                              }}
+                              className="rounded-full border border-slate-200 px-4 py-2"
+                            >
+                              <Text className="font-poppins-medium text-xs text-slate-800">
+                                {name}
+                              </Text>
+                            </Pressable>
+                          ),
+                        )}
+                      </View>
+                      <Text className="font-poppins-semibold text-xs text-slate-500">
+                        CHOOSE A RIDE
+                      </Text>
+
                       {/* Vehicles */}
                       {(Object.keys(RATES) as Vehicle[]).map((v, i) => (
                         <PressableScale
