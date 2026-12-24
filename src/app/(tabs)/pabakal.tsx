@@ -91,7 +91,9 @@ export default function Pabakal() {
         contentContainerClassName="gap-3 px-6"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: tabPadding + 12 }}
+        contentContainerStyle={{
+          paddingBottom: tabPadding + (count > 0 ? panelHeight : 0) + 12,
+        }}
 
         ListEmptyComponent={
           products === undefined ? (
