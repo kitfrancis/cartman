@@ -124,6 +124,19 @@ export default function OnboardingShell({
           </Text>
         </Pressable>
       </View>
+
+      {/* DEV ONLY: bypass validation and proceed to next step */}
+      {__DEV__ && (
+        <Pressable
+          onPress={onNext}
+          className="absolute right-4 rounded-full bg-black/75 px-3.5 py-2 active:opacity-80"
+          style={{ top: insets.top + 60 }}
+        >
+          <Text className="font-poppins-semibold text-[11px] text-white">
+            DEV: next step →
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
