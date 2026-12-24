@@ -1,94 +1,256 @@
 import OnboardingShell from "@/components/rider/OnboardingShell";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  withSpring,
+} from "react-native-reanimated";
 
-const RULES = [
+type Rule = {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  desc: string;
+};
+
+const RULES: Rule[] = [
   {
-    t: "Pabakal Scale & Receipt Photos",
-    d: "Always snap the digital scale weight and paper receipt before starting delivery.",
+    icon: "camera-outline",
+    title: "Pabakal Scale & Receipt Photos",
+    desc: "Always snap the digital scale weight and paper receipt before starting delivery.",
   },
   {
-    t: "Transparent Pricing",
-    d: "Never charge extra off-app fees; collect only the app-verified receipt + delivery fee.",
+    icon: "cash-outline",
+    title: "Transparent Pricing",
+    desc: "Never charge extra off-app fees; collect only the app-verified receipt + delivery fee.",
   },
   {
-    t: "5-Minute No-Show & Cancel-Lock",
-    d: "Customer self-cancel locks once you start buying; use the 5-min timer if unreachable.",
+    icon: "timer-outline",
+    title: "5-Minute No-Show & Cancel-Lock",
+    desc: "Customer self-cancel locks once you start buying; use the 5-min timer if unreachable.",
   },
   {
-    t: "DICT PEMEDES & Road Safety",
-    d: "Wear helmets/gear and comply with San Jose municipal traffic & PEMEDES rules.",
+    icon: "shield-checkmark-outline",
+    title: "DICT PEMEDES & Road Safety",
+    desc: "Wear helmets/gear and comply with San Jose municipal traffic & PEMEDES rules.",
   },
 ];
+
+function CheckBadge({ checked }: { checked: boolean }) {
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: withSpring(checked ? 1 : 0.92, { damping: 14 }) }],
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        animStyle,
+        checked
+          ? undefined
+          : {
+              borderWidth: 1.5,
+              borderColor: "rgba(60, 60, 67, 0.22)",
+            },
+      ]}
+      className={`h-6 w-6 items-center justify-center rounded-full ${
+        checked ? "bg-[#16A34A]" : "bg-transparent"
+      }`}
+    >
+      {checked && <Check size={13} color="#FFFFFF" strokeWidth={2.75} />}
+    </Animated.View>
+  );
+}
 
 export default function Step4() {
   const router = useRouter();
   const [acked, setAcked] = useState<boolean[]>(RULES.map(() => false));
   const [agree, setAgree] = useState(false);
-  const valid = acked.every(Boolean) && agree;
+  const [submitting, setSubmitting] = useState(false);
+
+  const ackedCount = acked.filter(Boolean).length;
+  const remainingRules = RULES.length - ackedCount;
+  const allAcked = remainingRules === 0;
+  const valid = allAcked && agree && !submitting;
+
+  const toggleRule = (index: number) => {
+    const next = acked.map((v, j) => (j === index ? !v : v));
+    setAcked(next);
+
+    if (next.every(Boolean) && !allAcked) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      Haptics.selectionAsync();
+    }
+  };
+
+  const toggleAgree = () => {
+    setAgree((prev) => !prev);
+    Haptics.selectionAsync();
+  };
+
+  const nextLabel = submitting
+    ? "Submitting..."
+    : remainingRules > 0
+      ? `Tap ${remainingRules} more ${remainingRules === 1 ? "rule" : "rules"} to continue`
+      : !agree
+        ? "Agree to Terms to Submit"
+        : "Submit Application";
 
   const submit = async () => {
-    // TODO: upload docs + call convex riders.apply with the form
-    router.replace("/become-rider/status");
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      // TODO: upload docs + call convex riders.apply with the form
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.replace("/become-rider/status");
+    } catch {
+      setSubmitting(false);
+      Alert.alert(
+        "Submission failed",
+        "Please check your connection and try again.",
+      );
+    }
   };
 
   return (
     <OnboardingShell
       step={4}
       title="Orientation & Rules"
-      nextLabel="Submit Application ✓"
+      nextLabel={nextLabel}
       nextDisabled={!valid}
       onNext={submit}
     >
-      {RULES.map((r, i) => (
-        <Pressable
-          key={r.t}
-          onPress={() => setAcked((a) => a.map((v, j) => (j === i ? !v : v)))}
-          className={`flex-row gap-3 rounded-2xl border p-4 ${
-            acked[i]
-              ? "border-[#1E6F3D] bg-green-50"
-              : "border-transparent bg-white"
+      {/* Section Header */}
+      <View className="flex-row items-center justify-between px-1">
+        <Text className="font-poppins-semibold text-[11px] uppercase tracking-wider text-[#8E8E93]">
+          Tap each rule to acknowledge
+        </Text>
+        <View
+          className={`flex-row items-center gap-1 rounded-full px-2 py-0.5 ${
+            allAcked ? "bg-[#16A34A]/12" : "bg-transparent"
           }`}
         >
-          <View
-            className={`h-6 w-6 items-center justify-center rounded-full ${
-              acked[i] ? "bg-[#1E6F3D]" : "bg-slate-200"
+          {allAcked && (
+            <Ionicons name="checkmark-circle" size={12} color="#16A34A" />
+          )}
+          <Text
+            className={`font-poppins-semibold text-[11px] ${
+              allAcked ? "text-[#16A34A]" : "text-[#8E8E93]"
             }`}
+            style={{ fontVariant: ["tabular-nums"] }}
           >
-            {acked[i] ? (
-              <Check size={14} color="#fff" />
-            ) : (
-              <Text className="font-poppins-bold text-xs text-slate-500">
-                {i + 1}
-              </Text>
-            )}
-          </View>
-          <View className="flex-1">
-            <Text className="font-poppins-bold text-sm text-slate-900">
-              {i + 1}. {r.t}
-            </Text>
-            <Text className="font-poppins text-xs text-slate-600">{r.d}</Text>
-          </View>
-        </Pressable>
-      ))}
+            {allAcked ? "All acknowledged" : `${ackedCount}/${RULES.length}`}
+          </Text>
+        </View>
+      </View>
 
+      {/* Rules Grouped List (HIG: leading icon, copy, trailing checkmark) */}
+      <View className="overflow-hidden rounded-[20px] bg-white">
+        {RULES.map((r, i) => {
+          const done = acked[i];
+          const isLast = i === RULES.length - 1;
+
+          return (
+            <Pressable
+              key={r.title}
+              onPress={() => toggleRule(i)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: done }}
+              accessibilityLabel={`${r.title}. ${r.desc}`}
+              className={`flex-row items-center gap-3 px-4 py-3.5 active:bg-[#F2F2F7] ${
+                done ? "bg-[#16A34A]/[0.04]" : "bg-white"
+              }`}
+              style={
+                isLast
+                  ? undefined
+                  : {
+                      borderBottomWidth: 0.5,
+                      borderBottomColor: "rgba(60, 60, 67, 0.12)",
+                    }
+              }
+            >
+              <View
+                className={`h-9 w-9 items-center justify-center rounded-[10px] ${
+                  done ? "bg-[#16A34A]/12" : "bg-[#F2F2F7]"
+                }`}
+              >
+                <Ionicons
+                  name={r.icon}
+                  size={18}
+                  color={done ? "#16A34A" : "#636366"}
+                />
+              </View>
+
+              <View className="flex-1 gap-0.5">
+                <Text className="font-poppins-semibold text-[14px] text-[#1C1C1E]">
+                  {r.title}
+                </Text>
+                <Text className="font-poppins text-[12px] leading-[17px] text-[#8E8E93]">
+                  {r.desc}
+                </Text>
+              </View>
+
+              <CheckBadge checked={done} />
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {/* Terms & Data Privacy Agreement */}
       <Pressable
-        onPress={() => setAgree((a) => !a)}
-        className="flex-row items-center gap-3 rounded-2xl bg-white p-4"
+        onPress={toggleAgree}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: agree }}
+        className="flex-row items-start gap-3 rounded-[20px] bg-white p-4 active:bg-[#F2F2F7]"
+        style={{
+          borderWidth: agree ? 1 : 0.5,
+          borderColor: agree
+            ? "rgba(22, 163, 74, 0.35)"
+            : "rgba(60, 60, 67, 0.08)",
+        }}
       >
         <View
-          className={`h-5 w-5 items-center justify-center rounded border ${
-            agree ? "border-[#1E6F3D] bg-[#1E6F3D]" : "border-slate-400"
+          className={`mt-0.5 h-5 w-5 items-center justify-center rounded-[6px] ${
+            agree ? "bg-[#16A34A]" : "bg-[#F2F2F7]"
           }`}
+          style={
+            agree
+              ? undefined
+              : {
+                  borderWidth: 1,
+                  borderColor: "rgba(60, 60, 67, 0.22)",
+                }
+          }
         >
-          {agree && <Check size={12} color="#fff" />}
+          {agree && <Check size={12} color="#FFFFFF" strokeWidth={3} />}
         </View>
-        <Text className="flex-1 font-poppins text-xs text-slate-700">
-          I agree to Cartman's{" "}
-          <Text className="font-poppins-bold">Rider Terms of Service</Text> and{" "}
-          <Text className="font-poppins-bold">
+
+        <Text className="flex-1 font-poppins text-[12px] leading-[18px] text-[#636366]">
+          I agree to Cartman&apos;s{" "}
+          <Text
+            onPress={() =>
+              Alert.alert(
+                "Rider Terms of Service",
+                "Riders operate as independent delivery partners and agree to follow Cartman's pricing, safety, and receipt-verification standards.",
+              )
+            }
+            className="font-poppins-semibold text-[#16A34A]"
+          >
+            Rider Terms of Service
+          </Text>{" "}
+          and{" "}
+          <Text
+            onPress={() =>
+              Alert.alert(
+                "Data Privacy (RA 10173)",
+                "Your ID, vehicle documents, and selfie are used strictly for rider verification and safety compliance under the Philippine Data Privacy Act.",
+              )
+            }
+            className="font-poppins-semibold text-[#16A34A]"
+          >
             Philippine Data Privacy Act (RA 10173)
           </Text>{" "}
           verification policy.
