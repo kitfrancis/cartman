@@ -438,6 +438,7 @@ export default function Hatud() {
   const [pickupName, setPickupName] = useState<string | null>(null);
   const [destinationName, setDestinationName] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const [sheetH, setSheetH] = useState(0);
   const outOfArea = !!pickup && distanceKm(pickup, SAN_JOSE) > 30;
   const toggleCollapsed = (next?: boolean) => setCollapsed((c) => next ?? !c);
   const [routeInfo, setRouteInfo] = useState<{
@@ -1334,7 +1335,7 @@ export default function Hatud() {
   return (
     <View className="flex-1 bg-[#F2F2F7]">
       <View
-        className="flex-row items-center justify-between border-b border-[#E5E5EA] bg-[#F9F9F9] px-5 pb-3"
+        className="absolute left-0 right-0 top-0 z-10 flex-row items-center justify-between border-b border-[#E5E5EA] bg-[#F9F9F9] px-5 pb-3"
         style={{ paddingTop: insets.top + 8 }}
       >
         <View>
@@ -1352,19 +1353,14 @@ export default function Hatud() {
           ))}
         </View>
       </View>
-      <View
-        className="mx-4 mt-3 overflow-hidden rounded-2xl border border-[#E5E5EA]"
-        style={{ height: height * 0.27 }}
-      >
-        <HatudMap
-          pickup={pickup}
-          destination={pendingDestination ?? destination}
-          focus={focus}
-          driver={driver}
-          onPress={onMapPress}
-          onRoute={setRouteInfo}
-        />
-      </View>
+      <HatudMap
+        pickup={pickup}
+        destination={pendingDestination ?? destination}
+        focus={focus}
+        driver={driver}
+        onPress={onMapPress}
+        onRoute={setRouteInfo}
+      />
 
       {locationError && !routeMode && !demoRunning && (
         <Animated.View
@@ -1443,9 +1439,26 @@ export default function Hatud() {
 
       <Animated.View
         layout={LinearTransition.duration(250)}
-        className="flex-1 px-4 pt-3"
-        style={{ paddingBottom: tabPadding }}
+        onLayout={(e) => setSheetH(e.nativeEvent.layout.height)}
+        className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl px-5 pt-3"
+        style={{
+          paddingBottom: tabPadding,
+          elevation: 16,
+          shadowColor: "#000",
+          shadowOpacity: 0.12,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: -4 },
+        }}
       >
+        <Pressable
+          accessibilityLabel={collapsed ? "Expand panel" : "Collapse panel"}
+          hitSlop={{ top: 16, bottom: 16, left: 80, right: 80 }}
+          onPress={() => toggleCollapsed()}
+          className="self-center mb-3 py-1"
+        >
+          <View className="w-10 h-1 rounded-full bg-[#C7C7CC]" />
+        </Pressable>
+
         {collapsed ? (
           <Animated.View entering={FadeIn.duration(200)}>
             <Pressable
@@ -1471,7 +1484,7 @@ export default function Hatud() {
         ) : (
           <>
             <ScrollView
-              style={{ flex: 1 }}
+              style={{ maxHeight: height * (routeMode ? 0.35 : 0.5) }}
               nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
@@ -2322,6 +2335,27 @@ export default function Hatud() {
               </View>
             )}
           </>
+        )}
+
+        {!routeMode && !demoRunning && sheetH > 0 && (
+          <View
+            pointerEvents="box-none"
+            className="absolute right-4"
+            style={{ bottom: sheetH + 12 }}
+          >
+            <PressableScale
+              accessibilityLabel="Recenter on my location"
+              onPress={requestPickupLocation}
+              className="h-12 w-12 items-center justify-center rounded-full bg-white"
+              style={{ elevation: 6 }}
+            >
+              {locating ? (
+                <ActivityIndicator size="small" color="#007AFF" />
+              ) : (
+                <LocateFixed size={20} color="#007AFF" />
+              )}
+            </PressableScale>
+          </View>
         )}
       </Animated.View>
 
