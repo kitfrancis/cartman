@@ -146,30 +146,28 @@ export default function Pabakal() {
                   Out of stock
                 </Text>
               ) : (
-                <View className="flex-row items-center rounded-full bg-slate-100 px-1">
+                <View className="flex-row items-center rounded-full bg-slate-100 p-[3px]">
                   <Pressable
                     onPress={() => remove(item._id)}
                     disabled={qty === 0}
+                    hitSlop={{ top: 9, bottom: 9, left: 9, right: 4 }}
                     accessibilityRole="button"
                     accessibilityLabel={`Remove one ${item.name}`}
-                    className="h-[44px] w-[44px] items-center justify-center active:opacity-60"
+                    className="h-[26px] w-[26px] items-center justify-center rounded-full bg-white active:opacity-60"
                   >
-                    <View className="h-10 w-10 items-center justify-center rounded-full bg-white">
-                      <Ionicons name="remove" size={18} color="#0f172a" />
-                    </View>
+                    <Ionicons name="remove" size={14} color="#0f172a" />
                   </Pressable>
-                  <Text className="min-w-[28px] text-center text-[16px] font-poppins-semibold text-slate-900">
+                  <Text className="min-w-[28px] text-center text-[14px] font-poppins-semibold text-slate-900">
                     {qty}
                   </Text>
                   <Pressable
                     onPress={() => add(line)}
+                    hitSlop={{ top: 9, bottom: 9, left: 4, right: 9 }}
                     accessibilityRole="button"
                     accessibilityLabel={`Add one ${item.name}`}
-                    className="h-[44px] w-[44px] items-center justify-center active:opacity-60"
+                    className="h-[26px] w-[26px] items-center justify-center rounded-full bg-green-700 active:opacity-60"
                   >
-                    <View className="h-[36px] w-[36px] items-center justify-center rounded-full bg-green-700">
-                      <Ionicons name="add" size={18} color="white" />
-                    </View>
+                    <Ionicons name="add" size={14} color="white" />
                   </Pressable>
                 </View>
               )}
