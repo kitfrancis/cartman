@@ -112,21 +112,21 @@ export default function Pabakal() {
             unit: item.unit,
           };
           return (
-            <View className="min-h-90 flex-row items-center gap-3 rounded-3xl border border-slate-100 bg-white px-4 py-3">
+            <View className="min-h-50 flex-row items-center gap-3 rounded-3xl border border-slate-100 bg-white px-4 py-3">
               <View className="flex-1">
                 <Text className="text-lg font-poppins-semibold text-slate-900">
                   {item.name}
                 </Text>
                 <Text className="text-base font-poppins-semibold text-green-700">
                   {item.soldByWeight ? "~" : ""}₱{item.price}
-                  <Text className="font-poppins text-slate-500">
+                  <Text className="font-poppins-bold text-slate-500">
                     /{item.unit}
                   </Text>
                 </Text>
               </View>
 
               {!item.inStock ? (
-                <Text className="text-[13px] font-poppins text-red-700">
+                <Text className="text-sm font-poppins text-red-700">
                   Out of stock
                 </Text>
               ) : (
