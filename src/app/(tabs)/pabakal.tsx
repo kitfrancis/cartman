@@ -24,6 +24,8 @@ export default function Pabakal() {
 
   const [budget, setBudget] = useState(500);
   const [trackWidth, setTrackWidth] = useState(0);
+  const [showBudget, setShowBudget] = useState(false);
+  const [panelHeight, setPanelHeight] = useState(0);
 
   const MIN = 100;
   const MAX = 2000;
@@ -90,87 +92,7 @@ export default function Pabakal() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: tabPadding + 12 }}
-        ListFooterComponent={
-          <View className="mt-3 rounded-[32px] border border-slate-200 bg-white p-6">
-            <View className="flex-row items-center gap-3">
-              <View className="flex-1">
-                <Text className="text-[17px] font-poppins-semibold text-slate-900">
-                  Market Budget Guard
-                </Text>
-                <Text className="text-[13px] font-poppins text-slate-500">
-                  Rider texts before exceeding your cap
-                </Text>
-              </View>
-              <View className="rounded-full bg-green-50 px-4 py-2">
-                <Text className="text-[18px] font-poppins-bold text-green-700">
-                  ₱{budget}
-                </Text>
-              </View>
-            </View>
 
-            <View
-              className="mt-2 h-[44px] justify-center"
-              onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
-              onStartShouldSetResponder={() => true}
-              onMoveShouldSetResponder={() => true}
-              onResponderTerminationRequest={() => false}
-              onResponderGrant={(e) => slide(e.nativeEvent.locationX)}
-              onResponderMove={(e) => slide(e.nativeEvent.locationX)}
-              accessible
-              accessibilityRole="adjustable"
-              accessibilityLabel="Budget cap"
-              accessibilityValue={{ text: `${budget} pesos` }}
-              accessibilityActions={[
-                { name: "increment" },
-                { name: "decrement" },
-              ]}
-              onAccessibilityAction={(e) =>
-                setBudget((b) =>
-                  e.nativeEvent.actionName === "increment"
-                    ? Math.min(b + 50, MAX)
-                    : Math.max(b - 50, MIN),
-                )
-              }
-            >
-              <View
-                pointerEvents="none"
-                className="h-[7px] rounded-full bg-slate-200"
-              />
-              <View
-                pointerEvents="none"
-                className="absolute h-[30px] w-[30px] rounded-full border-[3px] border-green-700 bg-white"
-                style={{
-                  left: `${percent}%`,
-                  marginLeft: -(percent / 100) * 30,
-                }}
-              />
-            </View>
-
-            {subtotal > budget && (
-              <Text className="mb-2 text-[13px] font-poppins text-red-700">
-                Your items (₱{subtotal.toFixed(2)}) are over this cap.
-              </Text>
-            )}
-
-            <Pressable
-              onPress={() =>
-                router.push({
-                  pathname: "/checkout",
-                  params: { budget: String(budget) },
-                })
-              }
-              disabled={count === 0}
-              accessibilityRole="button"
-              className={`mt-2 min-h-[60px] items-center justify-center rounded-full bg-green-700 active:opacity-70 ${
-                count === 0 ? "opacity-50" : ""
-              }`}
-            >
-              <Text className="text-[17px] font-poppins-semibold text-white">
-                Place Pabakal Order
-              </Text>
-            </Pressable>
-          </View>
-        }
         ListEmptyComponent={
           products === undefined ? (
             <Text className="py-16 text-center font-poppins text-slate-500">
