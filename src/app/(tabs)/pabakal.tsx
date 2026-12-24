@@ -49,7 +49,7 @@ export default function Pabakal() {
         >
           Pabakal
         </Text>
-        <Text className="text-[14px] font-poppins text-slate-500">
+        <Text className="text-base font-poppins text-slate-500">
           San Jose Market • Delivering to{" "}
           <Text className="font-poppins-semibold text-slate-900">
             {brgyName ? `Brgy. ${brgyName}` : "your barangay"}
