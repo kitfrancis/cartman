@@ -1580,7 +1580,7 @@ export default function Hatud() {
                               on ? "text-slate-900" : "text-slate-500"
                             }`}
                           >
-                            {m === "now" ? "Ride Now" : "Schedule"}
+                            {m === "now" ? "Hatud Now" : "Schedule Hatud"}
                           </Text>
                         </Pressable>
                       );
