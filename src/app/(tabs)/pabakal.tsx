@@ -16,6 +16,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
 
+const BUDGET_PRESETS = [300, 500, 1000, 1500];
+
 export default function Pabakal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -60,7 +62,16 @@ export default function Pabakal() {
   const cartLines = Object.values(lines);
   const count = cartLines.reduce((n, l) => n + l.qty, 0);
   const subtotal = cartLines.reduce((n, l) => n + l.qty * l.price, 0);
-  const overBudget = subtotal > budget;
+
+  const remaining = budget - subtotal;
+  const overBudget = remaining < 0;
+  const nearBudget = !overBudget && subtotal >= budget * 0.8;
+  const spentPercent = Math.min((subtotal / budget) * 100, 100);
+  const budgetColor = overBudget
+    ? "#FF3B30"
+    : nearBudget
+      ? "#FF9500"
+      : "#16A34A";
 
   return (
     <View className="flex-1 bg-[#F2F2F7]">
@@ -113,6 +124,126 @@ export default function Pabakal() {
             </Pressable>
           )}
         </View>
+
+        {/* Compact Budget Tracker Card */}
+        <View className="rounded-[14px] bg-white px-3.5 py-2.5">
+          <Pressable
+            onPress={() => setShowBudget((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showBudget }}
+            className="gap-2"
+          >
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center gap-1.5">
+                <Ionicons name="wallet-outline" size={15} color={budgetColor} />
+                <Text
+                  className="font-poppins-semibold text-[13px] text-[#1C1C1E]"
+                  style={{ fontVariant: ["tabular-nums"] }}
+                >
+                  ₱{subtotal.toFixed(0)}{" "}
+                  <Text className="font-poppins text-[#8E8E93]">
+                    / ₱{budget}
+                  </Text>
+                </Text>
+              </View>
+
+              <View className="flex-row items-center gap-1">
+                <Text
+                  className="font-poppins-semibold text-[12px]"
+                  style={{
+                    color: budgetColor,
+                    fontVariant: ["tabular-nums"],
+                  }}
+                >
+                  {overBudget
+                    ? `₱${Math.abs(remaining).toFixed(0)} over`
+                    : `₱${remaining.toFixed(0)} left`}
+                </Text>
+                <Ionicons
+                  name={showBudget ? "chevron-up" : "chevron-down"}
+                  size={14}
+                  color="#8E8E93"
+                />
+              </View>
+            </View>
+
+            {/* Live Spend Progress Bar */}
+            <View className="h-[5px] overflow-hidden rounded-full bg-[#E5E5EA]">
+              <View
+                className="h-full rounded-full"
+                style={{
+                  width: `${spentPercent}%`,
+                  backgroundColor: budgetColor,
+                }}
+              />
+            </View>
+          </Pressable>
+
+          {/* Expandable Cap Slider + Quick Presets */}
+          {showBudget && (
+            <View className="mt-2.5 gap-2 border-t border-black/[0.06] pt-2.5">
+              <View className="flex-row justify-between gap-1.5">
+                {BUDGET_PRESETS.map((preset) => {
+                  const active = budget === preset;
+                  return (
+                    <Pressable
+                      key={preset}
+                      onPress={() => setBudget(preset)}
+                      className={`flex-1 items-center rounded-full py-1.5 ${
+                        active ? "bg-[#16A34A]" : "bg-[#F2F2F7]"
+                      }`}
+                    >
+                      <Text
+                        className={`font-poppins-semibold text-[12px] ${
+                          active ? "text-white" : "text-[#3C3C43]"
+                        }`}
+                        style={{ fontVariant: ["tabular-nums"] }}
+                      >
+                        ₱{preset}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View
+                className="h-[36px] justify-center"
+                onLayout={(e) => {
+                  e.stopPropagation();
+                  setTrackWidth(e.nativeEvent.layout.width);
+                }}
+                onStartShouldSetResponder={() => true}
+                onMoveShouldSetResponder={() => true}
+                onResponderTerminationRequest={() => false}
+                onResponderGrant={(e) => slide(e.nativeEvent.locationX)}
+                onResponderMove={(e) => slide(e.nativeEvent.locationX)}
+              >
+                <View
+                  pointerEvents="none"
+                  className="h-[5px] overflow-hidden rounded-full bg-[#E5E5EA]"
+                >
+                  <View
+                    className="h-full rounded-full bg-[#16A34A]"
+                    style={{ width: `${percent}%` }}
+                  />
+                </View>
+                <View
+                  pointerEvents="none"
+                  className="absolute h-[24px] w-[24px] rounded-full bg-white"
+                  style={{
+                    left: `${percent}%`,
+                    marginLeft: -(percent / 100) * 24,
+                    shadowColor: "#000",
+                    shadowOpacity: 0.2,
+                    shadowRadius: 4,
+                    shadowOffset: { width: 0, height: 2 },
+                    elevation: 3,
+                  }}
+                />
+              </View>
+            </View>
+          )}
+        </View>
       </View>
 
       <FlatList
@@ -152,6 +283,7 @@ export default function Pabakal() {
         }
         renderItem={({ item }) => {
           const qty = lines[item._id]?.qty ?? 0;
+          const wouldExceed = !overBudget && subtotal + item.price > budget;
           const line = {
             productId: item._id,
             name: item.name,
@@ -164,15 +296,22 @@ export default function Pabakal() {
                 <Text className="font-poppins-semibold text-[14px] text-[#1C1C1E]">
                   {item.name}
                 </Text>
-                <Text
-                  className="font-poppins-semibold text-[13px] text-[#16A34A]"
-                  style={{ fontVariant: ["tabular-nums"] }}
-                >
-                  {item.soldByWeight ? "~" : ""}₱{item.price}
-                  <Text className="font-poppins text-[12px] text-[#8E8E93]">
-                    /{item.unit}
+                <View className="flex-row items-center gap-1.5">
+                  <Text
+                    className="font-poppins-semibold text-[13px] text-[#16A34A]"
+                    style={{ fontVariant: ["tabular-nums"] }}
+                  >
+                    {item.soldByWeight ? "~" : ""}₱{item.price}
+                    <Text className="font-poppins text-[12px] text-[#8E8E93]">
+                      /{item.unit}
+                    </Text>
                   </Text>
-                </Text>
+                  {wouldExceed && (
+                    <Text className="font-poppins-medium text-[11px] text-[#FF9500]">
+                      • exceeds cap
+                    </Text>
+                  )}
+                </View>
               </View>
 
               {!item.inStock ? (
@@ -217,7 +356,7 @@ export default function Pabakal() {
         }}
       />
 
-      {/* Floating Cart & Budget Cap Sheet */}
+      {/* Floating Cart Sheet */}
       {count > 0 && (
         <View
           onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}
@@ -231,78 +370,37 @@ export default function Pabakal() {
             elevation: 6,
           }}
         >
-          <Pressable
-            onPress={() => setShowBudget((v) => !v)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showBudget }}
-            className="min-h-[40px] flex-row items-center justify-between px-0.5"
-          >
+          <View className="flex-row items-center justify-between px-0.5">
             <Text
               className="font-poppins-semibold text-[14px] text-[#1C1C1E]"
               style={{ fontVariant: ["tabular-nums"] }}
             >
               {count} item{count > 1 ? "s" : ""} • ₱{subtotal.toFixed(2)}
             </Text>
-            <View
-              className={`flex-row items-center gap-1 rounded-full px-2.5 py-1 ${
-                overBudget ? "bg-[#FF3B30]/10" : "bg-[#16A34A]/10"
-              }`}
+            <Pressable
+              onPress={() => setShowBudget((v) => !v)}
+              className="rounded-full px-2.5 py-1"
+              style={{
+                backgroundColor: overBudget
+                  ? "rgba(255, 59, 48, 0.10)"
+                  : nearBudget
+                    ? "rgba(255, 149, 0, 0.12)"
+                    : "rgba(22, 163, 74, 0.10)",
+              }}
             >
               <Text
-                className={`font-poppins-semibold text-[12px] ${
-                  overBudget ? "text-[#FF3B30]" : "text-[#16A34A]"
-                }`}
-                style={{ fontVariant: ["tabular-nums"] }}
-              >
-                Cap ₱{budget}
-              </Text>
-              <Ionicons
-                name={showBudget ? "chevron-down" : "chevron-up"}
-                size={13}
-                color={overBudget ? "#FF3B30" : "#16A34A"}
-              />
-            </View>
-          </Pressable>
-
-          {showBudget && (
-            <View
-              className="h-[40px] justify-center"
-              onLayout={(e) => {
-                e.stopPropagation();
-                setTrackWidth(e.nativeEvent.layout.width);
-              }}
-              onStartShouldSetResponder={() => true}
-              onMoveShouldSetResponder={() => true}
-              onResponderTerminationRequest={() => false}
-              onResponderGrant={(e) => slide(e.nativeEvent.locationX)}
-              onResponderMove={(e) => slide(e.nativeEvent.locationX)}
-            >
-              <View
-                pointerEvents="none"
-                className="h-[5px] overflow-hidden rounded-full bg-[#E5E5EA]"
-              >
-                <View
-                  className={`h-full rounded-full ${
-                    overBudget ? "bg-[#FF3B30]" : "bg-[#16A34A]"
-                  }`}
-                  style={{ width: `${percent}%` }}
-                />
-              </View>
-              <View
-                pointerEvents="none"
-                className="absolute h-[26px] w-[26px] rounded-full bg-white"
+                className="font-poppins-semibold text-[12px]"
                 style={{
-                  left: `${percent}%`,
-                  marginLeft: -(percent / 100) * 26,
-                  shadowColor: "#000",
-                  shadowOpacity: 0.2,
-                  shadowRadius: 4,
-                  shadowOffset: { width: 0, height: 2 },
-                  elevation: 3,
+                  color: budgetColor,
+                  fontVariant: ["tabular-nums"],
                 }}
-              />
-            </View>
-          )}
+              >
+                {overBudget
+                  ? `Over by ₱${Math.abs(remaining).toFixed(0)}`
+                  : `₱${remaining.toFixed(0)} left`}
+              </Text>
+            </Pressable>
+          </View>
 
           <Pressable
             onPress={() =>
@@ -312,7 +410,7 @@ export default function Pabakal() {
               })
             }
             accessibilityRole="button"
-            className="mt-2 min-h-[48px] items-center justify-center rounded-[14px] bg-[#16A34A] active:opacity-85"
+            className="mt-2.5 min-h-[48px] items-center justify-center rounded-[14px] bg-[#16A34A] active:opacity-85"
           >
             <Text className="font-poppins-semibold text-[15px] text-white">
               Place Pabakal Order
