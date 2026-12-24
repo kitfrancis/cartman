@@ -134,8 +134,10 @@ export default function Pabakal() {
         data={visible}
         keyExtractor={(p) => p._id}
         contentContainerClassName="gap-3 px-4"
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={{
-          paddingBottom: tabPadding + (count > 0 ? 64 : 0),
+          paddingBottom: tabPadding + (count > 0 ? 80 : 12),
         }}
         ListHeaderComponent={
           <Text className="pb-1 text-base font-poppins-bold text-slate-900">
