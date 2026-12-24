@@ -178,6 +178,75 @@ export default function Pabakal() {
         }}
       />
 
+      {count > 0 && (
+        <View
+          onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}
+          className="absolute left-4 right-4 rounded-3xl border border-slate-200 bg-white p-4"
+          style={{ bottom: tabPadding - 4 }}
+        >
+          <Pressable
+            onPress={() => setShowBudget((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showBudget }}
+            className="min-h-[44px] flex-row items-center justify-between"
+          >
+            <Text className="text-[15px] font-poppins-semibold text-slate-900">
+              {count} item{count > 1 ? "s" : ""} • ₱{subtotal.toFixed(2)}
+            </Text>
+            <Text
+              className={`text-[15px] font-poppins-bold ${
+                subtotal > budget ? "text-red-700" : "text-green-700"
+              }`}
+            >
+              Cap ₱{budget} {showBudget ? "▾" : "▴"}
+            </Text>
+          </Pressable>
+
+          {showBudget && (
+            <View
+              className="h-[44px] justify-center"
+              onLayout={(e) => {
+                e.stopPropagation();
+                setTrackWidth(e.nativeEvent.layout.width);
+              }}
+              onStartShouldSetResponder={() => true}
+              onMoveShouldSetResponder={() => true}
+              onResponderTerminationRequest={() => false}
+              onResponderGrant={(e) => slide(e.nativeEvent.locationX)}
+              onResponderMove={(e) => slide(e.nativeEvent.locationX)}
+            >
+              <View
+                pointerEvents="none"
+                className="h-[7px] rounded-full bg-slate-200"
+              />
+              <View
+                pointerEvents="none"
+                className="absolute h-[30px] w-[30px] rounded-full border-[3px] border-green-700 bg-white"
+                style={{
+                  left: `${percent}%`,
+                  marginLeft: -(percent / 100) * 30,
+                }}
+              />
+            </View>
+          )}
+
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: "/checkout",
+                params: { budget: String(budget) },
+              })
+            }
+            accessibilityRole="button"
+            className="mt-2 min-h-[52px] items-center justify-center rounded-full bg-green-700 active:opacity-70"
+          >
+            <Text className="text-[16px] font-poppins-semibold text-white">
+              Place Pabakal Order
+            </Text>
+          </Pressable>
+        </View>
+      )}
+
       {/* cart bar */}
       {/* {count > 0 && (
         <View
