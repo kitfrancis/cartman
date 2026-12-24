@@ -16,6 +16,7 @@ import {
   ArrowLeft,
   ArrowUpDown,
   Ban,
+  Bell,
   Bike,
   Bookmark,
   Calendar,
@@ -39,7 +40,7 @@ import {
   ShieldCheck,
   UserRound,
   X,
-  Zap
+  Zap,
 } from "lucide-react-native";
 
 import {
@@ -1350,12 +1351,20 @@ export default function Hatud() {
         style={{ paddingTop: insets.top + 8 }}
       >
         <View>
-          <Text className="font-poppins-bold text-2xl text-slate-900">
-            Hatud
-          </Text>
-          <Text className="font-poppins text-[13px] text-slate-500">
+          <Text className="font-bold text-2xl text-slate-900">Hatud</Text>
+          <Text className="font-normal text-[13px] text-slate-500">
             Sibalom • Ride-hailing
           </Text>
+        </View>
+        <View className="flex-row gap-2">
+          {[Bell].map((Icon, i) => (
+            <View
+              key={i}
+              className="h-11 w-11 items-center justify-center rounded-full bg-[#E5E5EA]"
+            >
+              <Icon size={20} color="#1C1C1E" />
+            </View>
+          ))}
         </View>
       </View>
 
@@ -1378,7 +1387,7 @@ export default function Hatud() {
             <View className="h-9 w-9 items-center justify-center rounded-full bg-[#FF3B30]/10">
               <MapPinOff size={17} color="#FF3B30" />
             </View>
-            <Text className="flex-1 font-poppins-medium text-[13px] leading-5 text-slate-900">
+            <Text className="flex-1 font-medium text-[13px] leading-5 text-slate-900">
               {locationError}
             </Text>
           </View>
@@ -1392,7 +1401,7 @@ export default function Hatud() {
               containerClassName="flex-1"
               className="items-center rounded-[12px] bg-[#FF3B30] px-4 py-2.5"
             >
-              <Text className="font-poppins-semibold text-xs text-white">
+              <Text className="font-semibold text-xs text-white">
                 Enable Location
               </Text>
             </PressableScale>
@@ -1409,7 +1418,7 @@ export default function Hatud() {
               className="flex-row items-center justify-center gap-1.5 rounded-[12px] bg-[#F2F2F7] px-4 py-2.5"
             >
               <MapPin size={13} color="#1C1C1E" />
-              <Text className="font-poppins-semibold text-xs text-slate-900">
+              <Text className="font-semibold text-xs text-slate-900">
                 Pick on Map
               </Text>
             </PressableScale>
@@ -1432,7 +1441,7 @@ export default function Hatud() {
             elevation: 8,
           }}
         >
-          <Text className="font-poppins-medium text-[13px] leading-5 text-slate-900">
+          <Text className="font-medium text-[13px] leading-5 text-slate-900">
             Hatud currently serves San Jose, Antique only.
           </Text>
           <PressableScale
@@ -1445,7 +1454,7 @@ export default function Hatud() {
             }}
             className="items-center rounded-[12px] bg-[#FF9500] px-4 py-2.5"
           >
-            <Text className="font-poppins-semibold text-xs text-white">
+            <Text className="font-semibold text-xs text-white">
               Go to San Jose
             </Text>
           </PressableScale>
@@ -1483,7 +1492,7 @@ export default function Hatud() {
               className="flex-row items-center justify-between px-1 py-2"
             >
               <Text
-                className="flex-1 font-poppins-semibold text-[15px] text-slate-900"
+                className="flex-1 font-semibold text-[15px] text-slate-900"
                 numberOfLines={1}
               >
                 {demoRunning
@@ -1498,7 +1507,7 @@ export default function Hatud() {
               </Text>
               {shownFare !== null && (
                 <Text
-                  className="font-poppins-bold text-base text-[#007AFF]"
+                  className="font-bold text-base text-[#007AFF]"
                   style={{ fontVariant: ["tabular-nums"] }}
                 >
                   ₱{shownFare}
@@ -1567,7 +1576,7 @@ export default function Hatud() {
                             />
                           )}
                           <Text
-                            className={`font-poppins-semibold text-[13px] ${
+                            className={`font-semibold text-[13px] ${
                               on ? "text-slate-900" : "text-slate-500"
                             }`}
                           >
@@ -1593,12 +1602,12 @@ export default function Hatud() {
                         <CalendarClock size={17} color="#fff" />
                       </View>
                       <View className="flex-1">
-                        <Text className="font-poppins-semibold text-[10px] tracking-wider text-[#007AFF]">
+                        <Text className="font-semibold text-[11px] tracking-wider text-[#007AFF]">
                           PICKUP TIME
                         </Text>
                         <Text
                           numberOfLines={1}
-                          className={`font-poppins-semibold text-[14px] ${
+                          className={`font-semibold text-[14px] ${
                             pickupLabel ? "text-slate-900" : "text-slate-500"
                           }`}
                         >
@@ -1608,7 +1617,7 @@ export default function Hatud() {
                       {!booked && <ChevronRight size={18} color="#007AFF" />}
                     </Pressable>
                     {scheduleError && (
-                      <Text className="mt-1.5 px-1 font-poppins-medium text-xs text-[#FF3B30]">
+                      <Text className="mt-1.5 px-1 font-medium text-xs text-[#FF3B30]">
                         {scheduleError}
                       </Text>
                     )}
@@ -1638,7 +1647,7 @@ export default function Hatud() {
                             <View className="h-3 w-3 rounded-full border-2 border-white bg-[#34C759]" />
                           </View>
                           <View className="flex-1">
-                            <Text className="font-poppins-semibold text-[10px] tracking-wider text-slate-400">
+                            <Text className="font-semibold text-[11px] tracking-wider text-slate-400">
                               PICKUP
                             </Text>
                             {active === "pickup" && !pickup && !locating ? (
@@ -1650,12 +1659,12 @@ export default function Hatud() {
                                 returnKeyType="search"
                                 autoCorrect={false}
                                 accessibilityLabel="Search pickup point"
-                                className="p-0 font-poppins-medium text-[14px] text-slate-900"
+                                className="p-0 font-medium text-[14px] text-slate-900"
                               />
                             ) : (
                               <Text
                                 numberOfLines={1}
-                                className="font-poppins-medium text-[14px] text-slate-900"
+                                className="font-medium text-[14px] text-slate-900"
                               >
                                 {pickup
                                   ? (pickupName ?? "Pickup pinned")
@@ -1685,7 +1694,7 @@ export default function Hatud() {
                         <PressableScale
                           accessibilityLabel="Use my current location"
                           onPress={requestPickupLocation}
-                          className="h-9 w-9 items-center justify-center rounded-full bg-white"
+                          className="h-11 w-11 items-center justify-center rounded-full bg-white"
                           style={{
                             shadowColor: "#000",
                             shadowOpacity: 0.06,
@@ -1718,7 +1727,7 @@ export default function Hatud() {
                             <View className="h-3 w-3 rounded-full border-2 border-white bg-[#FF3B30]" />
                           </View>
                           <View className="flex-1">
-                            <Text className="font-poppins-semibold text-[10px] tracking-wider text-slate-400">
+                            <Text className="font-semibold text-[11px] tracking-wider text-slate-400">
                               DROP-OFF
                             </Text>
                             {active === "destination" && !destination ? (
@@ -1730,12 +1739,12 @@ export default function Hatud() {
                                 returnKeyType="search"
                                 autoCorrect={false}
                                 accessibilityLabel="Search destination"
-                                className="p-0 font-poppins-medium text-[14px] text-slate-900"
+                                className="p-0 font-medium text-[14px] text-slate-900"
                               />
                             ) : (
                               <Text
                                 numberOfLines={1}
-                                className="font-poppins-medium text-[14px] text-slate-900"
+                                className="font-medium text-[14px] text-slate-900"
                               >
                                 {destination
                                   ? (destinationName ?? "Destination pinned")
@@ -1762,7 +1771,7 @@ export default function Hatud() {
                           <PressableScale
                             accessibilityLabel="Swap pickup and destination"
                             onPress={swapPoints}
-                            className="h-9 w-9 items-center justify-center rounded-full bg-white"
+                            className="h-11 w-11 items-center justify-center rounded-full bg-white"
                             style={{
                               shadowColor: "#000",
                               shadowOpacity: 0.06,
@@ -1782,7 +1791,7 @@ export default function Hatud() {
                               setSavePlaceError(null);
                               setSavePlaceVisible(true);
                             }}
-                            className="h-9 w-9 items-center justify-center rounded-full bg-white"
+                            className="h-11 w-11 items-center justify-center rounded-full bg-white"
                             style={{
                               shadowColor: "#000",
                               shadowOpacity: 0.06,
@@ -1799,13 +1808,13 @@ export default function Hatud() {
 
                     {/* Helper Hint */}
                     {!searchActive && !pickup && !locating && (
-                      <Text className="mt-2 px-1 font-poppins text-xs text-slate-400">
+                      <Text className="mt-2 px-1 font-normal text-xs text-slate-400">
                         Search a place, or tap anywhere on the map to drop a
                         pin.
                       </Text>
                     )}
                     {!searchActive && pickup && !destination && (
-                      <Text className="mt-2 px-1 font-poppins text-xs text-slate-400">
+                      <Text className="mt-2 px-1 font-normal text-xs text-slate-400">
                         Search a place, pick a saved spot, or tap the map.
                       </Text>
                     )}
@@ -1825,20 +1834,20 @@ export default function Hatud() {
                           {searching && (
                             <View className="flex-row items-center gap-3 px-4 py-3.5">
                               <ActivityIndicator size="small" color="#007AFF" />
-                              <Text className="font-poppins text-sm text-slate-500">
+                              <Text className="font-normal text-sm text-slate-500">
                                 Searching nearby...
                               </Text>
                             </View>
                           )}
                           {!searching && searchError && (
-                            <Text className="px-4 py-3.5 font-poppins text-sm text-[#FF3B30]">
+                            <Text className="px-4 py-3.5 font-normal text-sm text-[#FF3B30]">
                               {searchError}
                             </Text>
                           )}
                           {!searching &&
                             !searchError &&
                             results.length === 0 && (
-                              <Text className="px-4 py-3.5 font-poppins text-sm text-slate-500">
+                              <Text className="px-4 py-3.5 font-normal text-sm text-slate-500">
                                 No places found. Try a landmark, or tap the map
                                 to drop a pin.
                               </Text>
@@ -1862,14 +1871,14 @@ export default function Hatud() {
                                 <View className="flex-1">
                                   <Text
                                     numberOfLines={1}
-                                    className="font-poppins-semibold text-[14px] text-slate-900"
+                                    className="font-semibold text-[14px] text-slate-900"
                                   >
                                     {r.name}
                                   </Text>
                                   {!!r.sub && (
                                     <Text
                                       numberOfLines={1}
-                                      className="font-poppins text-xs text-slate-500"
+                                      className="font-normal text-xs text-slate-500"
                                     >
                                       {r.sub}
                                     </Text>
@@ -1897,7 +1906,7 @@ export default function Hatud() {
                         }}
                         className="rounded-full bg-[#F2F2F7] px-3.5 py-2"
                       >
-                        <Text className="font-poppins-medium text-xs text-slate-800">
+                        <Text className="font-medium text-xs text-slate-800">
                           {name}
                         </Text>
                       </Pressable>
@@ -1927,7 +1936,7 @@ export default function Hatud() {
                           className="flex-row items-center gap-2.5 rounded-[14px] bg-[#007AFF]/[0.08] px-3.5 py-2.5"
                         >
                           <ShieldCheck size={16} color="#007AFF" />
-                          <Text className="flex-1 font-poppins-medium text-xs text-[#004A99]">
+                          <Text className="flex-1 font-medium text-xs text-[#004A99]">
                             Price-Lock™ • Fare is locked when you schedule. Zero
                             rain surge.
                           </Text>
@@ -1938,39 +1947,39 @@ export default function Hatud() {
                       <View className="flex-row items-center rounded-[16px] bg-[#F2F2F7] py-2.5">
                         <View className="flex-1 items-center">
                           <Text
-                            className="font-poppins-semibold text-[14px] text-slate-900"
+                            className="font-semibold text-[14px] text-slate-900"
                             style={{ fontVariant: ["tabular-nums"] }}
                           >
                             {km.toFixed(1)} km
                           </Text>
-                          <Text className="font-poppins text-[10px] text-slate-500">
+                          <Text className="font-normal text-[11px] text-slate-500">
                             Distance
                           </Text>
                         </View>
                         <View className="h-6 w-px bg-black/[0.08]" />
                         <View className="flex-1 items-center">
                           <Text
-                            className="font-poppins-semibold text-[14px] text-slate-900"
+                            className="font-semibold text-[14px] text-slate-900"
                             style={{ fontVariant: ["tabular-nums"] }}
                           >
                             {etaMin} min
                           </Text>
-                          <Text className="font-poppins text-[10px] text-slate-500">
+                          <Text className="font-normal text-[11px] text-slate-500">
                             Est. Time
                           </Text>
                         </View>
                         <View className="h-6 w-px bg-black/[0.08]" />
                         <View className="flex-1 items-center">
-                          <Text className="font-poppins-semibold text-[14px] text-[#007AFF]">
+                          <Text className="font-semibold text-[14px] text-[#007AFF]">
                             {routeInfo ? "Fastest" : "Estimating"}
                           </Text>
-                          <Text className="font-poppins text-[10px] text-slate-500">
+                          <Text className="font-normal text-[11px] text-slate-500">
                             Route
                           </Text>
                         </View>
                       </View>
 
-                      <Text className="px-1 font-poppins-semibold text-[11px] tracking-wider text-slate-400">
+                      <Text className="px-1 font-semibold text-[11px] tracking-wider text-slate-400">
                         CHOOSE A RIDE
                       </Text>
 
@@ -2017,30 +2026,30 @@ export default function Hatud() {
                             </View>
                             <View className="flex-1">
                               <View className="flex-row items-center gap-2">
-                                <Text className="font-poppins-semibold text-[15px] text-slate-900">
+                                <Text className="font-semibold text-[15px] text-slate-900">
                                   {RATES[v].label}
                                 </Text>
                                 {v === "tricycle" && (
                                   <View className="rounded-full bg-[#FF9500]/15 px-2 py-0.5">
-                                    <Text className="font-poppins-bold text-[10px] text-[#C26A00]">
+                                    <Text className="font-bold text-[11px] text-[#C26A00]">
                                       POPULAR
                                     </Text>
                                   </View>
                                 )}
                               </View>
-                              <Text className="font-poppins text-xs text-slate-500">
+                              <Text className="font-normal text-xs text-slate-500">
                                 {RATES[v].desc}
                               </Text>
                             </View>
                             <View className="items-end">
                               <Text
-                                className="font-poppins-bold text-[17px] text-slate-900"
+                                className="font-bold text-[17px] text-slate-900"
                                 style={{ fontVariant: ["tabular-nums"] }}
                               >
                                 ₱{fareFor(v, km)}
                               </Text>
                               {fareIsEstimate && (
-                                <Text className="font-poppins text-[10px] text-slate-400">
+                                <Text className="font-normal text-[11px] text-slate-400">
                                   Est.
                                 </Text>
                               )}
@@ -2084,7 +2093,7 @@ export default function Hatud() {
                               }`}
                             >
                               <Text
-                                className={`font-poppins-medium text-xs ${
+                                className={`font-medium text-xs ${
                                   on ? "text-[#007AFF]" : "text-slate-600"
                                 }`}
                               >
@@ -2106,12 +2115,12 @@ export default function Hatud() {
                     <View className="flex-row items-center justify-between">
                       <View className="flex-row items-center gap-2 rounded-full bg-[#007AFF]/10 px-3 py-1.5">
                         <PulseDot />
-                        <Text className="font-poppins-semibold text-xs text-[#007AFF]">
+                        <Text className="font-semibold text-xs text-[#007AFF]">
                           {demoStatus}
                         </Text>
                       </View>
                       <Text
-                        className="font-poppins-semibold text-xs text-slate-500"
+                        className="font-semibold text-xs text-slate-500"
                         style={{ fontVariant: ["tabular-nums"] }}
                       >
                         {Math.round(demoProgress * 100)}%
@@ -2125,16 +2134,16 @@ export default function Hatud() {
                       className="flex-row items-center gap-3 rounded-[18px] bg-[#F2F2F7] p-3.5"
                     >
                       <View className="h-12 w-12 items-center justify-center rounded-full bg-[#007AFF]/15">
-                        <Text className="font-poppins-bold text-base text-[#007AFF]">
+                        <Text className="font-bold text-base text-[#007AFF]">
                           KJ
                         </Text>
                       </View>
                       <View className="flex-1">
-                        <Text className="font-poppins-semibold text-[15px] text-slate-900">
+                        <Text className="font-semibold text-[15px] text-slate-900">
                           Kuya Jun •{" "}
                           <Text className="text-[#FF9500]">4.9★</Text>
                         </Text>
-                        <Text className="font-poppins text-xs text-slate-500">
+                        <Text className="font-normal text-xs text-slate-500">
                           Honda Click 125 • 482-ANT
                         </Text>
                       </View>
@@ -2159,15 +2168,15 @@ export default function Hatud() {
                     >
                       <Text
                         numberOfLines={1}
-                        className="flex-1 font-poppins text-[13px] text-slate-600"
+                        className="flex-1 font-normal text-[13px] text-slate-600"
                       >
                         {pickupName ?? "Pickup"} →{" "}
-                        <Text className="font-poppins-semibold text-slate-900">
+                        <Text className="font-semibold text-slate-900">
                           {destinationName ?? "Destination"}
                         </Text>
                       </Text>
                       <Text
-                        className="font-poppins-bold text-[14px] text-[#007AFF]"
+                        className="font-bold text-[14px] text-[#007AFF]"
                         style={{ fontVariant: ["tabular-nums"] }}
                       >
                         ₱{fare} ({payment === "cash" ? "Cash" : "GCash"})
@@ -2178,7 +2187,7 @@ export default function Hatud() {
                       onPress={endDemo}
                       className="items-center rounded-[14px] bg-[#F2F2F7] py-3.5"
                     >
-                      <Text className="font-poppins-semibold text-[14px] text-slate-900">
+                      <Text className="font-semibold text-[14px] text-slate-900">
                         End Demo & Back to Search
                       </Text>
                     </PressableScale>
@@ -2190,7 +2199,7 @@ export default function Hatud() {
                   <View className="mt-3 gap-4">
                     <View>
                       <View className="mb-2 flex-row items-center justify-between px-1">
-                        <Text className="font-poppins-semibold text-[11px] tracking-wider text-slate-400">
+                        <Text className="font-semibold text-[11px] tracking-wider text-slate-400">
                           SAVED PLACES
                         </Text>
                         {savedPlaces.length > 0 && (
@@ -2198,7 +2207,7 @@ export default function Hatud() {
                             hitSlop={12}
                             onPress={() => setEditingPlaces((e) => !e)}
                           >
-                            <Text className="font-poppins-semibold text-xs text-[#007AFF]">
+                            <Text className="font-semibold text-xs text-[#007AFF]">
                               {editingPlaces ? "Done" : "Edit"}
                             </Text>
                           </Pressable>
@@ -2222,7 +2231,7 @@ export default function Hatud() {
                               onPress={() => selectPlace(place)}
                               className="py-2 pl-3.5 pr-3.5"
                             >
-                              <Text className="font-poppins-medium text-[13px] text-[#004A99]">
+                              <Text className="font-medium text-[13px] text-[#004A99]">
                                 {place.name}
                               </Text>
                             </Pressable>
@@ -2258,7 +2267,7 @@ export default function Hatud() {
                                 className="flex-row items-center gap-1.5 rounded-full bg-[#F2F2F7] px-3.5 py-2"
                               >
                                 <Plus size={13} color="#64748B" />
-                                <Text className="font-poppins-medium text-[13px] text-slate-800">
+                                <Text className="font-medium text-[13px] text-slate-800">
                                   {n}
                                 </Text>
                               </Pressable>
@@ -2267,7 +2276,7 @@ export default function Hatud() {
                       </ScrollView>
                       {!pickup || destination ? null : savedPlaces.length ===
                         0 ? (
-                        <Text className="mt-2 px-1 font-poppins text-xs text-slate-400">
+                        <Text className="mt-2 px-1 font-normal text-xs text-slate-400">
                           Tip: pick a destination, then tap the bookmark to save
                           it here.
                         </Text>
@@ -2276,7 +2285,7 @@ export default function Hatud() {
 
                     {recentPlaces.length > 0 && (
                       <View>
-                        <Text className="mb-1.5 px-1 font-poppins-semibold text-[11px] tracking-wider text-slate-400">
+                        <Text className="mb-1.5 px-1 font-semibold text-[11px] tracking-wider text-slate-400">
                           RECENT DESTINATIONS
                         </Text>
                         <View className="overflow-hidden rounded-[16px] bg-[#F2F2F7] px-3.5">
@@ -2301,13 +2310,13 @@ export default function Hatud() {
                                 </View>
                                 <Text
                                   numberOfLines={1}
-                                  className="flex-1 font-poppins-semibold text-[14px] text-slate-900"
+                                  className="flex-1 font-semibold text-[14px] text-slate-900"
                                 >
                                   {place.name}
                                 </Text>
                                 {pickup && (
                                   <Text
-                                    className="font-poppins-semibold text-xs text-[#007AFF]"
+                                    className="font-semibold text-xs text-[#007AFF]"
                                     style={{ fontVariant: ["tabular-nums"] }}
                                   >
                                     {distanceKm(
@@ -2341,14 +2350,14 @@ export default function Hatud() {
                     className="flex-row items-center gap-3 rounded-[16px] border border-dashed border-[#007AFF]/40 bg-[#007AFF]/[0.06] px-3.5 py-3"
                   >
                     <View className="rounded-md bg-[#007AFF] px-2 py-0.5">
-                      <Text className="font-poppins-bold text-[10px] text-white">
+                      <Text className="font-bold text-[11px] text-white">
                         DEMO
                       </Text>
                     </View>
-                    <Text className="font-poppins-semibold text-[13px] text-slate-900">
+                    <Text className="font-semibold text-[13px] text-slate-900">
                       {demoRunning ? "Trip in progress..." : "Try demo mode"}
                     </Text>
-                    <Text className="flex-1 font-poppins text-xs text-[#007AFF]">
+                    <Text className="flex-1 font-normal text-xs text-[#007AFF]">
                       • Simulated trip
                     </Text>
                     <ChevronRight size={16} color="#007AFF" />
@@ -2390,7 +2399,7 @@ export default function Hatud() {
                         }
                       >
                         <Text
-                          className={`font-poppins-semibold text-[13px] ${
+                          className={`font-semibold text-[13px] ${
                             on ? "text-slate-900" : "text-slate-500"
                           }`}
                         >
@@ -2405,7 +2414,7 @@ export default function Hatud() {
                   <View className="flex-row items-center gap-2.5 rounded-[14px] bg-[#007AFF]/10 px-3.5 py-2.5">
                     {!later && <PulseDot />}
                     {later && <Check size={16} color="#007AFF" />}
-                    <Text className="flex-1 font-poppins-semibold text-[13px] text-[#004A99]">
+                    <Text className="flex-1 font-semibold text-[13px] text-[#004A99]">
                       {later && lock
                         ? `Scheduled for ${fmtDate(lock.pickupAt)}, ${fmtTime(lock.pickupAt)} • Fare locked ₱${lock.fare}`
                         : "Searching for a driver..."}
@@ -2426,7 +2435,7 @@ export default function Hatud() {
                   }`}
                 >
                   <Text
-                    className={`font-poppins-semibold text-[15px] ${
+                    className={`font-semibold text-[15px] ${
                       booked
                         ? "text-[#FF3B30]"
                         : later && pickupAt === null
@@ -2446,7 +2455,7 @@ export default function Hatud() {
                     onPress={startDemo}
                     className="items-center rounded-[14px] bg-[#007AFF]/10 py-3"
                   >
-                    <Text className="font-poppins-semibold text-[13px] text-[#007AFF]">
+                    <Text className="font-semibold text-[13px] text-[#007AFF]">
                       Proceed for now (test only)
                     </Text>
                   </PressableScale>
@@ -2524,18 +2533,18 @@ export default function Hatud() {
                     mode="picture"
                   />
                 ) : (
-                  <Text className="px-6 text-center font-poppins-medium text-slate-500">
+                  <Text className="px-6 text-center font-medium text-slate-500">
                     Camera permission is required.
                   </Text>
                 )}
               </View>
 
-              <Text className="mt-8 text-center font-poppins-bold text-xl text-slate-900">
+              <Text className="mt-8 text-center font-bold text-xl text-slate-900">
                 Position your head in the circle
               </Text>
 
               {safetyError && (
-                <Text className="mt-3 text-center font-poppins-medium text-sm text-[#FF3B30]">
+                <Text className="mt-3 text-center font-medium text-sm text-[#FF3B30]">
                   {safetyError}
                 </Text>
               )}
@@ -2571,13 +2580,13 @@ export default function Hatud() {
               >
                 <ArrowLeft size={20} color="#1C1C1E" />
               </Pressable>
-              <Text className="mt-4 font-poppins-bold text-3xl text-slate-900">
+              <Text className="mt-4 font-bold text-3xl text-slate-900">
                 Verify with Selfie
               </Text>
             </View>
 
             <View className="flex-1 px-5">
-              <Text className="mt-3 font-poppins text-[15px] leading-6 text-slate-500">
+              <Text className="mt-3 font-normal text-[15px] leading-6 text-slate-500">
                 Let&apos;s take a selfie! Knowing users&apos; identity helps
                 keep all of us safe.
               </Text>
@@ -2601,7 +2610,7 @@ export default function Hatud() {
                 </View>
               </View>
 
-              <Text className="mt-6 text-center font-poppins text-sm text-slate-500">
+              <Text className="mt-6 text-center font-normal text-sm text-slate-500">
                 Your face should not be covered in your selfie.
               </Text>
             </View>
@@ -2625,14 +2634,14 @@ export default function Hatud() {
                 >
                   {safetyAgreed && <Check size={16} color="#fff" />}
                 </View>
-                <Text className="flex-1 font-poppins text-sm leading-6 text-slate-700">
+                <Text className="flex-1 font-normal text-sm leading-6 text-slate-700">
                   I agree to the use of my selfie for safety, compliance and
                   verification purposes.
                 </Text>
               </Pressable>
 
               {safetyError && (
-                <Text className="font-poppins-medium text-sm text-[#FF3B30]">
+                <Text className="font-medium text-sm text-[#FF3B30]">
                   {safetyError}
                 </Text>
               )}
@@ -2645,7 +2654,7 @@ export default function Hatud() {
                 }`}
               >
                 <Text
-                  className={`font-poppins-semibold text-[15px] ${
+                  className={`font-semibold text-[15px] ${
                     safetyAgreed ? "text-white" : "text-slate-400"
                   }`}
                 >
@@ -2657,7 +2666,7 @@ export default function Hatud() {
                 onPress={() => setSafetyStep("overview")}
                 className="items-center rounded-[14px] bg-[#F2F2F7] py-4"
               >
-                <Text className="font-poppins-semibold text-[15px] text-slate-900">
+                <Text className="font-semibold text-[15px] text-slate-900">
                   Verify With Card Instead
                 </Text>
               </Pressable>
@@ -2676,7 +2685,7 @@ export default function Hatud() {
               >
                 <ArrowLeft size={20} color="#1C1C1E" />
               </Pressable>
-              <Text className="font-poppins-semibold text-[17px] text-slate-900">
+              <Text className="font-semibold text-[17px] text-slate-900">
                 Verify before you ride
               </Text>
             </View>
@@ -2686,7 +2695,7 @@ export default function Hatud() {
               contentContainerClassName="px-4 pb-6 pt-4"
               showsVerticalScrollIndicator={false}
             >
-              <Text className="px-1 font-poppins text-[14px] text-slate-500">
+              <Text className="px-1 font-normal text-[14px] text-slate-500">
                 One last step and you&apos;re safe to go.
               </Text>
 
@@ -2702,10 +2711,10 @@ export default function Hatud() {
                     <UserRound size={22} color="#007AFF" />
                   </View>
                   <View className="flex-1">
-                    <Text className="font-poppins-semibold text-[15px] text-slate-900">
+                    <Text className="font-semibold text-[15px] text-slate-900">
                       Verify with Selfie
                     </Text>
-                    <Text className="font-poppins text-xs text-slate-500">
+                    <Text className="font-normal text-xs text-slate-500">
                       We&apos;ll never share this photo with drivers.
                     </Text>
                   </View>
@@ -2724,10 +2733,10 @@ export default function Hatud() {
                     <CreditCard size={22} color="#007AFF" />
                   </View>
                   <View className="flex-1">
-                    <Text className="font-poppins-semibold text-[15px] text-slate-900">
+                    <Text className="font-semibold text-[15px] text-slate-900">
                       Add Credit / Debit Card
                     </Text>
-                    <Text className="font-poppins text-xs text-slate-500">
+                    <Text className="font-normal text-xs text-slate-500">
                       Go cashless for a hassle-free experience.
                     </Text>
                   </View>
@@ -2736,7 +2745,7 @@ export default function Hatud() {
               </View>
 
               {safetyError && (
-                <Text className="mt-4 px-1 font-poppins-medium text-sm text-[#FF3B30]">
+                <Text className="mt-4 px-1 font-medium text-sm text-[#FF3B30]">
                   {safetyError}
                 </Text>
               )}
@@ -2749,7 +2758,7 @@ export default function Hatud() {
                 }
                 className="mt-5 px-1"
               >
-                <Text className="font-poppins-semibold text-sm text-[#007AFF]">
+                <Text className="font-semibold text-sm text-[#007AFF]">
                   Why do I have to verify?
                 </Text>
               </Pressable>
@@ -2784,10 +2793,10 @@ export default function Hatud() {
           </View>
 
           <View className="flex-1 px-6 pt-7">
-            <Text className="font-poppins-semibold text-xs tracking-wider text-[#007AFF]">
+            <Text className="font-semibold text-xs tracking-wider text-[#007AFF]">
               ADVANCE BOOKING
             </Text>
-            <Text className="mt-1 font-poppins-bold text-[28px] leading-9 text-slate-900">
+            <Text className="mt-1 font-bold text-[28px] leading-9 text-slate-900">
               No last-minute uncertainty
             </Text>
 
@@ -2798,10 +2807,10 @@ export default function Hatud() {
                     <p.Icon size={19} color="#007AFF" />
                   </View>
                   <View className="flex-1">
-                    <Text className="font-poppins-semibold text-[15px] text-slate-900">
+                    <Text className="font-semibold text-[15px] text-slate-900">
                       {p.title}
                     </Text>
-                    <Text className="mt-0.5 font-poppins text-[13px] text-slate-500">
+                    <Text className="mt-0.5 font-normal text-[13px] text-slate-500">
                       {p.desc}
                     </Text>
                   </View>
@@ -2814,14 +2823,14 @@ export default function Hatud() {
             className="gap-3 px-5 pt-4"
             style={{ paddingBottom: insets.bottom + 16 }}
           >
-            <Text className="text-center font-poppins text-xs text-slate-400">
+            <Text className="text-center font-normal text-xs text-slate-400">
               By booking, you agree to the Hatud Advance Booking terms.
             </Text>
             <Pressable
               onPress={startAdvanceBooking}
               className="items-center rounded-[14px] bg-[#007AFF] py-4"
             >
-              <Text className="font-poppins-semibold text-[15px] text-white">
+              <Text className="font-semibold text-[15px] text-white">
                 Get Started
               </Text>
             </Pressable>
@@ -2848,10 +2857,10 @@ export default function Hatud() {
           >
             <View className="h-[5px] w-9 self-center rounded-full bg-black/15" />
             <View>
-              <Text className="font-poppins-bold text-[22px] text-slate-900">
+              <Text className="font-bold text-[22px] text-slate-900">
                 Choose date & time
               </Text>
-              <Text className="mt-1 font-poppins text-[13px] text-slate-500">
+              <Text className="mt-1 font-normal text-[13px] text-slate-500">
                 Pickup is at least 2 hours from now. Your fare is locked when
                 you book.
               </Text>
@@ -2878,7 +2887,7 @@ export default function Hatud() {
                     }`}
                   >
                     <Text
-                      className={`font-poppins-medium text-[13px] ${
+                      className={`font-medium text-[13px] ${
                         on ? "text-[#007AFF]" : "text-slate-700"
                       }`}
                     >
@@ -2902,7 +2911,7 @@ export default function Hatud() {
                 }`}
               >
                 <Calendar size={20} color="#64748B" />
-                <Text className="flex-1 font-poppins-medium text-[15px] text-slate-900">
+                <Text className="flex-1 font-medium text-[15px] text-slate-900">
                   {draftPickupAt !== null
                     ? `${dayName(manilaDayStart(draftPickupAt), todayStart)}, ${fmtDate(draftPickupAt)}`
                     : draftActiveDay !== null
@@ -2932,8 +2941,8 @@ export default function Hatud() {
                           <Text
                             className={`text-[15px] ${
                               on
-                                ? "font-poppins-semibold text-[#007AFF]"
-                                : "font-poppins-medium text-slate-800"
+                                ? "font-semibold text-[#007AFF]"
+                                : "font-medium text-slate-800"
                             }`}
                           >
                             {dayName(d, todayStart)}, {fmtDate(d)}
@@ -2958,7 +2967,7 @@ export default function Hatud() {
                 }`}
               >
                 <Clock size={20} color="#64748B" />
-                <Text className="flex-1 font-poppins-medium text-[15px] text-slate-900">
+                <Text className="flex-1 font-medium text-[15px] text-slate-900">
                   {draftPickupAt !== null
                     ? fmtTime(draftPickupAt)
                     : "Select time"}
@@ -2986,8 +2995,8 @@ export default function Hatud() {
                           <Text
                             className={`text-[15px] ${
                               on
-                                ? "font-poppins-semibold text-[#007AFF]"
-                                : "font-poppins-medium text-slate-800"
+                                ? "font-semibold text-[#007AFF]"
+                                : "font-medium text-slate-800"
                             }`}
                             style={{ fontVariant: ["tabular-nums"] }}
                           >
@@ -3005,7 +3014,7 @@ export default function Hatud() {
             {draftError && (
               <Animated.Text
                 entering={FadeIn.duration(200)}
-                className="font-poppins text-sm text-[#FF3B30]"
+                className="font-normal text-sm text-[#FF3B30]"
               >
                 {draftError}
               </Animated.Text>
@@ -3018,7 +3027,7 @@ export default function Hatud() {
               }`}
             >
               <Text
-                className={`font-poppins-semibold text-[15px] ${
+                className={`font-semibold text-[15px] ${
                   draftPickupAt === null ? "text-slate-500" : "text-white"
                 }`}
               >
@@ -3050,10 +3059,10 @@ export default function Hatud() {
           >
             <View className="h-[5px] w-9 self-center rounded-full bg-black/15" />
             <View>
-              <Text className="font-poppins-bold text-[19px] text-slate-900">
+              <Text className="font-bold text-[19px] text-slate-900">
                 Use this destination?
               </Text>
-              <Text className="mt-1 font-poppins text-[13px] text-slate-500">
+              <Text className="mt-1 font-normal text-[13px] text-slate-500">
                 Confirm this map pin, or choose another point.
               </Text>
             </View>
@@ -3061,7 +3070,7 @@ export default function Hatud() {
               onPress={confirmMapDestination}
               className="items-center rounded-[14px] bg-[#007AFF] py-4"
             >
-              <Text className="font-poppins-semibold text-[15px] text-white">
+              <Text className="font-semibold text-[15px] text-white">
                 Confirm Destination
               </Text>
             </PressableScale>
@@ -3069,7 +3078,7 @@ export default function Hatud() {
               onPress={chooseAnotherDestination}
               className="items-center rounded-[14px] bg-[#F2F2F7] py-4"
             >
-              <Text className="font-poppins-semibold text-[15px] text-slate-800">
+              <Text className="font-semibold text-[15px] text-slate-800">
                 Choose Another
               </Text>
             </PressableScale>
@@ -3099,10 +3108,10 @@ export default function Hatud() {
           >
             <View className="h-[5px] w-9 self-center rounded-full bg-black/15" />
             <View>
-              <Text className="font-poppins-bold text-[19px] text-slate-900">
+              <Text className="font-bold text-[19px] text-slate-900">
                 Save this destination
               </Text>
-              <Text className="mt-1 font-poppins text-[13px] text-slate-500">
+              <Text className="mt-1 font-normal text-[13px] text-slate-500">
                 Give this place a name so you can find it quickly next time.
               </Text>
             </View>
@@ -3116,7 +3125,7 @@ export default function Hatud() {
               autoFocus
               returnKeyType="done"
               onSubmitEditing={saveSelectedPlace}
-              className="rounded-[14px] bg-[#F2F2F7] px-4 py-3.5 font-poppins text-[15px] text-slate-900"
+              className="rounded-[14px] bg-[#F2F2F7] px-4 py-3.5 font-normal text-[15px] text-slate-900"
             />
             <View className="flex-row flex-wrap gap-2">
               {["Home", "Work", "School", "Market", "Terminal"].map((name) => (
@@ -3130,7 +3139,7 @@ export default function Hatud() {
                   }`}
                 >
                   <Text
-                    className={`font-poppins-medium text-[13px] ${
+                    className={`font-medium text-[13px] ${
                       newPlaceName === name
                         ? "text-[#007AFF]"
                         : "text-slate-700"
@@ -3144,7 +3153,7 @@ export default function Hatud() {
             {savePlaceError && (
               <Animated.Text
                 entering={FadeIn.duration(200)}
-                className="font-poppins text-sm text-[#FF3B30]"
+                className="font-normal text-sm text-[#FF3B30]"
               >
                 {savePlaceError}
               </Animated.Text>
@@ -3153,7 +3162,7 @@ export default function Hatud() {
               onPress={saveSelectedPlace}
               className="items-center rounded-[14px] bg-[#007AFF] py-4"
             >
-              <Text className="font-poppins-semibold text-[15px] text-white">
+              <Text className="font-semibold text-[15px] text-white">
                 Save Place
               </Text>
             </PressableScale>
