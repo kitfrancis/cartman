@@ -4,7 +4,9 @@ import { BARANGAYS } from "@/constants/barangay";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import {
+  ActivityIndicator,
   Alert,
   Linking,
   Pressable,
@@ -17,7 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
-const STEPS = ["Order Placed", "Buying", "In Transit", "Delivered"];
+const STEPS = ["Placed", "Buying", "In Transit", "Delivered"];
 const STEP_INDEX: Record<string, number> = {
   placed: 0,
   accepted: 1,
@@ -63,34 +65,42 @@ export default function Track() {
     ]);
 
   return (
-    <View className="flex-1 bg-slate-50">
-      {/* header */}
+    <View className="flex-1 bg-[#F2F2F7]">
+      <StatusBar style="dark" />
+
+      {/* iOS Navigation Bar */}
       <View
-        className="flex-row items-center bg-[#1d7e4f] px-2 pb-3"
-        style={{ paddingTop: insets.top + 12 }}
+        className="flex-row items-center justify-between border-b border-black/[0.06] bg-white/95 px-4 pb-3"
+        style={{ paddingTop: insets.top + 10 }}
       >
         <Pressable
+          accessibilityLabel="Back"
           onPress={() => router.back()}
-          className="h-10 w-10 items-center justify-center"
+          className="h-10 w-10 items-center justify-center rounded-full bg-[#F2F2F7] active:opacity-80"
         >
-          <Ionicons name="chevron-back" size={24} color="#E2E8F0" />
+          <Ionicons name="chevron-back" size={22} color="#1C1C1E" />
         </Pressable>
-        <View className="flex-1 items-center pr-10">
-          <Text className="text-lg font-poppins-bold text-slate-100">
+        <View className="flex-1 items-center">
+          <Text className="font-poppins-bold text-[16px] text-slate-900">
             {placed ? "Processing Order" : `Order #${code}`}
           </Text>
-          <Text className="text-xs font-poppins text-[#8CE052]">
+          <Text className="font-poppins-medium text-[11px] text-[#16A34A]">
             {placed
-              ? "Connecting with driver..."
-              : "Order Status & Live Tracking"}
+              ? "Connecting with rider..."
+              : cancelled
+                ? "Cancelled"
+                : delivered
+                  ? "Completed"
+                  : "Live Tracking"}
           </Text>
         </View>
+        <View className="h-10 w-10" />
       </View>
 
       {!order ? (
-        <Text className="p-6 text-center font-poppins text-slate-500">
-          Loading...
-        </Text>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color="#16A34A" />
+        </View>
       ) : placed ? (
         <FindingRider
           code={code}
@@ -100,31 +110,49 @@ export default function Track() {
         />
       ) : (
         <ScrollView
-          contentContainerClassName="gap-3 p-4"
+          contentContainerClassName="gap-3.5 p-4"
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          showsVerticalScrollIndicator={false}
         >
           {!cancelled && (
-            <TrackMap
-              destination={order.barangay}
-              eta={eta}
-              fee={order.deliveryFee}
-              showRider={!!order.riderName && !delivered}
-            />
+            <View className="overflow-hidden rounded-[22px] border border-black/[0.05]">
+              <TrackMap
+                destination={order.barangay}
+                eta={eta}
+                fee={order.deliveryFee}
+                showRider={!!order.riderName && !delivered}
+              />
+            </View>
           )}
 
-          {/* status */}
-          <View className="gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-            <View className="flex-row items-start gap-2">
-              <Ionicons
-                name={cancelled ? "close-circle" : "checkmark-circle"}
-                size={20}
-                color={cancelled ? "#EF4444" : "#1d7e4f"}
-              />
+          {/* Status & Progress Card */}
+          <View
+            className="gap-4 rounded-[22px] border border-black/[0.05] bg-white p-4"
+            style={{
+              shadowColor: "#000",
+              shadowOpacity: 0.04,
+              shadowRadius: 10,
+              shadowOffset: { width: 0, height: 2 },
+              elevation: 2,
+            }}
+          >
+            <View className="flex-row items-start gap-3">
+              <View
+                className={`h-10 w-10 items-center justify-center rounded-full ${
+                  cancelled ? "bg-[#FF3B30]/10" : "bg-[#16A34A]/10"
+                }`}
+              >
+                <Ionicons
+                  name={cancelled ? "close-circle" : "checkmark-circle"}
+                  size={22}
+                  color={cancelled ? "#FF3B30" : "#16A34A"}
+                />
+              </View>
               <View className="flex-1">
-                <Text className="text-sm font-poppins-bold text-slate-900">
+                <Text className="font-poppins-bold text-[15px] text-slate-900">
                   {HEADLINE[order.status]}
                 </Text>
-                <Text className="text-xs font-poppins text-slate-500">
+                <Text className="mt-0.5 font-poppins text-xs text-slate-500">
                   {first
                     ? `${first} is handling your ${order.storeName} order`
                     : `From ${order.storeName}`}
@@ -133,45 +161,45 @@ export default function Track() {
             </View>
 
             {!cancelled && (
-              <View className="flex-row">
+              <View className="flex-row pt-1">
                 {STEPS.map((label, i) => {
                   const done = delivered || i < step;
                   const current = !delivered && i === step;
                   return (
-                    <View key={label} className="flex-1 items-center gap-1">
+                    <View key={label} className="flex-1 items-center gap-1.5">
                       {i > 0 && (
                         <View
                           style={{
                             position: "absolute",
-                            top: 9,
+                            top: 10,
                             left: "-50%",
                             width: "100%",
                             height: 2,
                           }}
                           className={
                             delivered || i <= step
-                              ? "bg-[#1d7e4f]"
-                              : "bg-slate-200"
+                              ? "bg-[#16A34A]"
+                              : "bg-[#E5E5EA]"
                           }
                         />
                       )}
                       <View
                         className={`h-5 w-5 items-center justify-center rounded-full border-2 ${
                           done
-                            ? "border-[#1d7e4f] bg-[#1d7e4f]"
+                            ? "border-[#16A34A] bg-[#16A34A]"
                             : current
-                              ? "border-[#1d7e4f] bg-white"
-                              : "border-slate-300 bg-white"
+                              ? "border-[#16A34A] bg-white"
+                              : "border-[#D1D1D6] bg-white"
                         }`}
                       >
                         {done ? (
                           <Ionicons name="checkmark" size={12} color="white" />
                         ) : current ? (
-                          <View className="h-2 w-2 rounded-full bg-[#1d7e4f]" />
+                          <View className="h-2 w-2 rounded-full bg-[#16A34A]" />
                         ) : null}
                       </View>
                       <Text
-                        className={`text-[10px] font-poppins ${
+                        className={`font-poppins-medium text-[10px] ${
                           done || current ? "text-slate-900" : "text-slate-400"
                         }`}
                       >
@@ -184,65 +212,96 @@ export default function Track() {
             )}
           </View>
 
-          {/* rider */}
+          {/* Rider Card */}
           {!!order.riderName && (
-            <View className="flex-row items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-              <View className="h-12 w-12 items-center justify-center rounded-full bg-green-100">
-                <Text className="text-base font-poppins-bold text-green-800">
+            <View
+              className="flex-row items-center gap-3 rounded-[22px] border border-black/[0.05] bg-white p-4"
+              style={{
+                shadowColor: "#000",
+                shadowOpacity: 0.04,
+                shadowRadius: 10,
+                shadowOffset: { width: 0, height: 2 },
+                elevation: 2,
+              }}
+            >
+              <View className="h-12 w-12 items-center justify-center rounded-full bg-[#16A34A]/15">
+                <Text className="font-poppins-bold text-base text-[#16A34A]">
                   {order.riderName.charAt(0)}
                 </Text>
               </View>
               <View className="flex-1 gap-1">
-                <Text className="text-sm font-poppins-bold text-slate-900">
+                <Text className="font-poppins-bold text-[15px] text-slate-900">
                   {order.riderName}
                 </Text>
                 {!!order.riderVehicle && (
-                  <View className="self-start rounded-md bg-slate-100 px-2 py-0.5">
-                    <Text className="text-[10px] font-poppins text-slate-600">
+                  <View className="self-start rounded-md bg-[#F2F2F7] px-2 py-0.5">
+                    <Text className="font-poppins-medium text-[11px] text-slate-600">
                       {order.riderVehicle}
                     </Text>
                   </View>
                 )}
               </View>
               <Pressable
+                accessibilityLabel="Call rider"
                 onPress={() =>
                   order.riderPhone && Linking.openURL(`tel:${order.riderPhone}`)
                 }
-                className="h-10 w-10 items-center justify-center rounded-lg bg-[#1d7e4f] active:opacity-80"
+                className="h-10 w-10 items-center justify-center rounded-full bg-[#16A34A] active:opacity-80"
               >
-                <Ionicons name="call-outline" size={18} color="white" />
+                <Ionicons name="call" size={17} color="white" />
               </Pressable>
-              <Pressable className="h-10 w-10 items-center justify-center rounded-lg bg-[#1d7e4f] active:opacity-80">
-                <Ionicons name="chatbubble-outline" size={18} color="white" />
+              <Pressable
+                accessibilityLabel="Message rider"
+                className="h-10 w-10 items-center justify-center rounded-full bg-[#F2F2F7] active:opacity-80"
+              >
+                <Ionicons name="chatbubble-outline" size={17} color="#1C1C1E" />
               </Pressable>
             </View>
           )}
 
-          {/* destination */}
-          <View className="gap-1 rounded-2xl border border-slate-200 bg-white p-4">
-            <Text className="text-sm font-poppins-bold text-slate-900">
-              Delivery Destination
+          {/* Delivery Destination Card */}
+          <View
+            className="gap-2 rounded-[22px] border border-black/[0.05] bg-white p-4"
+            style={{
+              shadowColor: "#000",
+              shadowOpacity: 0.04,
+              shadowRadius: 10,
+              shadowOffset: { width: 0, height: 2 },
+              elevation: 2,
+            }}
+          >
+            <Text className="font-poppins-semibold text-[11px] tracking-wider text-slate-400">
+              DELIVERY DESTINATION
             </Text>
-            <View className="flex-row items-center gap-2">
-              <Ionicons name="location-outline" size={16} color="#64748B" />
-              <Text className="flex-1 text-xs font-poppins text-slate-600">
+            <View className="flex-row items-center gap-2.5">
+              <View className="h-8 w-8 items-center justify-center rounded-full bg-[#F2F2F7]">
+                <Ionicons name="location" size={16} color="#16A34A" />
+              </View>
+              <Text className="flex-1 font-poppins-semibold text-[14px] text-slate-900">
                 {order.barangay}, San Jose de Buenavista
               </Text>
             </View>
             {!!order.notes && (
-              <Text className="pl-6 text-xs font-poppins text-slate-400">
-                {order.notes}
+              <Text className="rounded-[10px] bg-[#F2F2F7] px-3 py-2 font-poppins text-xs text-slate-500">
+                Note: {order.notes}
               </Text>
             )}
-            <Text className="pt-1 text-[11px] font-poppins text-slate-400">
-              Pay ₱{(order.total ?? order.deliveryFee).toFixed(2)} • Cash on
-              Delivery
-            </Text>
+            <View className="mt-1 flex-row items-center justify-between border-t border-black/[0.06] pt-2.5">
+              <Text className="font-poppins text-xs text-slate-500">
+                Cash on Delivery
+              </Text>
+              <Text
+                className="font-poppins-bold text-[15px] text-slate-900"
+                style={{ fontVariant: ["tabular-nums"] }}
+              >
+                ₱{(order.total ?? order.deliveryFee).toFixed(2)}
+              </Text>
+            </View>
           </View>
 
-          {/* actions */}
+          {/* Actions */}
           {!cancelled && (
-            <View className="flex-row gap-3">
+            <View className="flex-row gap-2.5 pt-1">
               <Pressable
                 onPress={() =>
                   Alert.alert(
@@ -250,9 +309,9 @@ export default function Track() {
                     "Live rider location needs the rider app.",
                   )
                 }
-                className="flex-1 items-center rounded-xl bg-[#1d7e4f] py-3 active:opacity-80"
+                className="flex-1 items-center rounded-[14px] bg-[#16A34A] py-3.5 active:opacity-85"
               >
-                <Text className="font-poppins-semibold text-white">
+                <Text className="font-poppins-semibold text-[14px] text-white">
                   Track Live
                 </Text>
               </Pressable>
@@ -262,9 +321,16 @@ export default function Track() {
                     message: `My Cartman order ${code} is being delivered to ${order.barangay}, San Jose de Buenavista.`,
                   })
                 }
-                className="flex-1 items-center rounded-xl border border-slate-300 bg-white py-3 active:opacity-80"
+                className="flex-1 items-center rounded-[14px] bg-white py-3.5 active:opacity-85"
+                style={{
+                  shadowColor: "#000",
+                  shadowOpacity: 0.04,
+                  shadowRadius: 8,
+                  shadowOffset: { width: 0, height: 2 },
+                  elevation: 1,
+                }}
               >
-                <Text className="font-poppins-semibold text-slate-800">
+                <Text className="font-poppins-semibold text-[14px] text-slate-900">
                   Share Location
                 </Text>
               </Pressable>
@@ -277,10 +343,10 @@ export default function Track() {
       {__DEV__ && order && !delivered && !cancelled && (
         <Pressable
           onPress={() => advance({ id: order._id })}
-          className="absolute right-4 rounded-full bg-black/70 px-3 py-2"
-          style={{ top: insets.top + 80 }}
+          className="absolute right-4 rounded-full bg-black/75 px-3.5 py-2 active:opacity-80"
+          style={{ top: insets.top + 68 }}
         >
-          <Text className="text-[10px] font-poppins-semibold text-white">
+          <Text className="font-poppins-semibold text-[11px] text-white">
             DEV: next status
           </Text>
         </Pressable>
