@@ -136,7 +136,7 @@ export default function Pabakal() {
                     disabled={qty === 0}
                     accessibilityRole="button"
                     accessibilityLabel={`Remove one ${item.name}`}
-                    className="h-[44px] w-[44px] items-center justify-center active:opacity-60"
+                    className="h-1 w-20 items-center justify-center active:opacity-60"
                   >
                     <View className="h-[36px] w-[36px] items-center justify-center rounded-full bg-white">
                       <Ionicons name="remove" size={18} color="#0f172a" />
