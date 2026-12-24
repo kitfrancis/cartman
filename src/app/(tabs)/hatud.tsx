@@ -1570,7 +1570,6 @@ export default function Hatud() {
                   })}
                 </View>
               )}
-
               {/* Pickup time row (Later mode) */}
               {later && !demoRunning && (
                 <View className="mb-3">
@@ -1606,11 +1605,8 @@ export default function Hatud() {
                   )}
                 </View>
               )}
-
               {!demoRunning && (
-  <View pointerEvents={booked ? "none" : "auto"} className="mb-3">
-                
-                
+                <View pointerEvents={booked ? "none" : "auto"} className="mb-3">
                   <Animated.View
                     entering={FadeIn.duration(250)}
                     className="rounded-2xl border border-slate-200 bg-slate-50 px-3"
@@ -1827,16 +1823,15 @@ export default function Hatud() {
                           ))}
                       </ScrollView>
                     </Animated.View>
-                    </View>
-                  )},
-                
-
+                  )}
+                </View>
+              )}
+              ,
               {placesError && (
                 <Text className="mt-2 text-xs text-rose-600">
                   {placesError}
                 </Text>
               )}
-
               {!demoRunning &&
                 km !== null &&
                 fare !== null &&
@@ -2132,7 +2127,6 @@ export default function Hatud() {
                     )}
                   </Animated.View>
                 )}
-
               {demoRunning && fare !== null && (
                 <Animated.View
                   entering={FadeInUp.duration(300)}
@@ -2213,7 +2207,6 @@ export default function Hatud() {
                   </PressableScale>
                 </Animated.View>
               )}
-
               {placesReady && !(pickup && destination) && !searchActive && (
                 <View className="mt-4 gap-4">
                   <View>
@@ -2348,7 +2341,6 @@ export default function Hatud() {
                   )}
                 </View>
               )}
-
               {/* Demo is a developer tool: hidden in production builds */}
               {__DEV__ && !routeMode && !searchActive && (
                 <PressableScale
