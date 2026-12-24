@@ -22,6 +22,19 @@ export default function Pabakal() {
 
   const [search, setSearch] = useState("");
 
+  const [budget, setBudget] = useState(500);
+  const [trackWidth, setTrackWidth] = useState(0);
+
+  const MIN = 100;
+  const MAX = 2000;
+  const percent = ((budget - MIN) / (MAX - MIN)) * 100;
+
+  const slide = (x: number) => {
+    if (!trackWidth) return;
+    const ratio = Math.min(Math.max(x / trackWidth, 0), 1);
+    setBudget(Math.round((MIN + ratio * (MAX - MIN)) / 50) * 50);
+  };
+
   const visible = useMemo(
     () =>
       (products ?? []).filter((p) =>
