@@ -63,6 +63,7 @@ export default function Pabakal() {
 
   return (
     <View className="flex-1 bg-slate-50">
+      {/* header */}
       <View
         className="bg-[#14633c] px-4 pb-3"
         style={{ paddingTop: insets.top + 8 }}
@@ -120,7 +121,9 @@ export default function Pabakal() {
                 }`}
               >
                 <Text
-                  className={`text-[13px] font-poppins-semibold ${active ? "text-white" : "text-slate-700"}`}
+                  className={`text-[13px] font-poppins-semibold ${
+                    active ? "text-white" : "text-slate-700"
+                  }`}
                 >
                   {c}
                 </Text>
@@ -154,13 +157,13 @@ export default function Pabakal() {
               <Text className="font-poppins text-slate-500">
                 No items found
               </Text>
-              {products.length === 0 && (
-                // DEV ONLY
+              {__DEV__ && products.length === 0 && (
                 <Pressable
                   onPress={() => seed()}
-                  className="rounded-lg bg-green-800 px-4 py-2"
+                  accessibilityRole="button"
+                  className="min-h-[44px] justify-center rounded-lg bg-green-800 px-4 active:opacity-70"
                 >
-                  <Text className="text-xs font-poppins-semibold text-white">
+                  <Text className="text-[13px] font-poppins-semibold text-white">
                     Add sample products
                   </Text>
                 </Pressable>
@@ -188,6 +191,7 @@ export default function Pabakal() {
                   <Ionicons name="basket-outline" size={28} color="#1d7e4f" />
                 </View>
               )}
+
               <View className="flex-1">
                 <Text className="text-[15px] font-poppins-semibold text-slate-900">
                   {item.name}
@@ -257,39 +261,6 @@ export default function Pabakal() {
                   </Pressable>
                 </View>
               )}
-
-              {!item.inStock ? (
-                <Text className="text-xs font-poppins text-red-500">
-                  Out of stock
-                </Text>
-              ) : qty === 0 ? (
-                <Pressable
-                  onPress={() => add(line)}
-                  className="rounded-lg border border-green-800 px-3 py-1.5 active:opacity-80"
-                >
-                  <Text className="text-xs font-poppins-semibold text-green-800">
-                    + Add
-                  </Text>
-                </Pressable>
-              ) : (
-                <View className="flex-row items-center gap-3">
-                  <Pressable
-                    onPress={() => remove(item._id)}
-                    className="h-7 w-7 items-center justify-center rounded-md bg-slate-100"
-                  >
-                    <Ionicons name="remove" size={16} color="#334155" />
-                  </Pressable>
-                  <Text className="w-4 text-center text-sm font-poppins-semibold">
-                    {qty}
-                  </Text>
-                  <Pressable
-                    onPress={() => add(line)}
-                    className="h-7 w-7 items-center justify-center rounded-md bg-green-800"
-                  >
-                    <Ionicons name="add" size={16} color="white" />
-                  </Pressable>
-                </View>
-              )}
             </View>
           );
         }}
@@ -298,18 +269,19 @@ export default function Pabakal() {
       {/* cart bar */}
       {count > 0 && (
         <View
-          className="absolute left-4 right-4 flex-row items-center justify-between rounded-2xl bg-[#14633c] px-4 py-3"
+          className="absolute left-4 right-4 flex-row items-center justify-between rounded-2xl bg-[#14633c] px-4 py-2.5"
           style={{ bottom: tabPadding - 4 }}
         >
-          <Text className="text-sm font-poppins-semibold text-white">
-            {count} item{count > 1 ? "s" : ""} added • ₱{subtotal}
+          <Text className="text-[15px] font-poppins-semibold text-white">
+            {count} item{count > 1 ? "s" : ""} • ₱{subtotal.toFixed(2)}
           </Text>
           <Pressable
             onPress={() => router.push("/checkout")}
-            className="rounded-lg bg-[#8CE052] px-3 py-1.5 active:opacity-80"
+            accessibilityRole="button"
+            className="min-h-[44px] justify-center rounded-xl bg-[#8CE052] px-4 active:opacity-70"
           >
-            <Text className="text-xs font-poppins-bold text-green-900">
-              View Cart →
+            <Text className="text-[15px] font-poppins-bold text-green-900">
+              View Cart
             </Text>
           </Pressable>
         </View>
