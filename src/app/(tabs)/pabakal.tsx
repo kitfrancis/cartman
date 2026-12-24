@@ -11,7 +11,7 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -63,7 +63,40 @@ export default function Pabakal() {
 
   return (
     <View className="flex-1 bg-slate-50">
-      {/* header */}
+      <View
+        className="bg-[#14633c] px-4 pb-3"
+        style={{ paddingTop: insets.top + 8 }}
+      >
+        <Text
+          accessibilityRole="header"
+          className="text-[32px] font-poppins-bold text-white"
+        >
+          Pabakal
+        </Text>
+        <View className="mt-2 min-h-[44px] flex-row items-center gap-2 rounded-xl bg-white pl-3">
+          <Ionicons name="search" size={18} color="#64748b" />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search groceries"
+            placeholderTextColor="#64748b"
+            returnKeyType="search"
+            autoCorrect={false}
+            accessibilityLabel="Search groceries"
+            className="flex-1 text-[16px] font-poppins text-slate-900"
+          />
+          {!!search && (
+            <Pressable
+              onPress={() => setSearch("")}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              className="h-[44px] w-[44px] items-center justify-center"
+            >
+              <Ionicons name="close-circle" size={18} color="#64748b" />
+            </Pressable>
+          )}
+        </View>
+      </View>
 
       {/* categories */}
       <View>
