@@ -255,7 +255,7 @@ export default function Pabakal() {
       />
 
       {/* cart bar */}
-      {count > 0 && (
+      {/* {count > 0 && (
         <View
           className="absolute left-6 right-6 flex-row items-center justify-between rounded-2xl bg-[#14633c] px-4 py-2.5"
           style={{ bottom: tabPadding - 4 }}
@@ -273,7 +273,7 @@ export default function Pabakal() {
             </Text>
           </Pressable>
         </View>
-      )}
+      )} */}
     </View>
   );
 }
