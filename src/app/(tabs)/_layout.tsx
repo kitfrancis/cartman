@@ -1,9 +1,9 @@
 import Navbar from "@/components/navbar";
+import * as Haptics from "expo-haptics";
 import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Car, Home, Receipt, ShoppingBasket, User } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
-
 import {
   Keyboard,
   LayoutChangeEvent,
@@ -25,20 +25,18 @@ type TabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>
 >[0];
 
-// Only values that must be passed as props (icon colors, tab options)
 const PALETTE = {
-  active: "#0B875B",
-  inactive: "#64748B",
+  active: "#16A34A",
+  inactive: "#8E8E93",
 };
 
 const SPRING_CONFIG = {
-  damping: 20,
-  stiffness: 250,
+  damping: 22,
+  stiffness: 280,
   mass: 0.85,
 };
 
-const BAR_PADDING = 6;
-const LINE_WIDTH = 28;
+const BAR_PADDING = 5;
 
 type FloatingTabButtonProps = {
   label: string;
@@ -67,16 +65,13 @@ function FloatingTabButton({
 
   const iconAnimatedStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateY: interpolate(focusProgress.value, [0, 1], [0, -1.5]) },
-      { scale: interpolate(focusProgress.value, [0, 1], [0.95, 1.06]) },
+      { translateY: interpolate(focusProgress.value, [0, 1], [0, -1]) },
+      { scale: interpolate(focusProgress.value, [0, 1], [0.96, 1.05]) },
     ],
   }));
 
   const labelAnimatedStyle = useAnimatedStyle(() => ({
     opacity: interpolate(focusProgress.value, [0, 1], [0.85, 1]),
-    transform: [
-      { translateY: interpolate(focusProgress.value, [0, 1], [0, -0.5]) },
-    ],
   }));
 
   const hasBadge = badge !== undefined && badge !== null && badge !== "";
@@ -86,10 +81,15 @@ function FloatingTabButton({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
-      android_ripple={{ color: "rgba(11, 135, 91, 0.12)", borderless: true }}
-      onPress={onPress}
+      android_ripple={{ color: "rgba(22, 163, 74, 0.10)", borderless: true }}
+      onPress={() => {
+        if (!focused && Platform.OS !== "web") {
+          void Haptics.selectionAsync();
+        }
+        onPress();
+      }}
       testID={testID}
-      className="h-14 flex-1 items-center justify-center rounded-[28px] active:scale-95 active:opacity-80"
+      className="h-[52px] flex-1 items-center justify-center rounded-full active:scale-95 active:opacity-80"
     >
       <Animated.View
         style={iconAnimatedStyle}
@@ -97,8 +97,11 @@ function FloatingTabButton({
       >
         {icon}
         {hasBadge && (
-          <View className="absolute -right-[10px] -top-1 h-4 min-w-4 items-center justify-center rounded-full border-[1.5px] border-white bg-[#EF4444] px-1">
-            <Text className="text-[9px] leading-[11px] font-poppins-semibold text-white">
+          <View className="absolute -right-[10px] -top-1 h-4 min-w-4 items-center justify-center rounded-full border-[1.5px] border-white bg-[#FF3B30] px-1">
+            <Text
+              className="font-poppins-semibold text-[9px] leading-[11px] text-white"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
               {typeof badge === "number" && badge > 99 ? "99+" : badge}
             </Text>
           </View>
@@ -109,10 +112,10 @@ function FloatingTabButton({
         maxFontSizeMultiplier={1.1}
         numberOfLines={1}
         style={labelAnimatedStyle}
-        className={`mt-0.5 text-[10.5px] tracking-[0.1px] ${
+        className={`mt-0.5 text-[10px] tracking-[0.1px] ${
           focused
-            ? "font-poppins-semibold text-[#0B875B]"
-            : "font-poppins-medium text-[#64748B]"
+            ? "font-poppins-semibold text-[#16A34A]"
+            : "font-poppins-medium text-[#8E8E93]"
         }`}
       >
         {label}
@@ -165,14 +168,12 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
     }
   };
 
-  const indicatorStyle = useAnimatedStyle(() => ({
-    width: LINE_WIDTH,
-    transform: [
-      {
-        translateX: activeIndex.value * tabWidth + (tabWidth - LINE_WIDTH) / 2,
-      },
-    ],
+  // iOS floating pill selection highlight
+  const pillStyle = useAnimatedStyle(() => ({
+    width: Math.max(tabWidth - 4, 0),
+    transform: [{ translateX: activeIndex.value * tabWidth + 2 }],
   }));
+
   const containerAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: keyboardOffset.value }],
     opacity: interpolate(keyboardOffset.value, [0, 120], [1, 0]),
@@ -181,7 +182,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
   return (
     <Animated.View
       pointerEvents={keyboardVisible ? "none" : "box-none"}
-      className="absolute left-[14px] right-[14px] z-50"
+      className="absolute left-4 right-4 z-50"
       style={[
         { bottom: Math.max(insets.bottom + 6, 14) },
         containerAnimatedStyle,
@@ -189,13 +190,22 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
     >
       <View
         onLayout={handleLayout}
-        className="h-[68px] w-full flex-row items-center rounded-[34px] border border-[#DCEAE3] bg-white px-[6px] shadow-xl shadow-[#091E18]/20"
+        className="h-[62px] w-full flex-row items-center rounded-full bg-white/95 px-[5px]"
+        style={{
+          borderWidth: 0.5,
+          borderColor: "rgba(60, 60, 67, 0.14)",
+          shadowColor: "#000",
+          shadowOpacity: 0.1,
+          shadowRadius: 18,
+          shadowOffset: { width: 0, height: 6 },
+          elevation: 10,
+        }}
       >
         {tabWidth > 0 && (
           <Animated.View
             pointerEvents="none"
-            style={indicatorStyle}
-            className="absolute bottom-[5px] left-[6px] h-[3px] rounded-full bg-[#0B875B]"
+            style={pillStyle}
+            className="absolute bottom-[5px] left-[5px] top-[5px] rounded-full bg-[#16A34A]/10"
           />
         )}
 
@@ -211,7 +221,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab }: TabBarProps) {
           const icon = options.tabBarIcon?.({
             focused,
             color: focused ? PALETTE.active : PALETTE.inactive,
-            size: 21,
+            size: 20,
           });
 
           const badge =
@@ -244,7 +254,14 @@ function HeaderWrapper({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View className="bg-white" style={{ paddingTop: insets.top }}>
+    <View
+      className="bg-white/95"
+      style={{
+        paddingTop: insets.top,
+        borderBottomWidth: 0.5,
+        borderBottomColor: "rgba(60, 60, 67, 0.14)",
+      }}
+    >
       <StatusBar style="dark" />
       <Navbar showBarangayPicker={showBarangayPicker} />
     </View>
@@ -266,7 +283,7 @@ export default function TabLayout() {
         options={{
           title: "Home",
           tabBarIcon: ({ color, size, focused }) => (
-            <Home color={color} size={size} strokeWidth={focused ? 2.4 : 1.8} />
+            <Home color={color} size={size} strokeWidth={focused ? 2.3 : 1.8} />
           ),
         }}
       />
@@ -276,7 +293,7 @@ export default function TabLayout() {
           title: "Hatud",
           headerShown: false,
           tabBarIcon: ({ color, size, focused }) => (
-            <Car color={color} size={size} strokeWidth={focused ? 2.4 : 1.8} />
+            <Car color={color} size={size} strokeWidth={focused ? 2.3 : 1.8} />
           ),
         }}
       />
@@ -291,7 +308,7 @@ export default function TabLayout() {
             <Receipt
               color={color}
               size={size}
-              strokeWidth={focused ? 2.4 : 1.8}
+              strokeWidth={focused ? 2.3 : 1.8}
             />
           ),
         }}
@@ -305,7 +322,7 @@ export default function TabLayout() {
             <ShoppingBasket
               color={color}
               size={size}
-              strokeWidth={focused ? 2.4 : 1.8}
+              strokeWidth={focused ? 2.3 : 1.8}
             />
           ),
         }}
@@ -316,7 +333,7 @@ export default function TabLayout() {
           title: "Account",
           header: () => <HeaderWrapper showBarangayPicker={false} />,
           tabBarIcon: ({ color, size, focused }) => (
-            <User color={color} size={size} strokeWidth={focused ? 2.4 : 1.8} />
+            <User color={color} size={size} strokeWidth={focused ? 2.3 : 1.8} />
           ),
         }}
       />

@@ -4,6 +4,7 @@ import { useClerk } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import {
   Award,
   BadgeCheck,
@@ -52,7 +53,6 @@ export default function Account() {
     "Cartman account";
   const displayEmail =
     user?.email ?? clerkUser?.primaryEmailAddress?.emailAddress;
-  const phone = clerkUser?.primaryPhoneNumber?.phoneNumber;
   const tabPadding = useTabBarPadding();
 
   const handleSignOut = async () => {
@@ -72,49 +72,57 @@ export default function Account() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-slate-50">
-        <ActivityIndicator color="#1E6F3D" />
+      <View className="flex-1 items-center justify-center bg-[#F2F2F7]">
+        <StatusBar style="dark" />
+        <ActivityIndicator color="#16A34A" />
       </View>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <View className="flex-1 items-center justify-center bg-slate-50 px-6 gap-4">
-        <Text className="text-center font-poppins text-slate-600">
-          Sign in to view your account.
+      <View className="flex-1 items-center justify-center gap-4 bg-[#F2F2F7] px-6">
+        <StatusBar style="dark" />
+        <View className="h-14 w-14 items-center justify-center rounded-full bg-white">
+          <Ionicons name="person-outline" size={26} color="#8E8E93" />
+        </View>
+        <Text className="text-center font-poppins text-[14px] text-[#636366]">
+          Sign in to view your account, orders, and rewards.
         </Text>
         <Pressable
           onPress={() => router.push("/sign-in")}
-          className="w-full items-center rounded-xl bg-[#1E6F3D] py-3 active:opacity-80"
+          className="w-full items-center rounded-[14px] bg-[#16A34A] py-3.5 active:opacity-85"
         >
-          <Text className="font-poppins-bold text-white">Sign in</Text>
+          <Text className="font-poppins-semibold text-[15px] text-white">
+            Sign In
+          </Text>
         </Pressable>
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-slate-50">
+    <View className="flex-1 bg-[#F2F2F7]">
+      <StatusBar style="dark" />
       <ScrollView
-        contentContainerClassName="gap-3 p-4"
-        contentContainerStyle={{ paddingBottom: tabPadding }}
+        contentContainerClassName="gap-4 px-4 pt-3.5"
+        contentContainerStyle={{ paddingBottom: tabPadding + 20 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Profile card */}
+        {/* Profile Card */}
         {user === undefined ? (
-          <ActivityIndicator color="#1E6F3D" />
+          <ActivityIndicator color="#16A34A" style={{ paddingVertical: 32 }} />
         ) : user ? (
-          <View className="rounded-2xl border border-slate-200 bg-white p-4">
-            <View className="flex-row items-center gap-4">
+          <View className="rounded-[20px] bg-white p-4">
+            <View className="flex-row items-center gap-3.5">
               {clerkUser?.imageUrl ? (
                 <Image
                   source={{ uri: clerkUser.imageUrl }}
-                  className="h-16 w-16 rounded-full bg-slate-200"
+                  className="h-15 w-15 rounded-full bg-[#F2F2F7]"
                 />
               ) : (
-                <View className="h-16 w-16 items-center justify-center rounded-full bg-[#BE185D]">
-                  <Text className="font-poppins-bold text-2xl text-white">
+                <View className="h-15 w-15 items-center justify-center rounded-full bg-[#16A34A]">
+                  <Text className="font-poppins-bold text-[22px] text-white">
                     {(displayName !== "Cartman account"
                       ? displayName
                       : (displayEmail ?? "C")
@@ -124,111 +132,149 @@ export default function Account() {
                   </Text>
                 </View>
               )}
+
               <View className="flex-1 gap-0.5">
                 <View className="flex-row items-center gap-1.5">
                   <Text
                     numberOfLines={1}
-                    className="shrink font-poppins-bold text-lg text-slate-900"
+                    className="shrink font-poppins-bold text-[17px] text-[#1C1C1E]"
                   >
                     {displayName}
                   </Text>
-                  <BadgeCheck size={16} color="#1E6F3D" />
-                  <Pressable
-                    accessibilityRole="button"
-                    className="ml-auto flex-row items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 active:opacity-80"
-                  >
-                    <Pencil size={12} color="#334155" />
-                    <Text className="font-poppins-medium text-xs text-slate-700">
-                      Edit Profile
-                    </Text>
-                  </Pressable>
+                  <BadgeCheck size={15} color="#16A34A" />
                 </View>
+
                 {!!displayEmail && (
                   <Text
                     numberOfLines={1}
-                    className="font-poppins text-xs text-slate-500"
+                    className="font-poppins text-[12px] text-[#8E8E93]"
                   >
                     {displayEmail}
                   </Text>
                 )}
-                <View className="mt-1.5 flex-row items-center gap-2">
-                  <View className="flex-row items-center gap-1 rounded-full bg-green-100 px-2.5 py-1">
-                    <BadgeCheck size={12} color="#1E6F3D" />
-                    <Text className="font-poppins-medium text-xs text-[#1E6F3D]">
-                      Verified Member
+
+                <View className="mt-1.5 flex-row flex-wrap items-center gap-1.5">
+                  <View className="flex-row items-center gap-1 rounded-full bg-[#16A34A]/10 px-2 py-0.5">
+                    <BadgeCheck size={11} color="#16A34A" />
+                    <Text className="font-poppins-semibold text-[11px] text-[#16A34A]">
+                      Verified
                     </Text>
                   </View>
-                  <View className="rounded-full bg-slate-100 px-2.5 py-1">
-                    <Text className="font-poppins text-xs text-slate-600">
-                      Member since {new Date(user._creationTime).getFullYear()}
+                  <View className="rounded-full bg-[#F2F2F7] px-2 py-0.5">
+                    <Text
+                      className="font-poppins text-[11px] text-[#636366]"
+                      style={{ fontVariant: ["tabular-nums"] }}
+                    >
+                      Since {new Date(user._creationTime).getFullYear()}
                     </Text>
                   </View>
                 </View>
               </View>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Edit profile"
+                className="h-9 w-9 items-center justify-center rounded-full bg-[#F2F2F7] active:opacity-75"
+              >
+                <Pencil size={15} color="#1C1C1E" />
+              </Pressable>
             </View>
 
-            {/* Stats row */}
-            <View className="mt-4 flex-row items-center justify-between border-t border-slate-100 pt-3">
-              <View className="flex-row items-center gap-1.5">
-                <ReceiptText size={14} color="#64748B" />
-                <Text className="font-poppins-medium text-xs text-slate-700">
-                  {orderCount ?? 0} Orders
+            {/* Stats Row */}
+            <View
+              className="mt-4 flex-row items-center justify-between pt-3"
+              style={{
+                borderTopWidth: 0.5,
+                borderTopColor: "rgba(60, 60, 67, 0.12)",
+              }}
+            >
+              <View className="flex-1 flex-row items-center justify-center gap-1.5">
+                <ReceiptText size={14} color="#8E8E93" />
+                <Text
+                  className="font-poppins-semibold text-[12px] text-[#1C1C1E]"
+                  style={{ fontVariant: ["tabular-nums"] }}
+                >
+                  {orderCount ?? 0}{" "}
+                  <Text className="font-poppins text-[#8E8E93]">Orders</Text>
                 </Text>
               </View>
-              <View className="h-4 w-px bg-slate-200" />
-              <View className="flex-row items-center gap-1.5">
-                <Star size={14} color="#F59E0B" fill="#F59E0B" />
-                <Text className="font-poppins-medium text-xs text-slate-700">
-                  {user.rating?.toFixed(1) ?? "—"} Rating
+
+              <View
+                style={{
+                  width: 0.5,
+                  height: 16,
+                  backgroundColor: "rgba(60, 60, 67, 0.14)",
+                }}
+              />
+
+              <View className="flex-1 flex-row items-center justify-center gap-1.5">
+                <Star size={14} color="#FF9500" fill="#FF9500" />
+                <Text
+                  className="font-poppins-semibold text-[12px] text-[#1C1C1E]"
+                  style={{ fontVariant: ["tabular-nums"] }}
+                >
+                  {user.rating?.toFixed(1) ?? "—"}
                 </Text>
               </View>
-              <View className="h-4 w-px bg-slate-200" />
-              <View className="flex-row items-center gap-1.5">
-                <Award size={14} color="#64748B" />
-                <Text className="font-poppins text-xs text-slate-600">
-                  Rewards:{" "}
-                  <Text className="font-poppins-bold text-slate-900">
-                    {(user.rewardPoints ?? 0).toLocaleString()} pts
-                  </Text>
+
+              <View
+                style={{
+                  width: 0.5,
+                  height: 16,
+                  backgroundColor: "rgba(60, 60, 67, 0.14)",
+                }}
+              />
+
+              <View className="flex-1 flex-row items-center justify-center gap-1.5">
+                <Award size={14} color="#16A34A" />
+                <Text
+                  className="font-poppins-semibold text-[12px] text-[#1C1C1E]"
+                  style={{ fontVariant: ["tabular-nums"] }}
+                >
+                  {(user.rewardPoints ?? 0).toLocaleString()} pts
                 </Text>
               </View>
             </View>
           </View>
         ) : (
-          <Text className="text-center font-poppins text-slate-600">
+          <Text className="text-center font-poppins text-[13px] text-[#8E8E93]">
             Your account is still being set up. If this continues, retry the
             database connection.
           </Text>
         )}
 
-        {/* Clerk status */}
-        <View className="flex-row items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3">
-          <Zap size={22} color="#1E6F3D" />
+        {/* Clerk Status */}
+        <View className="flex-row items-center gap-3 rounded-[16px] bg-white px-4 py-3">
+          <View className="h-9 w-9 items-center justify-center rounded-[10px] bg-[#16A34A]/10">
+            <Zap size={18} color="#16A34A" />
+          </View>
           <View className="flex-1">
-            <Text className="font-poppins-semibold text-sm text-slate-900">
+            <Text className="font-poppins-semibold text-[13px] text-[#1C1C1E]">
               Account Managed with Clerk
             </Text>
-            <Text className="font-poppins text-xs text-slate-600">
+            <Text className="font-poppins text-[12px] text-[#8E8E93]">
               Security Status: Verified
             </Text>
           </View>
-          <Lock size={18} color="#64748B" />
+          <Lock size={16} color="#8E8E93" />
         </View>
 
         <BecomeRiderCard status="none" />
+
         <Group title="Activity & Orders">
           <Row
-            icon={<ReceiptText size={18} color="#1E6F3D" />}
+            icon={<ReceiptText size={16} color="#16A34A" />}
             label="My Orders"
             rightText="View history"
+            onPress={() => router.push("/(tabs)/order")}
           />
           <Row
-            icon={<Bike size={18} color="#1E6F3D" />}
+            icon={<Bike size={16} color="#16A34A" />}
             label="Hatud & Pabakal Trips"
             sublabel="Your rides & errands"
           />
           <Row
-            icon={<ListClock size={18} color="#1E6F3D" />}
+            icon={<ListClock size={16} color="#16A34A" />}
             label="Activity Summary"
             last
           />
@@ -236,12 +282,12 @@ export default function Account() {
 
         <Group title="Payments & Addresses">
           <Row
-            icon={<CreditCard size={18} color="#1E6F3D" />}
+            icon={<CreditCard size={16} color="#16A34A" />}
             label="Payment Methods"
             rightText="GCash, Cards, Cash"
           />
           <Row
-            icon={<MapPin size={18} color="#1E6F3D" />}
+            icon={<MapPin size={16} color="#16A34A" />}
             label="Addresses"
             sublabel="Saved home, work & other locations"
             last
@@ -250,44 +296,45 @@ export default function Account() {
 
         <Group title="Account & Security">
           <Row
-            icon={<ShieldCheck size={18} color="#1E6F3D" />}
-            label="Manage Clerk Security & Devices"
+            icon={<ShieldCheck size={16} color="#16A34A" />}
+            label="Clerk Security & Devices"
           />
           <Row
-            icon={<Link2 size={18} color="#1E6F3D" />}
+            icon={<Link2 size={16} color="#16A34A" />}
             label="Connected Accounts"
             right={
               <View className="flex-row items-center gap-2">
-                <Ionicons name="logo-google" size={16} color="#EA4335" />
-                <Ionicons name="call" size={16} color="#1E6F3D" />
+                <Ionicons name="logo-google" size={15} color="#EA4335" />
+                <Ionicons name="call" size={15} color="#16A34A" />
               </View>
             }
           />
           <Row
-            icon={<Headphones size={18} color="#1E6F3D" />}
+            icon={<Headphones size={16} color="#16A34A" />}
             label="Help & Support"
             last
           />
         </Group>
 
         {!!logoutError && (
-          <Text className="font-poppins text-sm text-red-600">
+          <Text className="px-1 font-poppins text-[13px] text-[#FF3B30]">
             {logoutError}
           </Text>
         )}
 
+        {/* iOS Destructive Action Row */}
         <Pressable
           accessibilityRole="button"
           onPress={handleSignOut}
           disabled={signingOut}
-          className="flex-row items-center justify-center gap-2 rounded-xl border border-red-300 bg-white py-3.5 active:opacity-80"
+          className="flex-row items-center justify-center gap-2 rounded-[16px] bg-white py-3.5 active:opacity-75"
         >
           {signingOut ? (
-            <ActivityIndicator color="#DC2626" />
+            <ActivityIndicator color="#FF3B30" />
           ) : (
             <>
-              <LogOut size={18} color="#DC2626" />
-              <Text className="font-poppins-semibold text-md text-red-600">
+              <LogOut size={17} color="#FF3B30" />
+              <Text className="font-poppins-semibold text-[15px] text-[#FF3B30]">
                 Log Out
               </Text>
             </>
@@ -298,26 +345,17 @@ export default function Account() {
   );
 }
 
-function Tile({ icon, label }: { icon: ReactNode; label: string }) {
-  return (
-    <Pressable className="flex-1 items-center gap-2 rounded-2xl border border-slate-200 bg-white py-4 active:opacity-80">
-      {icon}
-      <Text className="font-poppins-medium text-xs text-slate-800">
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <View className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <View className="gap-1.5">
       {!!title && (
-        <Text className="px-4 pb-1 pt-3 font-poppins-semibold text-xs text-slate-900">
+        <Text className="px-3 font-poppins-semibold text-[11px] uppercase tracking-wider text-[#8E8E93]">
           {title}
         </Text>
       )}
-      {children}
+      <View className="overflow-hidden rounded-[18px] bg-white">
+        {children}
+      </View>
     </View>
   );
 }
@@ -342,24 +380,42 @@ function Row({
   return (
     <Pressable
       onPress={onPress}
-      className={`flex-row items-center gap-3 px-4 py-3 active:bg-slate-50 ${
-        last ? "" : "border-b border-slate-100"
-      }`}
+      className="flex-row items-center gap-3 px-4 py-3 active:bg-[#F2F2F7]"
     >
-      {icon}
-      <View className="flex-1">
-        <Text className="font-poppins-medium text-slate-800">{label}</Text>
-        {!!sublabel && (
-          <Text className="font-poppins text-xs text-slate-500">
-            {sublabel}
+      <View className="h-8 w-8 items-center justify-center rounded-[8px] bg-[#16A34A]/10">
+        {icon}
+      </View>
+      <View
+        className="flex-1 flex-row items-center gap-2"
+        style={
+          last
+            ? undefined
+            : {
+                paddingBottom: 12,
+                marginBottom: -12,
+                borderBottomWidth: 0.5,
+                borderBottomColor: "rgba(60, 60, 67, 0.12)",
+              }
+        }
+      >
+        <View className="flex-1">
+          <Text className="font-poppins-medium text-[14px] text-[#1C1C1E]">
+            {label}
+          </Text>
+          {!!sublabel && (
+            <Text className="font-poppins text-[12px] text-[#8E8E93]">
+              {sublabel}
+            </Text>
+          )}
+        </View>
+        {!!rightText && (
+          <Text className="font-poppins text-[12px] text-[#8E8E93]">
+            {rightText}
           </Text>
         )}
+        {right}
+        <ChevronRight size={16} color="#C7C7CC" />
       </View>
-      {!!rightText && (
-        <Text className="font-poppins text-xs text-slate-500">{rightText}</Text>
-      )}
-      {right}
-      <ChevronRight size={16} color="#94A3B8" />
     </Pressable>
   );
 }
