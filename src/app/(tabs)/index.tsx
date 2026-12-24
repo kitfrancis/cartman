@@ -17,7 +17,6 @@ import { api } from "../../../convex/_generated/api";
 
 import { useState } from "react";
 
-\\temporary
 const CATEGORIES = [
   "All",
   "Meat & seafood",
