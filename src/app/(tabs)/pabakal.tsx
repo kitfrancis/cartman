@@ -3,8 +3,16 @@ import { useCart } from "@/store/cart";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
 
@@ -21,7 +29,6 @@ export default function Pabakal() {
   const remove = useCart((s) => s.remove);
 
   const [search, setSearch] = useState("");
-
   const [budget, setBudget] = useState(500);
   const [trackWidth, setTrackWidth] = useState(0);
   const [showBudget, setShowBudget] = useState(false);
@@ -53,65 +60,89 @@ export default function Pabakal() {
   const cartLines = Object.values(lines);
   const count = cartLines.reduce((n, l) => n + l.qty, 0);
   const subtotal = cartLines.reduce((n, l) => n + l.qty * l.price, 0);
+  const overBudget = subtotal > budget;
 
   return (
-    <View className="flex-1 bg-slate-50">
-      {/* header */}
-      <View className="px-6 pb-4" style={{ paddingTop: insets.top + 8 }}>
-        <Text
-          accessibilityRole="header"
-          className="text-2xl font-poppins-bold text-slate-900"
-        >
-          Pabakal
-        </Text>
-        <Text className="text-base font-poppins text-slate-500">
-          San Jose Market • Delivering to{" "}
-          <Text className="font-poppins-semibold text-slate-900">
-            {brgyName ? `Brgy. ${brgyName}` : "your barangay"}
+    <View className="flex-1 bg-[#F2F2F7]">
+      <StatusBar style="dark" />
+
+      {/* iOS Header */}
+      <View
+        className="gap-2.5 bg-[#F2F2F7] px-4 pb-3"
+        style={{
+          paddingTop: insets.top + 8,
+          borderBottomWidth: 0.5,
+          borderBottomColor: "rgba(60, 60, 67, 0.14)",
+        }}
+      >
+        <View>
+          <Text
+            accessibilityRole="header"
+            className="font-poppins-bold text-[28px] leading-[34px] tracking-tight text-[#1C1C1E]"
+          >
+            Pabakal
           </Text>
-          {fee !== undefined && ` (₱${fee})`}
-        </Text>
-        <View className="mt-5 min-h-10 flex-row items-center gap-3 rounded-2xl border border-slate-100 bg-white px-5">
-          <Ionicons name="search-outline" size={20} color="#64748b" />
+          <Text className="font-poppins text-[13px] text-[#8E8E93]">
+            San Jose Market •{" "}
+            <Text className="font-poppins-semibold text-[#1C1C1E]">
+              {brgyName ? `Brgy. ${brgyName}` : "Your barangay"}
+            </Text>
+            {fee !== undefined && ` (₱${fee})`}
+          </Text>
+        </View>
+
+        {/* Native iOS Search Field */}
+        <View className="flex-row items-center gap-2 rounded-[10px] bg-[#767680]/[0.12] px-3">
+          <Ionicons name="search" size={16} color="#8E8E93" />
           <TextInput
             value={search}
             onChangeText={setSearch}
             placeholder="Search rice, eggs, oil, sardines..."
-            placeholderTextColor="#94a3b8"
+            placeholderTextColor="#8E8E93"
             returnKeyType="search"
             accessibilityLabel="Search groceries"
-            className="flex-1 text-base font-poppins text-slate-900"
+            className="flex-1 py-2 font-poppins text-[15px] text-[#1C1C1E]"
           />
+          {search.length > 0 && (
+            <Pressable
+              hitSlop={10}
+              accessibilityLabel="Clear search"
+              onPress={() => setSearch("")}
+            >
+              <Ionicons name="close-circle" size={17} color="#8E8E93" />
+            </Pressable>
+          )}
         </View>
       </View>
 
       <FlatList
         data={visible}
         keyExtractor={(p) => p._id}
-        contentContainerClassName="gap-3 px-6"
+        contentContainerClassName="gap-2.5 px-4 pt-3"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingBottom: tabPadding + (count > 0 ? panelHeight : 0) + 12,
         }}
-
         ListEmptyComponent={
           products === undefined ? (
-            <Text className="py-16 text-center font-poppins text-slate-500">
-              Loading...
-            </Text>
+            <ActivityIndicator
+              color="#16A34A"
+              style={{ paddingVertical: 64 }}
+            />
           ) : (
             <View className="items-center gap-3 py-16">
-              <Text className="font-poppins text-slate-500">
+              <Text className="font-poppins text-[14px] text-[#8E8E93]">
                 No items found
               </Text>
               {__DEV__ && products.length === 0 && (
                 <Pressable
                   onPress={() => seed()}
                   accessibilityRole="button"
-                  className="min-h-[44px] justify-center rounded-lg bg-green-700 px-4 active:opacity-70"
+                  className="min-h-[44px] justify-center rounded-[12px] bg-[#16A34A] px-4 active:opacity-80"
                 >
-                  <Text className="text-[13px] font-poppins-semibold text-white">
+                  <Text className="font-poppins-semibold text-[13px] text-white">
                     Add sample products
                   </Text>
                 </Pressable>
@@ -128,36 +159,46 @@ export default function Pabakal() {
             unit: item.unit,
           };
           return (
-            <View className="min-h-50 flex-row items-center gap-3 rounded-3xl border border-slate-100 bg-white px-4 py-3">
+            <View className="flex-row items-center gap-3 rounded-[16px] bg-white px-3.5 py-3">
               <View className="flex-1">
-                <Text className="text-sm font-poppins-semibold text-slate-900">
+                <Text className="font-poppins-semibold text-[14px] text-[#1C1C1E]">
                   {item.name}
                 </Text>
-                <Text className="text-xs font-poppins-semibold text-green-700">
+                <Text
+                  className="font-poppins-semibold text-[13px] text-[#16A34A]"
+                  style={{ fontVariant: ["tabular-nums"] }}
+                >
                   {item.soldByWeight ? "~" : ""}₱{item.price}
-                  <Text className="font-poppins-bold text-slate-500">
+                  <Text className="font-poppins text-[12px] text-[#8E8E93]">
                     /{item.unit}
                   </Text>
                 </Text>
               </View>
 
               {!item.inStock ? (
-                <Text className="text-sm font-poppins text-red-700">
-                  Out of stock
-                </Text>
+                <View className="rounded-full bg-[#FF3B30]/10 px-2.5 py-1">
+                  <Text className="font-poppins-semibold text-[11px] text-[#FF3B30]">
+                    Out of stock
+                  </Text>
+                </View>
               ) : (
-                <View className="flex-row items-center rounded-full bg-slate-100 p-[3px]">
+                <View className="flex-row items-center rounded-full bg-[#F2F2F7] p-[3px]">
                   <Pressable
                     onPress={() => remove(item._id)}
                     disabled={qty === 0}
                     hitSlop={{ top: 9, bottom: 9, left: 9, right: 4 }}
                     accessibilityRole="button"
                     accessibilityLabel={`Remove one ${item.name}`}
-                    className="h-[26px] w-[26px] items-center justify-center rounded-full bg-white active:opacity-60"
+                    className={`h-7 w-7 items-center justify-center rounded-full bg-white active:opacity-60 ${
+                      qty === 0 ? "opacity-40" : ""
+                    }`}
                   >
-                    <Ionicons name="remove" size={14} color="#0f172a" />
+                    <Ionicons name="remove" size={14} color="#1C1C1E" />
                   </Pressable>
-                  <Text className="min-w-[28px] text-center text-[14px] font-poppins-semibold text-slate-900">
+                  <Text
+                    className="min-w-[26px] text-center font-poppins-semibold text-[14px] text-[#1C1C1E]"
+                    style={{ fontVariant: ["tabular-nums"] }}
+                  >
                     {qty}
                   </Text>
                   <Pressable
@@ -165,9 +206,9 @@ export default function Pabakal() {
                     hitSlop={{ top: 9, bottom: 9, left: 4, right: 9 }}
                     accessibilityRole="button"
                     accessibilityLabel={`Add one ${item.name}`}
-                    className="h-[26px] w-[26px] items-center justify-center rounded-full bg-green-700 active:opacity-60"
+                    className="h-7 w-7 items-center justify-center rounded-full bg-[#16A34A] active:opacity-70"
                   >
-                    <Ionicons name="add" size={14} color="white" />
+                    <Ionicons name="add" size={14} color="#FFFFFF" />
                   </Pressable>
                 </View>
               )}
@@ -176,33 +217,56 @@ export default function Pabakal() {
         }}
       />
 
+      {/* Floating Cart & Budget Cap Sheet */}
       {count > 0 && (
         <View
           onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}
-          className="absolute left-4 right-4 rounded-3xl border border-slate-200 bg-white p-4"
-          style={{ bottom: tabPadding - 4 }}
+          className="absolute left-4 right-4 rounded-[22px] border border-black/[0.06] bg-white p-3.5"
+          style={{
+            bottom: tabPadding - 4,
+            shadowColor: "#000",
+            shadowOpacity: 0.08,
+            shadowRadius: 14,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: 6,
+          }}
         >
           <Pressable
             onPress={() => setShowBudget((v) => !v)}
             accessibilityRole="button"
             accessibilityState={{ expanded: showBudget }}
-            className="min-h-[44px] flex-row items-center justify-between"
+            className="min-h-[40px] flex-row items-center justify-between px-0.5"
           >
-            <Text className="text-[15px] font-poppins-semibold text-slate-900">
+            <Text
+              className="font-poppins-semibold text-[14px] text-[#1C1C1E]"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
               {count} item{count > 1 ? "s" : ""} • ₱{subtotal.toFixed(2)}
             </Text>
-            <Text
-              className={`text-[15px] font-poppins-bold ${
-                subtotal > budget ? "text-red-700" : "text-green-700"
+            <View
+              className={`flex-row items-center gap-1 rounded-full px-2.5 py-1 ${
+                overBudget ? "bg-[#FF3B30]/10" : "bg-[#16A34A]/10"
               }`}
             >
-              Cap ₱{budget} {showBudget ? "▾" : "▴"}
-            </Text>
+              <Text
+                className={`font-poppins-semibold text-[12px] ${
+                  overBudget ? "text-[#FF3B30]" : "text-[#16A34A]"
+                }`}
+                style={{ fontVariant: ["tabular-nums"] }}
+              >
+                Cap ₱{budget}
+              </Text>
+              <Ionicons
+                name={showBudget ? "chevron-down" : "chevron-up"}
+                size={13}
+                color={overBudget ? "#FF3B30" : "#16A34A"}
+              />
+            </View>
           </Pressable>
 
           {showBudget && (
             <View
-              className="h-[44px] justify-center"
+              className="h-[40px] justify-center"
               onLayout={(e) => {
                 e.stopPropagation();
                 setTrackWidth(e.nativeEvent.layout.width);
@@ -215,14 +279,26 @@ export default function Pabakal() {
             >
               <View
                 pointerEvents="none"
-                className="h-[7px] rounded-full bg-slate-200"
-              />
+                className="h-[5px] overflow-hidden rounded-full bg-[#E5E5EA]"
+              >
+                <View
+                  className={`h-full rounded-full ${
+                    overBudget ? "bg-[#FF3B30]" : "bg-[#16A34A]"
+                  }`}
+                  style={{ width: `${percent}%` }}
+                />
+              </View>
               <View
                 pointerEvents="none"
-                className="absolute h-[30px] w-[30px] rounded-full border-[3px] border-green-700 bg-white"
+                className="absolute h-[26px] w-[26px] rounded-full bg-white"
                 style={{
                   left: `${percent}%`,
-                  marginLeft: -(percent / 100) * 30,
+                  marginLeft: -(percent / 100) * 26,
+                  shadowColor: "#000",
+                  shadowOpacity: 0.2,
+                  shadowRadius: 4,
+                  shadowOffset: { width: 0, height: 2 },
+                  elevation: 3,
                 }}
               />
             </View>
@@ -236,35 +312,14 @@ export default function Pabakal() {
               })
             }
             accessibilityRole="button"
-            className="mt-2 min-h-[52px] items-center justify-center rounded-full bg-green-700 active:opacity-70"
+            className="mt-2 min-h-[48px] items-center justify-center rounded-[14px] bg-[#16A34A] active:opacity-85"
           >
-            <Text className="text-[16px] font-poppins-semibold text-white">
+            <Text className="font-poppins-semibold text-[15px] text-white">
               Place Pabakal Order
             </Text>
           </Pressable>
         </View>
       )}
-
-      {/* cart bar */}
-      {/* {count > 0 && (
-        <View
-          className="absolute left-6 right-6 flex-row items-center justify-between rounded-2xl bg-[#14633c] px-4 py-2.5"
-          style={{ bottom: tabPadding - 4 }}
-        >
-          <Text className="text-[15px] font-poppins-semibold text-white">
-            {count} item{count > 1 ? "s" : ""} • ₱{subtotal.toFixed(2)}
-          </Text>
-          <Pressable
-            onPress={() => router.push("/checkout")}
-            accessibilityRole="button"
-            className="min-h-[44px] justify-center rounded-xl bg-[#8CE052] px-4 active:opacity-70"
-          >
-            <Text className="text-[15px] font-poppins-bold text-green-900">
-              View Cart
-            </Text>
-          </Pressable>
-        </View>
-      )} */}
     </View>
   );
 }
