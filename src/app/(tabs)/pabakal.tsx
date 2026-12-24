@@ -189,27 +189,74 @@ export default function Pabakal() {
                 </View>
               )}
               <View className="flex-1">
-                <Text className="text-sm font-poppins-semibold text-slate-900">
+                <Text className="text-[15px] font-poppins-semibold text-slate-900">
                   {item.name}
                 </Text>
-                <Text className="text-sm font-poppins-bold text-green-800">
+                <Text className="text-[15px] font-poppins-bold text-green-800">
                   {item.soldByWeight ? "~" : ""}₱{item.price.toFixed(2)}
-                  <Text className="text-xs font-poppins text-slate-500">
+                  <Text className="text-[13px] font-poppins text-slate-600">
                     {" "}
                     / {item.unit}
                   </Text>
                 </Text>
                 {!!item.discountPercent && (
-                  <Text className="self-start rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-poppins-semibold text-orange-500">
-                    -{item.discountPercent}% off
+                  <Text className="self-start rounded bg-orange-50 px-1.5 py-0.5 text-[12px] font-poppins-semibold text-orange-700">
+                    {item.discountPercent}% off
                   </Text>
                 )}
                 {item.soldByWeight && (
-                  <Text className="text-[10px] font-poppins text-slate-400">
+                  <Text className="text-[12px] font-poppins text-slate-500">
                     Estimate, final price per receipt
                   </Text>
                 )}
               </View>
+
+              {!item.inStock ? (
+                <Text className="text-[13px] font-poppins text-red-700">
+                  Out of stock
+                </Text>
+              ) : qty === 0 ? (
+                <Pressable
+                  onPress={() => add(line)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Add ${item.name}`}
+                  className="min-h-[44px] justify-center rounded-full border border-green-800 px-4 active:opacity-60"
+                >
+                  <Text className="text-[15px] font-poppins-semibold text-green-800">
+                    Add
+                  </Text>
+                </Pressable>
+              ) : (
+                <View className="flex-row items-center">
+                  <Pressable
+                    onPress={() => remove(item._id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove one ${item.name}`}
+                    className="h-[44px] w-[44px] items-center justify-center active:opacity-60"
+                  >
+                    <View className="h-[32px] w-[32px] items-center justify-center rounded-full bg-slate-100">
+                      <Ionicons
+                        name={qty === 1 ? "trash-outline" : "remove"}
+                        size={18}
+                        color="#334155"
+                      />
+                    </View>
+                  </Pressable>
+                  <Text className="min-w-[20px] text-center text-[15px] font-poppins-semibold">
+                    {qty}
+                  </Text>
+                  <Pressable
+                    onPress={() => add(line)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Add one more ${item.name}`}
+                    className="h-[44px] w-[44px] items-center justify-center active:opacity-60"
+                  >
+                    <View className="h-[32px] w-[32px] items-center justify-center rounded-full bg-green-800">
+                      <Ionicons name="add" size={18} color="white" />
+                    </View>
+                  </Pressable>
+                </View>
+              )}
 
               {!item.inStock ? (
                 <Text className="text-xs font-poppins text-red-500">
