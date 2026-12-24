@@ -1688,33 +1688,32 @@ export default function Hatud() {
                         className="flex-1 flex-row items-center gap-3 py-3.5"
                       >
                         <View className="h-3 w-3 rounded-full bg-rose-500" />
-                        {active === "destination" && !destination ? (
-                          <TextInput
-                            value={query}
-                            onChangeText={setQuery}
-                            placeholder="Where to?"
-                            placeholderTextColor="#64748B"
-                            returnKeyType="search"
-                            autoCorrect={false}
-                            accessibilityLabel="Search destination"
-                            className="flex-1 p-0 font-poppins-medium text-slate-900"
-                          />
-                        ) : (
-                          <Text
-                            numberOfLines={1}
-                            className={`flex-1 font-poppins ${
-                              destination ? "text-slate-800" : "text-slate-500"
-                            } ${
-                              active === "destination"
-                                ? "font-poppins-medium"
-                                : ""
-                            }`}
-                          >
-                            {destination
-                              ? (destinationName ?? "Destination pinned")
-                              : "Where to?"}
+                        <View className="flex-1">
+                          <Text className="text-[10px] font-poppins-bold text-slate-400">
+                            DROP-OFF
                           </Text>
-                        )}
+                          {active === "destination" && !destination ? (
+                            <TextInput
+                              value={query}
+                              onChangeText={setQuery}
+                              placeholder="Where to?"
+                              placeholderTextColor="#64748B"
+                              returnKeyType="search"
+                              autoCorrect={false}
+                              accessibilityLabel="Search destination"
+                              className="p-0 font-poppins-medium text-slate-900"
+                            />
+                          ) : (
+                            <Text
+                              numberOfLines={1}
+                              className="font-poppins-medium text-slate-900"
+                            >
+                              {destination
+                                ? (destinationName ?? "Destination pinned")
+                                : "Where to?"}
+                            </Text>
+                          )}
+                        </View>
                         {destination && (
                           <Pressable
                             hitSlop={14}
