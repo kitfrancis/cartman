@@ -1620,31 +1620,34 @@ export default function Hatud() {
                         className="flex-1 flex-row items-center gap-3 py-3.5"
                       >
                         <View className="h-3 w-3 rounded-full bg-green-500" />
-                        {active === "pickup" && !pickup && !locating ? (
-                          <TextInput
-                            value={query}
-                            onChangeText={setQuery}
-                            placeholder="Search pickup point"
-                            placeholderTextColor="#64748B"
-                            returnKeyType="search"
-                            autoCorrect={false}
-                            accessibilityLabel="Search pickup point"
-                            className="flex-1 p-0 font-poppins-medium text-slate-900"
-                          />
-                        ) : (
-                          <Text
-                            numberOfLines={1}
-                            className={`flex-1 font-poppins-bold ${
-                              pickup ? "text-slate-800" : "text-slate-400"
-                            } ${active === "pickup" ? "font-poppins-medium" : ""}`}
-                          >
-                            {pickup
-                              ? (pickupName ?? "Pickup pinned")
-                              : locating
-                                ? "Getting current location..."
-                                : "Enter pickup point"}
+                        <View className="flex-1">
+                          <Text className="text-[10px] font-poppins-bold text-slate-400">
+                            PICKUP
                           </Text>
-                        )}
+                          {active === "pickup" && !pickup && !locating ? (
+                            <TextInput
+                              value={query}
+                              onChangeText={setQuery}
+                              placeholder="Search pickup point"
+                              placeholderTextColor="#64748B"
+                              returnKeyType="search"
+                              autoCorrect={false}
+                              accessibilityLabel="Search pickup point"
+                              className="p-0 font-poppins-medium text-slate-900"
+                            />
+                          ) : (
+                            <Text
+                              numberOfLines={1}
+                              className="font-poppins-medium text-slate-900"
+                            >
+                              {pickup
+                                ? (pickupName ?? "Pickup pinned")
+                                : locating
+                                  ? "Getting current location..."
+                                  : "Enter pickup point"}
+                            </Text>
+                          )}
+                        </View>
                         {pickup && (
                           <Pressable
                             hitSlop={14}
