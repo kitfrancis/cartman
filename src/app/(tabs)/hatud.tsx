@@ -1828,7 +1828,7 @@ export default function Hatud() {
                   )}
                 </View>
               )}
-              ,
+
               {placesError && (
                 <Text className="mt-2 text-xs text-rose-600">
                   {placesError}
