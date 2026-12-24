@@ -16,7 +16,6 @@ import {
   ArrowLeft,
   ArrowUpDown,
   Ban,
-  Bell,
   Bike,
   Bookmark,
   Calendar,
@@ -33,7 +32,6 @@ import {
   MapPin,
   MapPinOff,
   MessageCircle,
-  Moon,
   Navigation,
   Phone,
   Plus,
@@ -41,7 +39,7 @@ import {
   ShieldCheck,
   UserRound,
   X,
-  Zap,
+  Zap
 } from "lucide-react-native";
 
 import {
@@ -1358,16 +1356,6 @@ export default function Hatud() {
           <Text className="font-poppins text-[13px] text-slate-500">
             Sibalom • Ride-hailing
           </Text>
-        </View>
-        <View className="flex-row gap-2">
-          {[Bell, Moon].map((Icon, i) => (
-            <View
-              key={i}
-              className="h-11 w-11 items-center justify-center rounded-full bg-[#E5E5EA]"
-            >
-              <Icon size={20} color="#1C1C1E" />
-            </View>
-          ))}
         </View>
       </View>
 
