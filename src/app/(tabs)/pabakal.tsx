@@ -111,16 +111,16 @@ export default function Pabakal() {
               <Pressable
                 key={c}
                 onPress={() => setCategory(c)}
-                className={`rounded-full border px-4 py-1.5 ${
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                className={`min-h-[44px] justify-center rounded-full border px-4 active:opacity-70 ${
                   active
                     ? "border-green-800 bg-green-800"
                     : "border-slate-200 bg-white"
                 }`}
               >
                 <Text
-                  className={`text-xs font-poppins-semibold ${
-                    active ? "text-white" : "text-slate-600"
-                  }`}
+                  className={`text-[13px] font-poppins-semibold ${active ? "text-white" : "text-slate-700"}`}
                 >
                   {c}
                 </Text>
