@@ -3,19 +3,21 @@ import { useCart } from "@/store/cart";
 import { useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   FlatList,
   Image,
   Modal,
   Pressable,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
 import Animated, {
-  FadeInDown,
+  Easing,
   interpolate,
   runOnJS,
   useAnimatedStyle,
@@ -35,7 +37,6 @@ export default function Navbar({
   const { isSignedIn, user } = useUser();
   const router = useRouter();
 
-  // avatar + display name
   const displayName =
     user?.firstName ??
     user?.primaryEmailAddress?.emailAddress?.split("@")[0] ??
@@ -48,23 +49,37 @@ export default function Navbar({
   );
   const hasUnread = (unreadCount ?? 0) > 0;
 
-  // barangay picker
   const [visible, setVisible] = useState(false);
+  const [search, setSearch] = useState("");
   const selected = useCart((s) => s.barangay);
   const setSelected = useCart((s) => s.setBarangay);
 
-  // 0 = closed, 1 = open
+  const filteredBarangays = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return BARANGAYS;
+    return BARANGAYS.filter((b) => b.name.toLowerCase().includes(q));
+  }, [search]);
+
   const progress = useSharedValue(0);
 
   const openSheet = () => {
+    Haptics.selectionAsync();
+    setSearch("");
     setVisible(true);
-    progress.value = withTiming(1, { duration: 300 });
+    progress.value = withTiming(1, {
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
+    });
   };
 
   const closeSheet = () => {
-    progress.value = withTiming(0, { duration: 250 }, (finished) => {
-      if (finished) runOnJS(setVisible)(false);
-    });
+    progress.value = withTiming(
+      0,
+      { duration: 220, easing: Easing.in(Easing.cubic) },
+      (finished) => {
+        if (finished) runOnJS(setVisible)(false);
+      },
+    );
   };
 
   const backdropStyle = useAnimatedStyle(() => ({
@@ -85,28 +100,34 @@ export default function Navbar({
 
   return (
     <View
-      className={`w-full gap-3 bg-white px-4 pt-3 ${
-        showBarangayPicker ? "pb-4" : "pb-2"
+      className={`w-full gap-2.5 bg-white/95 px-4 pt-2.5 ${
+        showBarangayPicker ? "pb-3" : "pb-2.5"
       }`}
+      style={{
+        borderBottomWidth: 0.5,
+        borderBottomColor: "rgba(60, 60, 67, 0.14)",
+      }}
     >
-      {/* header row */}
+      {/* Navigation Header Row */}
       <View className="flex-row items-center justify-between">
-        <View className="flex-row gap-2 items-center">
+        <View className="flex-row items-center gap-2.5">
           <Image
             source={require("@/assets/images/cartman.jpg")}
-            className="w-10 h-10 rounded-full"
+            className="h-9 w-9 rounded-[11px] bg-[#F2F2F7]"
           />
-          <View className="flex-row items-center gap-1.5">
-            <Text className="text-lg text-slate-900 font-poppins-bold">
+          <View>
+            <Text className="font-poppins-bold text-[16px] leading-[20px] text-[#1C1C1E]">
               Cartman
             </Text>
-            <View className="h-1.5 w-1.5 rounded-full bg-[#0B875B]" />
-            <Text
-              numberOfLines={1}
-              className="text-xs font-poppins-medium text-slate-500"
-            >
-              San Jose, Antique
-            </Text>
+            <View className="flex-row items-center gap-1">
+              <View className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" />
+              <Text
+                numberOfLines={1}
+                className="font-poppins-medium text-[11px] text-[#8E8E93]"
+              >
+                San Jose, Antique
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -116,21 +137,25 @@ export default function Navbar({
               accessibilityRole="button"
               accessibilityLabel="Notifications"
               onPress={() => router.push("/notification")}
-              className="h-10 w-10 items-center justify-center rounded-full bg-slate-100 active:opacity-80"
+              className="h-9 w-9 items-center justify-center rounded-full bg-[#F2F2F7] active:opacity-75"
             >
               <Ionicons
                 name="notifications-outline"
-                size={22}
-                color="#334155"
+                size={20}
+                color="#1C1C1E"
               />
               {hasUnread && (
-                <View className="absolute right-1 top-1 h-4 min-w-4 items-center justify-center rounded-full bg-[#0B875B] px-1">
-                  <Text className="text-[9px] leading-[11px] font-poppins-semibold text-white">
+                <View className="absolute -right-0.5 -top-0.5 h-[17px] min-w-[17px] items-center justify-center rounded-full border-[1.5px] border-white bg-[#FF3B30] px-1">
+                  <Text
+                    className="font-poppins-bold text-[9px] leading-[11px] text-white"
+                    style={{ fontVariant: ["tabular-nums"] }}
+                  >
                     {(unreadCount ?? 0) > 9 ? "9+" : unreadCount}
                   </Text>
                 </View>
               )}
             </Pressable>
+
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Open account"
@@ -140,11 +165,15 @@ export default function Navbar({
               {user?.imageUrl ? (
                 <Image
                   source={{ uri: user.imageUrl }}
-                  className="h-10 w-10 rounded-full border-2 border-[#0F9D6B] bg-slate-300"
+                  className="h-9 w-9 rounded-full bg-[#F2F2F7]"
+                  style={{
+                    borderWidth: 1.5,
+                    borderColor: "#16A34A",
+                  }}
                 />
               ) : (
-                <View className="h-10 w-10 items-center justify-center rounded-full border-2 border-[#0F9D6B] bg-[#0F9D6B]">
-                  <Text className="text-sm font-poppins-bold text-slate-100">
+                <View className="h-9 w-9 items-center justify-center rounded-full bg-[#16A34A]">
+                  <Text className="font-poppins-semibold text-[14px] text-white">
                     {initial}
                   </Text>
                 </View>
@@ -155,11 +184,11 @@ export default function Navbar({
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/sign-in")}
-            className="flex-row items-center gap-1 px-4 py-2 rounded-lg active:opacity-80"
+            className="flex-row items-center gap-1.5 rounded-full bg-[#16A34A]/10 px-3.5 py-2 active:opacity-75"
           >
-            <Ionicons name="log-in-outline" size={22} color="#0B875B" />
-            <Text className="text-sm font-poppins-semibold text-[#0B875B]">
-              Login/Sign up
+            <Ionicons name="person-outline" size={15} color="#16A34A" />
+            <Text className="font-poppins-semibold text-[13px] text-[#16A34A]">
+              Sign In
             </Text>
           </Pressable>
         )}
@@ -167,32 +196,37 @@ export default function Navbar({
 
       {showBarangayPicker && (
         <>
-          {/* deliver to */}
+          {/* Delivery Barangay Pill */}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Select delivery barangay"
             onPress={openSheet}
-            className="flex-row items-center gap-3 rounded-xl border border-[#BCE8D3] bg-[#E8F7EF] px-3 py-2 active:opacity-80"
+            className="flex-row items-center gap-2.5 rounded-[14px] bg-[#F2F2F7] px-3 py-2 active:opacity-75"
           >
-            <View className="h-7 w-7 items-center justify-center rounded-full bg-[#0F9D6B]">
-              <Ionicons name="location-sharp" size={16} color="#FFFFFF" />
+            <View className="h-7 w-7 items-center justify-center rounded-full bg-[#16A34A]">
+              <Ionicons name="location-sharp" size={14} color="#FFFFFF" />
             </View>
 
             <View className="flex-1">
               <Text
                 numberOfLines={1}
-                className="text-sm font-poppins-semibold text-slate-900"
+                className="font-poppins-semibold text-[13px] text-[#1C1C1E]"
+                style={{ fontVariant: ["tabular-nums"] }}
               >
-                {selected.name} • ₱{selected.fee} • {selected.eta}m
+                {selected.name}
+                <Text className="font-poppins text-[#8E8E93]">
+                  {" "}
+                  · ₱{selected.fee} · {selected.eta} min
+                </Text>
               </Text>
             </View>
 
             <Animated.View style={chevronStyle}>
-              <Ionicons name="chevron-down" size={18} color="#0F9D6B" />
+              <Ionicons name="chevron-down" size={16} color="#8E8E93" />
             </Animated.View>
           </Pressable>
 
-          {/* barangay picker */}
+          {/* iOS Barangay Sheet */}
           <Modal
             visible={visible}
             transparent
@@ -202,75 +236,147 @@ export default function Navbar({
             onRequestClose={closeSheet}
           >
             <View className="flex-1 justify-end">
-              {/* backdrop (fades) */}
               <Animated.View
                 style={backdropStyle}
-                className="absolute inset-0 bg-black/60"
+                className="absolute inset-0 bg-black/45"
               >
                 <Pressable className="flex-1" onPress={closeSheet} />
               </Animated.View>
 
-              {/* sheet (slides) */}
               <Animated.View
                 style={sheetStyle}
-                className="max-h-[80%] rounded-t-3xl bg-white px-5 pt-5"
+                className="max-h-[82%] rounded-t-[26px] bg-[#F2F2F7] pt-2.5"
               >
-                <View className="flex-row items-start justify-between mb-4">
+                {/* Grabber Handle */}
+                <View className="mb-3 items-center">
+                  <View className="h-1 w-9 rounded-full bg-[#D1D1D6]" />
+                </View>
+
+                {/* Sheet Header */}
+                <View className="flex-row items-center justify-between px-5 pb-3">
                   <View>
-                    <Text className="text-xs font-poppins-semibold text-green-800 uppercase">
+                    <Text className="font-poppins-semibold text-[11px] uppercase tracking-wider text-[#16A34A]">
                       San Jose de Buenavista
                     </Text>
-                    <Text className="text-xl font-poppins-bold text-slate-900">
-                      Select Delivery Barangay
+                    <Text className="font-poppins-bold text-[19px] text-[#1C1C1E]">
+                      Delivery Barangay
                     </Text>
                   </View>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Close"
                     onPress={closeSheet}
-                    className="h-10 w-10 items-center justify-center rounded-full bg-slate-100 active:opacity-80"
+                    className="h-8 w-8 items-center justify-center rounded-full bg-[#E5E5EA] active:opacity-75"
                   >
-                    <Ionicons name="close" size={22} color="#334155" />
+                    <Ionicons name="close" size={18} color="#636366" />
                   </Pressable>
                 </View>
 
+                {/* Search Field */}
+                <View className="px-4 pb-3">
+                  <View className="flex-row items-center gap-2 rounded-[12px] bg-[#E5E5EA]/80 px-3 py-2.5">
+                    <Ionicons name="search" size={16} color="#8E8E93" />
+                    <TextInput
+                      value={search}
+                      onChangeText={setSearch}
+                      placeholder="Search barangay..."
+                      placeholderTextColor="#8E8E93"
+                      className="flex-1 font-poppins text-[14px] text-[#1C1C1E]"
+                      returnKeyType="search"
+                    />
+                    {search.length > 0 && (
+                      <Pressable
+                        onPress={() => setSearch("")}
+                        hitSlop={8}
+                        className="active:opacity-70"
+                      >
+                        <Ionicons
+                          name="close-circle"
+                          size={16}
+                          color="#8E8E93"
+                        />
+                      </Pressable>
+                    )}
+                  </View>
+                </View>
+
+                {/* Grouped Barangay List */}
                 <FlatList
-                  data={BARANGAYS}
+                  data={filteredBarangays}
                   keyExtractor={(item) => item.name}
-                  contentContainerClassName="gap-3"
-                  contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={{
+                    paddingHorizontal: 16,
+                    paddingBottom: Math.max(insets.bottom, 16) + 8,
+                  }}
+                  ListEmptyComponent={
+                    <View className="items-center py-10">
+                      <Text className="font-poppins-medium text-[13px] text-[#8E8E93]">
+                        No barangay matching &ldquo;{search}&rdquo;
+                      </Text>
+                    </View>
+                  }
                   renderItem={({ item, index }) => {
                     const active = item.name === selected.name;
+                    const isFirst = index === 0;
+                    const isLast = index === filteredBarangays.length - 1;
+
                     return (
-                      <Animated.View
-                        entering={FadeInDown.delay(150 + index * 60).duration(
-                          300,
-                        )}
+                      <Pressable
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setSelected(item);
+                          closeSheet();
+                        }}
+                        className={`flex-row items-center justify-between px-4 py-3.5 active:bg-[#E5E5EA]/60 ${
+                          active ? "bg-[#16A34A]/[0.06]" : "bg-white"
+                        } ${isFirst ? "rounded-t-[18px]" : ""} ${
+                          isLast ? "rounded-b-[18px]" : ""
+                        }`}
+                        style={
+                          isLast
+                            ? undefined
+                            : {
+                                borderBottomWidth: 0.5,
+                                borderBottomColor: "rgba(60, 60, 67, 0.12)",
+                              }
+                        }
                       >
-                        <Pressable
-                          onPress={() => {
-                            setSelected(item);
-                            closeSheet();
-                          }}
-                          className={`flex-row items-center justify-between rounded-2xl border px-4 py-3 active:opacity-80 ${
-                            active
-                              ? "border-green-800 bg-green-50"
-                              : "border-slate-200 bg-white"
-                          }`}
-                        >
-                          <View className="flex-1 pr-3">
-                            <Text className="text-sm font-poppins-semibold text-slate-900">
-                              {item.name}, San Jose
-                            </Text>
-                            <Text className="text-xs font-poppins text-slate-500">
-                              Estimated arrival: {item.eta} min
-                            </Text>
-                          </View>
-                          <Text className="text-sm font-poppins-bold text-green-800">
-                            ₱{item.fee} fee
+                        <View className="flex-1 pr-3">
+                          <Text
+                            className={`text-[14px] ${
+                              active
+                                ? "font-poppins-semibold text-[#16A34A]"
+                                : "font-poppins-medium text-[#1C1C1E]"
+                            }`}
+                          >
+                            {item.name}
                           </Text>
-                        </Pressable>
-                      </Animated.View>
+                          <Text
+                            className="font-poppins text-[12px] text-[#8E8E93]"
+                            style={{ fontVariant: ["tabular-nums"] }}
+                          >
+                            Est. {item.eta} min · San Jose
+                          </Text>
+                        </View>
+
+                        <View className="flex-row items-center gap-2.5">
+                          <Text
+                            className="font-poppins-semibold text-[13px] text-[#1C1C1E]"
+                            style={{ fontVariant: ["tabular-nums"] }}
+                          >
+                            ₱{item.fee}
+                          </Text>
+                          {active && (
+                            <Ionicons
+                              name="checkmark-circle"
+                              size={19}
+                              color="#16A34A"
+                            />
+                          )}
+                        </View>
+                      </Pressable>
                     );
                   }}
                 />
