@@ -56,7 +56,7 @@ export default function Pabakal() {
           </Text>
           {fee !== undefined && ` (₱${fee})`}
         </Text>
-        <View className="mt-5 min-h-[56px] flex-row items-center gap-3 rounded-2xl border border-slate-100 bg-white px-5">
+        <View className="mt-5 min-h-10 flex-row items-center gap-3 rounded-2xl border border-slate-100 bg-white px-5">
           <Ionicons name="search-outline" size={20} color="#64748b" />
           <TextInput
             value={search}
@@ -65,7 +65,7 @@ export default function Pabakal() {
             placeholderTextColor="#94a3b8"
             returnKeyType="search"
             accessibilityLabel="Search groceries"
-            className="flex-1 text-[16px] font-poppins text-slate-900"
+            className="flex-1 text-base font-poppins text-slate-900"
           />
         </View>
       </View>
