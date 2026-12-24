@@ -1,17 +1,16 @@
 import { useCart } from "@/store/cart";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
-import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
-
-import { useTabBarPadding } from "@/hooks/use-tab-bar-padding";
+import { useFocusEffect, useRouter } from "expo-router";
+import { setStatusBarStyle } from "expo-status-bar";
+import { useCallback, useMemo, useState } from "react";
 import {
   FlatList,
   Image,
   Pressable,
   ScrollView,
   Text,
-  View,
+  View
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../convex/_generated/api";
@@ -30,6 +29,13 @@ export default function Pabakal() {
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
   const tabPadding = useTabBarPadding();
+
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle("light");
+      return () => setStatusBarStyle("dark");
+    }, []),
+  );
 
   const categories = useMemo(
     () => [
