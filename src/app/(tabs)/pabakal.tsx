@@ -13,7 +13,7 @@ export default function Pabakal() {
   const insets = useSafeAreaInsets();
   const tabPadding = useTabBarPadding();
   const products = useQuery(api.product.list, {});
-  const seed = useMutation(api.product.seed);
+  const seed = useMutation(api.product.seedDeals);
 
   const lines = useCart((s) => s.lines);
   const barangay = useCart((s) => s.barangay);
