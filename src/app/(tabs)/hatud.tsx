@@ -2014,7 +2014,15 @@ export default function Hatud() {
                           </View>
                           <View className="flex-1">
                             <Text className="font-poppins-semibold text-slate-900">
-                              {RATES[v].label}
+                              <Text className="font-poppins-semibold text-slate-900">
+                                {RATES[v].label}
+                                {v === "tricycle" && (
+                                  <Text className="text-[10px] text-amber-600">
+                                    {" "}
+                                    POPULAR
+                                  </Text>
+                                )}
+                              </Text>
                             </Text>
                             <Text className="text-xs font-poppins text-slate-500">
                               {RATES[v].desc}
