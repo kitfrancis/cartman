@@ -45,7 +45,7 @@ export default function Pabakal() {
       <View className="px-6 pb-4" style={{ paddingTop: insets.top + 8 }}>
         <Text
           accessibilityRole="header"
-          className="text-[32px] font-poppins-bold text-slate-900"
+          className="text-2xl font-poppins-bold text-slate-900"
         >
           Pabakal
         </Text>
