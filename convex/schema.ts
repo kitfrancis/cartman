@@ -56,7 +56,10 @@ export default defineSchema({
     ),
     riderId: v.optional(v.string()),
     createdAt: v.number(),
-  }).index("by_user", ["userId"]),
+  })
+    .index("by_user", ["userId"])
+    .index("by_status", ["status"])
+    .index("by_rider", ["riderId"]),
 
   products: defineTable({
     name: v.string(),
