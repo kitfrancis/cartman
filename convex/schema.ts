@@ -68,4 +68,19 @@ export default defineSchema({
     inStock: v.boolean(),
     imageUrl: v.optional(v.string()),
   }).index("by_category", ["category"]),
+
+  riderApplications: defineTable({
+    userId: v.string(),
+    fullName: v.string(),
+    service: v.string(),
+    vehicleType: v.string(),
+    plate: v.string(),
+    clearanceType: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("approved"),
+      v.literal("rejected"),
+    ),
+    createdAt: v.number(),
+  }).index("by_user", ["userId"]),
 });
