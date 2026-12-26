@@ -118,6 +118,7 @@ export const cancel = mutation({
     }
 
     if (
+      ride.riderId &&
       ride.mode === "later" &&
       ride.scheduledAt &&
       ride.scheduledAt - Date.now() < CANCEL_BEFORE_MS
@@ -135,38 +136,93 @@ export const cancel = mutation({
 });
 
 // Rider-side: accept a searching/scheduled ride
+export const available = query({
+  args: {},
+  handler: async (ctx) => {
+    const { userId } = await requireRider(ctx);
+    const searching = await ctx.db
+      .query("hatudRides")
+      .withIndex("by_status", (q) => q.eq("status", "searching"))
+      .take(20);
+    const scheduled = await ctx.db
+      .query("hatudRides")
+      .withIndex("by_status", (q) => q.eq("status", "scheduled"))
+      .take(20);
+    return [...searching, ...scheduled].filter((r) => r.userId !== userId);
+  },
+});
+
+export const myJobs = query({
+  args: {},
+  handler: async (ctx) => {
+    const { userId } = await requireRider(ctx);
+    const rides = await ctx.db
+      .query("hatudRides")
+      .withIndex("by_rider", (q) => q.eq("riderId", userId))
+      .order("desc")
+      .take(20);
+    return rides.filter(
+      (r) => r.status !== "completed" && r.status !== "cancelled",
+    );
+  },
+});
+
 export const accept = mutation({
   args: {
     rideId: v.id("hatudRides"),
-    riderName: v.string(),
     riderPhone: v.string(),
-    riderVehicle: v.string(),
-    riderPlate: v.string(),
     riderLocation: v.optional(v.object({ lng: v.number(), lat: v.number() })),
   },
-  handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated.");
+  handler: async (ctx, { rideId, riderPhone, riderLocation }) => {
+    const { userId, rider } = await requireRider(ctx);
 
-    const ride = await ctx.db.get(args.rideId);
+    const ride = await ctx.db.get(rideId);
     if (!ride || (ride.status !== "searching" && ride.status !== "scheduled")) {
       throw new Error("Ride is no longer available.");
     }
+    if (ride.userId === userId) {
+      throw new Error("You can't accept your own ride.");
+    }
 
-    await ctx.db.patch(args.rideId, {
+    const jobs = await ctx.db
+      .query("hatudRides")
+      .withIndex("by_rider", (q) => q.eq("riderId", userId))
+      .collect();
+    const busy = jobs.some(
+      (r) =>
+        r.status === "arriving" ||
+        r.status === "in_progress" ||
+        (r.status === "accepted" && r.mode === "now"),
+    );
+    if (busy) throw new Error("Finish your current ride first.");
+
+    const now = Date.now();
+    await ctx.db.patch(rideId, {
       status: "accepted",
-      riderId: identity.subject,
-      riderName: args.riderName,
-      riderPhone: args.riderPhone,
-      riderVehicle: args.riderVehicle,
-      riderPlate: args.riderPlate,
-      riderLocation: args.riderLocation,
-      updatedAt: Date.now(),
+      riderId: userId,
+      riderName: rider.fullName,
+      riderPhone,
+      riderVehicle: rider.vehicleType,
+      riderPlate: rider.plate,
+      riderLocation,
+      updatedAt: now,
+    });
+    await ctx.db.insert("notifications", {
+      userId: ride.userId,
+      title: "Driver found",
+      body: `${rider.fullName} (${rider.plate}) accepted your ride.`,
+      read: false,
+      createdAt: now,
     });
   },
 });
 
-// Rider-side: stream live driver GPS & status updates
+const NEXT_STATUS = {
+  accepted: "arriving",
+  arriving: "in_progress",
+  in_progress: "completed",
+} as const;
+
 export const updateProgress = mutation({
   args: {
     rideId: v.id("hatudRides"),
@@ -180,12 +236,18 @@ export const updateProgress = mutation({
     riderLocation: v.optional(v.object({ lng: v.number(), lat: v.number() })),
   },
   handler: async (ctx, { rideId, status, riderLocation }) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated.");
+    const { userId } = await requireRider(ctx);
 
     const ride = await ctx.db.get(rideId);
-    if (!ride || ride.riderId !== identity.subject) {
+    if (!ride || ride.riderId !== userId) {
       throw new Error("Not authorized for this ride.");
+    }
+    if (ride.status === "completed" || ride.status === "cancelled") {
+      throw new Error("This ride has already ended.");
+    }
+    const next = NEXT_STATUS[ride.status as keyof typeof NEXT_STATUS];
+    if (status && status !== next) {
+      throw new Error(`Can't go from ${ride.status} to ${status}.`);
     }
 
     await ctx.db.patch(rideId, {
