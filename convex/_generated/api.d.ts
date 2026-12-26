@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as hatud from "../hatud.js";
 import type * as notification from "../notification.js";
 import type * as order from "../order.js";
 import type * as product from "../product.js";
@@ -20,6 +21,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  hatud: typeof hatud;
   notification: typeof notification;
   order: typeof order;
   product: typeof product;

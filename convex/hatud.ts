@@ -1,5 +1,19 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type QueryCtx } from "./_generated/server";
+
+async function requireRider(ctx: QueryCtx) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) throw new Error("Not authenticated.");
+
+  const applications = await ctx.db
+    .query("riderApplications")
+    .withIndex("by_user", (q) => q.eq("userId", identity.subject))
+    .collect();
+  const rider = applications.find((a) => a.status === "approved");
+  if (!rider) throw new Error("Only approved riders can do this.");
+
+  return { userId: identity.subject, rider };
+}
 
 const MIN_LEAD_MS = 2 * 60 * 60 * 1000;
 const CANCEL_BEFORE_MS = 60 * 60 * 1000;

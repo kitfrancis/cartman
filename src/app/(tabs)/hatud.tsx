@@ -8,10 +8,13 @@ import {
 } from "@/lib/hatud-places";
 import { useAuth } from "@clerk/expo";
 import type { LngLat } from "@maplibre/maplibre-react-native";
+import { useMutation, useQuery } from "convex/react";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { api } from "../../../convex/_generated/api";
+
 import {
   ArrowLeft,
   ArrowUpDown,
@@ -362,6 +365,21 @@ function PressableScale({
   );
 }
 
+useEffect(() => {
+  if (!activeRide || demoRunning) return;
+  pickupChosen.current = true;
+  setPickup([activeRide.pickup.lng, activeRide.pickup.lat]);
+  setDestination([activeRide.destination.lng, activeRide.destination.lat]);
+  setPickupName(activeRide.pickup.label);
+  setDestinationName(activeRide.destination.label);
+  setVehicle(activeRide.vehicle);
+  setPayment(activeRide.paymentMethod);
+  setMode(activeRide.mode);
+  if (activeRide.riderLocation) {
+    setDriver([activeRide.riderLocation.lng, activeRide.riderLocation.lat]);
+  }
+}, [activeRide, demoRunning]);
+
 function PulseDot({ className = "bg-[#007AFF]" }: { className?: string }) {
   const opacity = useSharedValue(1);
   useEffect(() => {
@@ -435,7 +453,16 @@ export default function Hatud() {
   const [vehicle, setVehicle] = useState<Vehicle>("motorcycle");
   const [payment, setPayment] = useState<"cash" | "gcash">("cash");
   const [notes, setNotes] = useState<string[]>([]);
-  const [booked, setBooked] = useState(false);
+  const activeRide = useQuery(api.hatud.myActive, isSignedIn ? {} : "skip");
+  const createRide = useMutation(api.hatud.create);
+  const cancelRide = useMutation(api.hatud.cancel);
+  const [booking, setBooking] = useState(false);
+
+  const booked = !!activeRide;
+  const lock =
+    activeRide && activeRide.mode === "later" && activeRide.scheduledAt
+      ? { fare: activeRide.fare, pickupAt: activeRide.scheduledAt }
+      : null;
   const [pickupName, setPickupName] = useState<string | null>(null);
   const [destinationName, setDestinationName] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
