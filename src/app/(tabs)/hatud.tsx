@@ -2336,9 +2336,9 @@ export default function Hatud() {
                   <PressableScale
                     onPress={startDemo}
                     containerClassName="mt-4"
-                    className="flex-row items-center gap-3 rounded-[16px] border border-dashed border-[#007AFF]/40 bg-[#007AFF]/[0.06] px-3.5 py-3"
+                    className="flex-row items-center gap-3 rounded-[16px] border border-dashed border-[#16A34A]/40 bg-[#007AFF]/[0.06] px-3.5 py-3"
                   >
-                    <View className="rounded-md bg-[#007AFF] px-2 py-0.5">
+                    <View className="rounded-md bg-[#16A34A] px-2 py-0.5">
                       <Text className="font-bold text-[11px] text-white">
                         DEMO
                       </Text>
@@ -2346,10 +2346,10 @@ export default function Hatud() {
                     <Text className="font-semibold text-[13px] text-slate-900">
                       {demoRunning ? "Trip in progress..." : "Try demo mode"}
                     </Text>
-                    <Text className="flex-1 font-normal text-xs text-[#007AFF]">
+                    <Text className="flex-1 font-normal text-xs text-[#16A34A]">
                       • Simulated trip
                     </Text>
-                    <ChevronRight size={16} color="#007AFF" />
+                    <ChevronRight size={16} color="#16A34A" />
                   </PressableScale>
                 )}
               </Animated.View>
