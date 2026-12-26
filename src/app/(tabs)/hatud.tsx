@@ -709,14 +709,6 @@ export default function Hatud() {
     };
   }, [destination]);
 
-  useEffect(() => {
-    setRouteInfo(null);
-    if (!pickup || !destination) {
-      setBooked(false);
-      setLock(null);
-    }
-  }, [pickup, destination]);
-
   const km =
     pickup && destination
       ? (routeInfo?.km ?? distanceKm(pickup, destination) * 1.3)
@@ -763,6 +755,39 @@ export default function Hatud() {
   const placesWriteQueue = useRef<Promise<void>>(Promise.resolve());
   const pickupChosen = useRef(false);
   const locationErrorShown = useRef(false);
+  const rideId = activeRide?._id;
+  useEffect(() => {
+    if (!activeRide || demoRunning) return;
+    pickupChosen.current = true;
+    setPickup([activeRide.pickup.lng, activeRide.pickup.lat]);
+    setDestination([activeRide.destination.lng, activeRide.destination.lat]);
+    setVehicle(activeRide.vehicle);
+    setPayment(activeRide.paymentMethod);
+    setMode(activeRide.mode);
+  }, [rideId, demoRunning]);
+
+  const riderLng = activeRide?.riderLocation?.lng;
+  const riderLat = activeRide?.riderLocation?.lat;
+  useEffect(() => {
+    if (demoRunning) return;
+    setDriver(
+      riderLng !== undefined && riderLat !== undefined
+        ? [riderLng, riderLat]
+        : null,
+    );
+  }, [riderLng, riderLat, demoRunning]);
+
+  const rideStatus = activeRide
+    ? {
+        searching: "Searching for a driver...",
+        scheduled: "Waiting for a driver",
+        accepted: "Driver assigned",
+        arriving: "Driver is on the way",
+        in_progress: "Trip in progress",
+        completed: "Trip completed",
+        cancelled: "Ride cancelled",
+      }[activeRide.status]
+    : null;
   const locationRequestInProgress = useRef(false);
 
   useEffect(() => {
