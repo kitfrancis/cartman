@@ -65,6 +65,11 @@ const VEHICLE_ICON = {
   car: Car,
 } as const;
 
+// Rough distance, good enough for short hops
+const metersBetween = (a: LngLat, b: LngLat) =>
+  Math.hypot((a[0] - b[0]) * Math.cos((a[1] * Math.PI) / 180), a[1] - b[1]) *
+  111_320;
+
 const tap = () => {
   if (Platform.OS !== "web") void Haptics.selectionAsync();
 };
@@ -263,6 +268,15 @@ function RiderDashboard() {
       : activeJob.pickup
     : null;
 
+  // Redraw the rider's route only after moving 100 m, to spare the route server
+  const [routeStart, setRouteStart] = useState<LngLat | null>(null);
+  useEffect(() => {
+    if (!myLoc) return;
+    setRouteStart((prev) =>
+      prev && metersBetween(prev, myLoc) < 100 ? prev : myLoc,
+    );
+  }, [myLoc]);
+
   return (
     <View className="flex-1 bg-[#F2F2F7]">
       {/* Full-Screen Live Map */}
@@ -271,6 +285,9 @@ function RiderDashboard() {
         destination={mapDest}
         focus={focus ?? mapPickup ?? myLoc}
         driver={myLoc}
+        routeFrom={activeTarget ? routeStart : null}
+        routeTo={activeTarget ? [activeTarget.lng, activeTarget.lat] : null}
+        follow={!!activeJob}
         onPress={() => {}}
       />
 

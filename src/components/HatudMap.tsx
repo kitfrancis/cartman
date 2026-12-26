@@ -25,6 +25,11 @@ type Props = {
   driver?: LngLat | null;
   onPress: (p: LngLat) => void;
   onRoute?: (info: { km: number; minutes: number } | null) => void;
+  /** Draw the route between these instead of pickup and destination */
+  routeFrom?: LngLat | null;
+  routeTo?: LngLat | null;
+  /** Keep the camera on the driver */
+  follow?: boolean;
 };
 
 const SAN_JOSE: LngLat = [121.9415, 10.7467]; // [lng, lat]
@@ -140,6 +145,9 @@ export default function HatudMap({
   driver,
   onPress,
   onRoute,
+  routeFrom,
+  routeTo,
+  follow,
 }: Props) {
   const cameraRef = useRef<CameraRef>(null);
   const onRouteRef = useRef(onRoute);
@@ -150,34 +158,33 @@ export default function HatudMap({
     coordinates: LngLat[];
   } | null>(null);
 
-  const routeKey =
-    pickup && destination
-      ? `${pickup.join(",")};${destination.join(",")}`
-      : null;
+  const start = routeFrom ?? pickup;
+  const end = routeTo ?? destination;
+  const routeKey = start && end ? `${start.join(",")};${end.join(",")}` : null;
 
   const line: LngLat[] | null =
     route?.key === routeKey
       ? route.coordinates
-      : pickup && destination
-        ? [pickup, destination]
+      : start && end
+        ? [start, end]
         : null;
 
+  // Keyed on the coordinates, so a new array with the same points does nothing
   useEffect(() => {
-    if (!pickup || !destination) return;
-    const samePoint =
-      pickup[0] === destination[0] && pickup[1] === destination[1];
+    if (!start || !end || follow) return;
+    const samePoint = start[0] === end[0] && start[1] === end[1];
 
     const t = setTimeout(() => {
       if (samePoint) {
-        cameraRef.current?.flyTo({ center: pickup, zoom: 16, duration: 600 });
+        cameraRef.current?.flyTo({ center: start, zoom: 16, duration: 600 });
         return;
       }
       cameraRef.current?.fitBounds(
         [
-          Math.min(pickup[0], destination[0]),
-          Math.min(pickup[1], destination[1]),
-          Math.max(pickup[0], destination[0]),
-          Math.max(pickup[1], destination[1]),
+          Math.min(start[0], end[0]),
+          Math.min(start[1], end[1]),
+          Math.max(start[0], end[0]),
+          Math.max(start[1], end[1]),
         ],
         {
           padding: { top: 100, bottom: 420, left: 60, right: 60 },
@@ -186,22 +193,39 @@ export default function HatudMap({
       );
     }, 150);
     return () => clearTimeout(t);
-  }, [pickup, destination]);
+  }, [routeKey, follow]);
 
-  const routing = !!(pickup && destination);
+  const driverKey = driver ? driver.join(",") : null;
   useEffect(() => {
-    if (!focus || routing) return;
+    if (!follow || !driver) return;
+    cameraRef.current?.flyTo({
+      center: driver,
+      zoom: 16,
+      padding: { top: 120, bottom: 320, left: 0, right: 0 },
+      duration: 800,
+    });
+  }, [driverKey, follow]);
+
+  const routing = !!(start && end);
+  useEffect(() => {
+    if (!focus || routing || follow) return;
     cameraRef.current?.flyTo({ center: focus, zoom: 16, duration: 800 });
-  }, [focus, routing]);
+  }, [focus, routing, follow]);
+
+  // The recenter button also works while following
+  useEffect(() => {
+    if (!focus || !follow) return;
+    cameraRef.current?.flyTo({ center: focus, zoom: 16, duration: 800 });
+  }, [focus]);
 
   useEffect(() => {
     onRouteRef.current?.(null);
-    if (!pickup || !destination || !routeKey) return;
+    if (!start || !end || !routeKey) return;
 
     const controller = new AbortController();
     const url =
       `https://router.project-osrm.org/route/v1/driving/` +
-      `${pickup[0]},${pickup[1]};${destination[0]},${destination[1]}` +
+      `${start[0]},${start[1]};${end[0]},${end[1]}` +
       `?overview=full&geometries=geojson`;
 
     fetch(url, { signal: controller.signal })
@@ -230,7 +254,7 @@ export default function HatudMap({
       });
 
     return () => controller.abort();
-  }, [pickup, destination, routeKey]);
+  }, [routeKey]);
 
   return (
     <Map
