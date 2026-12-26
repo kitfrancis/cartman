@@ -714,7 +714,7 @@ export default function Hatud() {
       ? (routeInfo?.km ?? distanceKm(pickup, destination) * 1.3)
       : null;
   const fare = km === null ? null : fareFor(vehicle, km);
-  const shownFare = booked && lock ? lock.fare : fare;
+  const shownFare = activeRide?.fare ?? fare;
   const etaMin =
     km === null
       ? null
@@ -1188,6 +1188,7 @@ export default function Hatud() {
       setFocus(p);
       setConfirmDestinationVisible(true);
     }
+    if (booked) return;
   };
 
   const confirmMapDestination = () => {
