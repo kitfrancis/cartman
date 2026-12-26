@@ -2305,7 +2305,7 @@ export default function Hatud() {
                                 </Text>
                                 {pickup && (
                                   <Text
-                                    className="font-semibold text-xs text-[#007AFF]"
+                                    className="font-semibold text-xs text-[#16A34A]"
                                     style={{ fontVariant: ["tabular-nums"] }}
                                   >
                                     {distanceKm(
