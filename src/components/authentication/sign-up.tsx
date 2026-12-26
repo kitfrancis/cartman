@@ -30,10 +30,10 @@ export default function SignUp() {
   const insets = useSafeAreaInsets();
 
   const otpRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const phoneRef = useRef<TextInput>(null);
-  const emailRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
-  const confirmRef = useRef<TextInput>(null);
+  const phoneRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
