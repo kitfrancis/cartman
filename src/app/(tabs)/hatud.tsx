@@ -1287,14 +1287,38 @@ export default function Hatud() {
     completeBooking();
   };
 
-  const completeBooking = () => {
-    if (later && fare !== null && pickupAt !== null) {
-      setLock({ fare, pickupAt });
+  const completeBooking = async () => {
+    if (booking || !pickup || !destination || km === null || etaMin === null) {
+      return;
     }
-    notify(Haptics.NotificationFeedbackType.Success);
-    setBooked(true);
+    setBooking(true);
+    try {
+      await createRide({
+        mode,
+        vehicle,
+        paymentMethod: payment,
+        pickup: {
+          lng: pickup[0],
+          lat: pickup[1],
+          label: pickupName ?? "Pinned pickup",
+        },
+        destination: {
+          lng: destination[0],
+          lat: destination[1],
+          label: destinationName ?? "Pinned destination",
+        },
+        distanceKm: km,
+        etaMin,
+        notes,
+        scheduledAt: later ? (pickupAt ?? undefined) : undefined,
+      });
+      notify(Haptics.NotificationFeedbackType.Success);
+    } catch {
+      Alert.alert("Booking failed", "Check your connection and try again.");
+    } finally {
+      setBooking(false);
+    }
   };
-
   const completeSafetyVerification = async () => {
     setCapturingSelfie(true);
     setSafetyError(null);
@@ -2439,6 +2463,37 @@ export default function Hatud() {
                     );
                   })}
                 </View>
+
+                {activeRide?.riderId && (
+                  <View className="flex-row items-center gap-3 rounded-[18px] bg-[#F2F2F7] p-3.5">
+                    <View className="flex-1">
+                      <Text className="font-semibold text-[15px] text-slate-900">
+                        {activeRide.riderName}
+                      </Text>
+                      <Text className="font-normal text-xs text-slate-500">
+                        {activeRide.riderVehicle} • {activeRide.riderPlate}
+                      </Text>
+                    </View>
+                    <PressableScale
+                      accessibilityLabel="Call driver"
+                      onPress={() =>
+                        void Linking.openURL(`tel:${activeRide.riderPhone}`)
+                      }
+                      className="h-10 w-10 items-center justify-center rounded-full bg-[#007AFF]"
+                    >
+                      <Phone size={16} color="#fff" />
+                    </PressableScale>
+                    <PressableScale
+                      accessibilityLabel="Message driver"
+                      onPress={() =>
+                        void Linking.openURL(`sms:${activeRide.riderPhone}`)
+                      }
+                      className="h-10 w-10 items-center justify-center rounded-full bg-white"
+                    >
+                      <MessageCircle size={16} color="#1C1C1E" />
+                    </PressableScale>
+                  </View>
+                )}
 
                 {booked && (
                   <View className="flex-row items-center gap-2.5 rounded-[14px] bg-[#007AFF]/10 px-3.5 py-2.5">
