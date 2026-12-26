@@ -261,6 +261,17 @@ export default function Account() {
 
         <BecomeRiderCard status="none" />
 
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/rider")}
+          className="flex-row items-center justify-center gap-2 rounded-[16px] bg-[#16A34A] py-3.5 active:opacity-85"
+        >
+          <Bike size={17} color="#fff" />
+          <Text className="font-poppins-semibold text-[15px] text-white">
+            Rider mode
+          </Text>
+        </Pressable>
+
         <Group title="Activity & Orders">
           <Row
             icon={<ReceiptText size={16} color="#16A34A" />}
