@@ -2220,7 +2220,7 @@ export default function Hatud() {
                               onPress={() => selectPlace(place)}
                               className="py-2 pl-3.5 pr-3.5"
                             >
-                              <Text className="font-medium text-[13px] text-[#004A99]">
+                              <Text className="font-medium text-[13px] text-[#16A34A]">
                                 {place.name}
                               </Text>
                             </Pressable>
