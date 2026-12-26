@@ -73,7 +73,6 @@ export const create = mutation({
     }),
     distanceKm: v.number(),
     etaMin: v.number(),
-    fare: v.number(),
     notes: v.array(v.string()),
     scheduledAt: v.optional(v.number()),
   },
@@ -87,6 +86,17 @@ export const create = mutation({
         throw new Error("Scheduled pickup must be at least 2 hours from now.");
       }
     }
+
+    // The server computes the fare
+    const straight = straightKm(args.pickup, args.destination);
+    if (
+      args.distanceKm < straight * 0.95 ||
+      args.distanceKm > Math.max(straight * 3, straight + 5)
+    ) {
+      throw new Error("Invalid trip distance.");
+    }
+    const rate = RATES[args.vehicle];
+    const fare = Math.round(rate.base + args.distanceKm * rate.perKm);
 
     // Prevent duplicate active rides
     const existing = await ctx.db
@@ -103,6 +113,7 @@ export const create = mutation({
     const rideId = await ctx.db.insert("hatudRides", {
       userId: identity.subject,
       ...args,
+      fare,
       status: args.mode === "later" ? "scheduled" : "searching",
       createdAt: now,
       updatedAt: now,
@@ -112,7 +123,7 @@ export const create = mutation({
       userId: identity.subject,
       title:
         args.mode === "later" ? "Hatud ride scheduled" : "Looking for a driver",
-      body: `${args.pickup.label} → ${args.destination.label} (₱${args.fare})`,
+      body: `${args.pickup.label} → ${args.destination.label} (₱${fare})`,
       read: false,
       createdAt: now,
     });
