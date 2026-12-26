@@ -1236,11 +1236,12 @@ export default function Hatud() {
 
   const onBookPress = () => {
     if (booked) {
-      if (later && lock && lock.pickupAt - Date.now() < CANCEL_BEFORE_MS) {
-        notify(Haptics.NotificationFeedbackType.Error);
-        setScheduleError(
-          "Free cancellation ended 1 hour before pickup. Please contact your driver.",
-        );
+      if (
+        later &&
+        activeRide?.riderId &&
+        lock &&
+        lock.pickupAt - Date.now() < CANCEL_BEFORE_MS
+      ) {
         return;
       }
       askToCancel();
