@@ -104,13 +104,6 @@ const RATES = {
     base: 20,
     perKm: 10,
   },
-  car: {
-    label: "Car",
-    desc: "4 pax • Aircon",
-    icon: "🚗",
-    base: 60,
-    perKm: 25,
-  },
 } as const;
 type Vehicle = keyof typeof RATES;
 
@@ -760,7 +753,6 @@ export default function Hatud() {
     pickupChosen.current = true;
     setPickup([activeRide.pickup.lng, activeRide.pickup.lat]);
     setDestination([activeRide.destination.lng, activeRide.destination.lat]);
-    setVehicle(activeRide.vehicle);
     setPayment(activeRide.paymentMethod);
     setMode(activeRide.mode);
   }, [rideId, demoRunning]);
