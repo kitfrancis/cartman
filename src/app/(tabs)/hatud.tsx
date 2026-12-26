@@ -121,8 +121,9 @@ const NOTES = ["Wait by gate", "Have ₱500 bill", "Call on arrival"];
 const QUICK_PLACES = ["Sibalom Public Market", "University of Antique"];
 const SAN_JOSE: LngLat = [121.9415, 10.7467];
 const REQUIRE_SAFETY_CHECK = false; //make it true to enable the verification
-const ALLOW_PROCEED = __DEV__; // test only
+// test only
 
+// const ALLOW_PROCEED = __DEV__;
 const PLUS_CODE = /^[0-9A-Z]{4,8}\+[0-9A-Z]*(\s|$)/;
 
 function distanceKm(a: LngLat, b: LngLat) {
@@ -365,21 +366,6 @@ function PressableScale({
   );
 }
 
-useEffect(() => {
-  if (!activeRide || demoRunning) return;
-  pickupChosen.current = true;
-  setPickup([activeRide.pickup.lng, activeRide.pickup.lat]);
-  setDestination([activeRide.destination.lng, activeRide.destination.lat]);
-  setPickupName(activeRide.pickup.label);
-  setDestinationName(activeRide.destination.label);
-  setVehicle(activeRide.vehicle);
-  setPayment(activeRide.paymentMethod);
-  setMode(activeRide.mode);
-  if (activeRide.riderLocation) {
-    setDriver([activeRide.riderLocation.lng, activeRide.riderLocation.lat]);
-  }
-}, [activeRide, demoRunning]);
-
 function PulseDot({ className = "bg-[#007AFF]" }: { className?: string }) {
   const opacity = useSharedValue(1);
   useEffect(() => {
@@ -504,9 +490,6 @@ export default function Hatud() {
   const [draftError, setDraftError] = useState<string | null>(null);
   const [openField, setOpenField] = useState<"date" | "time" | null>(null);
   const schedulePrompted = useRef(false);
-  const [lock, setLock] = useState<{ fare: number; pickupAt: number } | null>(
-    null,
-  );
 
   useEffect(() => {
     if (modeParam === "later") {
