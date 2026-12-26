@@ -287,3 +287,16 @@ export const updateProgress = mutation({
     });
   },
 });
+
+export const isRider = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return false;
+    const applications = await ctx.db
+      .query("riderApplications")
+      .withIndex("by_user", (q) => q.eq("userId", identity.subject))
+      .collect();
+    return applications.some((a) => a.status === "approved");
+  },
+});
