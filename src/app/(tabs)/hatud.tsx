@@ -39,7 +39,7 @@ import {
   ShieldCheck,
   UserRound,
   X,
-  Zap
+  Zap,
 } from "lucide-react-native";
 
 import {
@@ -2196,7 +2196,7 @@ export default function Hatud() {
                             hitSlop={12}
                             onPress={() => setEditingPlaces((e) => !e)}
                           >
-                            <Text className="font-semibold text-xs text-[#007AFF]">
+                            <Text className="font-semibold text-xs text-[#16A34A]">
                               {editingPlaces ? "Done" : "Edit"}
                             </Text>
                           </Pressable>
