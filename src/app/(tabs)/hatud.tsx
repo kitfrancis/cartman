@@ -1208,10 +1208,14 @@ export default function Hatud() {
     setActive("destination");
   };
 
-  const cancelBooking = () => {
+  const cancelBooking = async () => {
+    if (!activeRide) return;
     setScheduleError(null);
-    setBooked(false);
-    setLock(null);
+    try {
+      await cancelRide({ rideId: activeRide._id });
+    } catch {
+      Alert.alert("Couldn't cancel", "Please try again.");
+    }
   };
 
   const askToCancel = () => {
