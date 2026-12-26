@@ -123,7 +123,6 @@ const SAN_JOSE: LngLat = [121.9415, 10.7467];
 const REQUIRE_SAFETY_CHECK = false; //make it true to enable the verification
 // test only
 
-// const ALLOW_PROCEED = __DEV__;
 const PLUS_CODE = /^[0-9A-Z]{4,8}\+[0-9A-Z]*(\s|$)/;
 
 function distanceKm(a: LngLat, b: LngLat) {
@@ -1554,7 +1553,7 @@ export default function Hatud() {
                   : booked
                     ? later && lock
                       ? `Scheduled • ${fmtDate(lock.pickupAt)}, ${fmtTime(lock.pickupAt)}`
-                      : "Searching for a driver..."
+                      : rideStatus
                     : destination
                       ? (destinationName ?? "Destination pinned")
                       : "Where to?"}
@@ -2502,46 +2501,35 @@ export default function Hatud() {
                     <Text className="flex-1 font-semibold text-[13px] text-[#004A99]">
                       {later && lock
                         ? `Scheduled for ${fmtDate(lock.pickupAt)}, ${fmtTime(lock.pickupAt)} • Fare locked ₱${lock.fare}`
-                        : "Searching for a driver..."}
+                        : rideStatus}
                     </Text>
                   </View>
                 )}
 
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={bookLabel}
-                  onPress={onBookPress}
-                  className={`items-center rounded-[14px] py-4 ${
-                    booked
-                      ? "bg-[#FF3B30]/10"
-                      : later && pickupAt === null
-                        ? "bg-[#E5E5EA]"
-                        : "bg-[#007AFF]"
-                  }`}
-                >
-                  <Text
-                    className={`font-semibold text-[15px] ${
-                      booked
-                        ? "text-[#FF3B30]"
-                        : later && pickupAt === null
-                          ? "text-slate-500"
-                          : "text-white"
-                    }`}
-                    style={{ fontVariant: ["tabular-nums"] }}
-                  >
-                    {bookLabel}
-                  </Text>
-                </PressableScale>
-
-                {booked && !later && ALLOW_PROCEED && (
+                {activeRide?.status !== "in_progress" && (
                   <PressableScale
                     accessibilityRole="button"
-                    accessibilityLabel="Proceed without waiting for a driver"
-                    onPress={startDemo}
-                    className="items-center rounded-[14px] bg-[#007AFF]/10 py-3"
+                    accessibilityLabel={bookLabel}
+                    onPress={onBookPress}
+                    className={`items-center rounded-[14px] py-4 ${
+                      booked
+                        ? "bg-[#FF3B30]/10"
+                        : later && pickupAt === null
+                          ? "bg-[#E5E5EA]"
+                          : "bg-[#007AFF]"
+                    }`}
                   >
-                    <Text className="font-semibold text-[13px] text-[#007AFF]">
-                      Proceed for now (test only)
+                    <Text
+                      className={`font-semibold text-[15px] ${
+                        booked
+                          ? "text-[#FF3B30]"
+                          : later && pickupAt === null
+                            ? "text-slate-500"
+                            : "text-white"
+                      }`}
+                      style={{ fontVariant: ["tabular-nums"] }}
+                    >
+                      {bookLabel}
                     </Text>
                   </PressableScale>
                 )}
