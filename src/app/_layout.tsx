@@ -9,6 +9,7 @@ import {
   useFonts,
 } from "@expo-google-fonts/poppins";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
+\\import
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
